@@ -4,6 +4,11 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 const DAY = 24 * 60 * 60
 
+// גרסת האתר (7 התווים הראשונים של ה-commit ש-Vercel בונה), כדי לדעת בדף "תקלות באתר" באיזו גרסה קרתה תקלה.
+// משתני VITE_ מגיעים לקוד דרך import.meta.env (src/errorReport.js)
+const env = globalThis.process?.env
+if (env && !env.VITE_APP_VERSION) env.VITE_APP_VERSION = (env.VERCEL_GIT_COMMIT_SHA || 'dev').slice(0, 7)
+
 // https://vite.dev/config/
 // הספריות (React, הנתב, axios) נארזות בקובץ נפרד מהקוד של האתר. הן כמעט לא משתנות, אז עדכון של האתר
 // מוריד מחדש רק את הקוד שלנו ולא את הספריות (חשוב באינטרנט האיטי של הספינה).
