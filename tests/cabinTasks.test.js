@@ -22,3 +22,21 @@ test('משימות החדר משותפות לחדר בלבד, וכל מי שבח
   assert.equal((await yoni.as('get', '/api/cabin-tasks/12001')).body.length, 0);
   assert.equal((await dana.as('delete', `/api/cabin-tasks/${task._id}`)).status, 404);
 });
+
+test('משימה שנוספה בלי חיבור ונשלחה פעמיים (clientId) נשמרת פעם אחת', async () => {
+  const yoni = await signUp({ firstName: 'יוני' });
+
+  const first = await yoni.as('post', '/api/cabin-tasks').send({ text: 'לקנות קרם הגנה', clientId: 'abc-123' });
+  assert.equal(first.status, 201);
+  const again = await yoni.as('post', '/api/cabin-tasks').send({ text: 'לקנות קרם הגנה', clientId: 'abc-123' });
+  assert.equal(again.status, 200);
+  assert.equal(String(again.body._id), String(first.body._id));
+
+  const list = (await yoni.as('get', '/api/cabin-tasks/mine')).body;
+  assert.equal(list.filter((t) => t.text === 'לקנות קרם הגנה').length, 1);
+
+  // מזהה לא תקין לא נשמר, והמשימה נוצרת כרגיל
+  const odd = await yoni.as('post', '/api/cabin-tasks').send({ text: 'משימה אחרת', clientId: { $ne: null } });
+  assert.equal(odd.status, 201);
+  assert.equal(odd.body.clientId, undefined);
+});

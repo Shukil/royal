@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Backpack, BedDouble, CalendarDays, ClipboardList, Compass, ConciergeBell, FolderOpen, LifeBuoy, ListChecks,
+  Backpack, BedDouble, CalendarDays, ClipboardList, Compass, ConciergeBell, Download, FolderOpen, LifeBuoy, ListChecks,
   Map as MapIcon, Megaphone, MessageCircleQuestionMark, Ship, Smartphone, Users, Wrench,
 } from 'lucide-react';
 import FamilyMark from './FamilyMark';
@@ -39,6 +39,8 @@ const MENU_GROUPS = [
     items: [
       { path: '/personal-checklist', label: 'צ\'ק ליסט אישי', icon: Backpack },
       { path: '/documents', label: 'המסמכים שלי', icon: FolderOpen },
+      // שומר בטלפון את כל מה שצריך בלי אינטרנט, לפני העלייה לספינה (PrepareOffline.jsx)
+      { path: '/prepare', label: 'להתכונן להפלגה', icon: Download },
     ],
   },
 ];

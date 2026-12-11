@@ -1,0 +1,16 @@
+/* להתכונן להפלגה (PrepareOffline.jsx) */
+.prepare {
+  display: grid;
+  gap: 1rem;
+}
+.prepare__result {
+  display: grid;
+  gap: 0.5rem;
+}
+.prepare__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.35rem;
+}

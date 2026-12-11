@@ -110,3 +110,10 @@
 .empty .btn {
   margin-top: 1rem;
 }
+
+/* סימון שנשמר בטלפון בלי חיבור ועוד לא נשלח לשרת (outbox.js) */
+.pending-mark {
+  color: var(--warn);
+  font-weight: 500;
+  white-space: nowrap;
+}

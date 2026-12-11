@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 
 // שערי חליפין עדכניים לשקל, מ-Frankfurter (שערי הבנק המרכזי האירופי, מתעדכנים בכל יום עסקים).
 // ה-API חינמי, בלי מפתח, ומאפשר קריאה ישירה מהדפדפן.
-const RATES_URL = 'https://api.frankfurter.dev/v1/latest?base=ILS';
+// גם הכפתור "להתכונן להפלגה" (offlinePrep.js) טוען את הכתובת הזו מראש, כדי שתישמר לשימוש בלי אינטרנט
+export const RATES_URL = 'https://api.frankfurter.dev/v1/latest?base=ILS';
 
 // unit: כמה יחידות להציג בשורה, כדי שמטבע חלש (לירה) לא יוצג כ-0.06 ₪
 const CURRENCIES = {

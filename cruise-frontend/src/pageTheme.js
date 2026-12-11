@@ -7,7 +7,7 @@ import { photos } from './photos';
 // עם קרדיט מלא וקישור למקור (photos.js), ונשמרות לשימוש בלי אינטרנט
 const GROUPS = {
   ship: ['/odyssey', '/cabin', '/cabin-checklist'],
-  mine: ['/personal-checklist', '/documents', '/emergency', '/profile', '/install'],
+  mine: ['/personal-checklist', '/documents', '/emergency', '/profile', '/install', '/prepare'],
   admin: ['/admin', '/updates'],
 };
 
@@ -48,6 +48,7 @@ const TITLES = {
   '/profile': 'הפרופיל שלי',
   '/search': 'חיפוש',
   '/install': 'התקנה כאפליקציה',
+  '/prepare': 'להתכונן להפלגה',
   '/updates': 'עדכוני האתר',
   '/admin/families': 'ניהול משפחות',
   '/admin/announcements': 'הודעה לכולם',

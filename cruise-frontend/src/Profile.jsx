@@ -80,6 +80,10 @@ const Profile = () => {
         </header>
 
         <div className="card__body">
+          <p className="alert alert--info">
+            ⬇️ לפני העלייה לספינה: <Link to="/prepare">להתכונן להפלגה</Link> שומר בטלפון את כל מה שצריך בלי אינטרנט.
+          </p>
+
           <section className="section">
             <h2 className="section__title">הפרטים שלי</h2>
             <dl className="facts">

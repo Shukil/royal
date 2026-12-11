@@ -7,6 +7,7 @@ const router = express.Router();
 
 const MAX_TEXT = 300;
 const MAX_NAME = 60;
+const CLIENT_ID = /^[\w-]{1,64}$/;
 
 // כל נתיבי המשימות דורשים התחברות, וכל משתמש עובד רק מול החדר שלו.
 // החדר והשם נלקחים מהמסד ולא ממה שהדפדפן שולח
@@ -33,11 +34,20 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ message: 'המשימה ארוכה מדי' });
   }
 
+  // משימה שנוספה בטלפון בלי חיבור נשלחת עם מזהה משלה. אם היא כבר נשמרה (השליחה חזרה אחרי ניתוק),
+  // מחזירים את המשימה הקיימת במקום ליצור אותה שוב
+  const clientId = typeof req.body.clientId === 'string' && CLIENT_ID.test(req.body.clientId) ? req.body.clientId : undefined;
+  if (clientId) {
+    const existing = await CabinTask.findOne({ cabinNumber: req.me.cabinNumber, clientId }).lean();
+    if (existing) return res.json(existing);
+  }
+
   const task = await CabinTask.create({
     cabinNumber: req.me.cabinNumber,
     text,
     assignedTo,
     createdBy: req.me.name,
+    clientId,
   });
   res.status(201).json(task);
 });

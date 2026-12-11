@@ -18,10 +18,12 @@ const levelOf = (text) => Number(text?.match(/רמ(?:ה|ת)[^\d]{0,20}(\d)/)?.[1
 const clean = (text) => text?.replace(/\s+/g, ' ').trim() || null;
 
 // בקשה אחת לכל טעינת האתר, לכל המדינות יחד
+// גם הכפתור "להתכונן להפלגה" (offlinePrep.js) טוען את הכתובת הזו מראש, כדי שתישמר לשימוש בלי אינטרנט
+export const WARNINGS_URL = `https://data.gov.il/api/3/action/datastore_search?resource_id=${RESOURCE}&filters=${encodeURIComponent(JSON.stringify({ country: Object.values(COUNTRIES) }))}&limit=50`;
+
 let promise = null;
 const loadWarnings = () => {
-  const filters = encodeURIComponent(JSON.stringify({ country: Object.values(COUNTRIES) }));
-  promise ??= fetch(`https://data.gov.il/api/3/action/datastore_search?resource_id=${RESOURCE}&filters=${filters}&limit=50`)
+  promise ??= fetch(WARNINGS_URL)
     .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))))
     .then((j) => {
       const out = {};
