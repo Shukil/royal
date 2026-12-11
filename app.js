@@ -67,6 +67,7 @@ app.use('/api/readiness', require('./routes/readiness').report);
 app.use('/api/admin/readiness', require('./routes/readiness').admin);
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/announcements', require('./routes/announcements'));
+app.use('/api/polls', require('./routes/polls'));
 app.use('/api/helper', require('./routes/helper'));
 
 // שגיאות מכל הנתיבים
