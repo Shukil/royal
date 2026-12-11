@@ -1,0 +1,243 @@
+/* שאלות מהירות בצורת צ׳אט (HelperChat.jsx, HelperChatPanel.jsx) */
+
+/* הכפתור הצף: בפינה התחתונה, בצד שמאל של המסך (ההתחלה של שורה בעברית היא בימין) */
+.chat-fab {
+  position: fixed;
+  inset-inline-end: max(1rem, env(safe-area-inset-left));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 90; /* מתחת לתפריט בטלפון ולכרטיס לנהג במסך מלא */
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 56px;
+  padding: 0 1.1rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--selected-ink);
+  background: var(--selected-bg);
+  border: 0;
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow), 0 4px 14px rgba(15, 45, 82, 0.25);
+  cursor: pointer;
+}
+.chat-fab:hover {
+  filter: brightness(1.12);
+}
+.chat-fab:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+/* חלון הצ׳אט */
+.chat {
+  position: fixed;
+  inset-inline-end: 1rem;
+  bottom: 1rem;
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  width: min(400px, calc(100vw - 2rem));
+  height: min(620px, calc(100dvh - var(--topbar-h) - 2rem));
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow), 0 12px 40px rgba(15, 45, 82, 0.22);
+  overflow: hidden;
+}
+.chat[hidden] {
+  display: none;
+}
+.chat__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  color: var(--selected-ink);
+  background: var(--selected-bg);
+}
+.chat__title {
+  margin: 0;
+  font-size: 1.1rem;
+  color: inherit;
+}
+.chat__subtitle {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+.chat__close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.chat__close:hover {
+  background: rgb(127 127 127 / 0.2);
+}
+.chat__log {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: var(--paper);
+}
+.chat__preview {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.chat__msg {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.chat__msg--me {
+  align-items: flex-start; /* בעברית: בצד ימין */
+}
+.chat__msg--bot {
+  align-items: flex-end; /* בעברית: בצד שמאל */
+}
+.chat__bubble {
+  max-width: 88%;
+  padding: 0.6rem 0.85rem;
+  line-height: 1.5;
+  border-radius: var(--radius-lg);
+  overflow-wrap: anywhere;
+}
+.chat__msg--me .chat__bubble {
+  color: #fff; /* --sea נשאר כחול גם במצב כהה */
+  background: var(--sea);
+  border-start-start-radius: var(--radius-sm);
+}
+.chat__msg--bot .chat__bubble {
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-start-end-radius: var(--radius-sm);
+}
+.chat__answer-title {
+  margin: 0;
+  font-weight: 700;
+  color: var(--heading);
+}
+.chat__answer-lines {
+  margin: 0.35rem 0 0;
+  padding-inline-start: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+}
+.chat__link {
+  display: inline-block;
+  margin-top: 0.5rem;
+  font-weight: 700;
+}
+.chat__chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  max-width: 100%;
+}
+.chat__chip {
+  min-height: 40px;
+  padding: 0.35rem 0.85rem;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--surface);
+  border: 1.5px solid var(--sea);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.chat__chip:hover {
+  background: var(--sea-soft);
+}
+.chat__form {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem 0.3rem;
+  border-top: 1px solid var(--line);
+}
+.chat__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.5rem 0.85rem;
+  font: inherit;
+  font-size: 1rem; /* בלי הגדלה אוטומטית באייפון */
+  color: var(--ink);
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-pill);
+}
+.chat__input:focus {
+  outline: none;
+  border-color: var(--sea);
+}
+.chat__send {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  color: #fff;
+  background: var(--sea);
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.chat__send svg {
+  transform: scaleX(-1); /* החץ פונה שמאלה, בכיוון הכתיבה */
+}
+.chat__send:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.chat__fineprint {
+  margin: 0;
+  padding: 0 1rem 0.6rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* בטלפון: החלון מכסה את המסך מתחת לסרגל העליון */
+@media (max-width: 640px) {
+  .chat-fab__label {
+    display: none;
+  }
+  .chat-fab {
+    width: 56px;
+    padding: 0;
+    justify-content: center;
+  }
+  .chat {
+    inset: var(--topbar-h) 0 0;
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    border: 0;
+  }
+  .chat__fineprint {
+    padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media print {
+  .chat-fab,
+  .chat {
+    display: none;
+  }
+}

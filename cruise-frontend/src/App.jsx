@@ -4,6 +4,7 @@ import Home from './Home';
 import Login from './Login';
 import Sidebar from './Sidebar';
 import OfflineBanner from './OfflineBanner';
+import HelperChat from './HelperChat';
 import AnnouncementBanner from './AnnouncementBanner';
 import api from './api';
 import { creditOf, pageTheme, pageTitle } from './pageTheme';
@@ -223,6 +224,7 @@ const AppLayout = () => {
           </Routes>
         </Suspense>
       </main>
+      {loggedIn && !hideSidebar && <HelperChat />}
     </>
   );
 };

@@ -10,6 +10,7 @@ import { RSVP_LABELS, formatWhen, categoryIcon } from './eventTypes';
 import { getToken } from './session';
 import { at, clockAt, tzMinutes } from './tripDays';
 import { embarkDay } from './tripSchedule';
+import { openHelperChat } from './helperChatOpen';
 
 const MINUTE = 60 * 1000;
 
@@ -299,6 +300,7 @@ const Today = ({ day, next, now, preview }) => {
         <Link to={day.guide.to} className="btn btn--gold">{day.guide.label}</Link>
         <Link to="/schedule" className="btn btn--outline">📅 הלו״ז המלא</Link>
         <Link to="/itinerary" className="btn btn--outline">🗺️ המסלול</Link>
+        <button type="button" className="btn btn--outline" onClick={openHelperChat}>💬 שאלות מהירות</button>
       </nav>
 
       {next && (
