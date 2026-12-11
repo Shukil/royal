@@ -3,19 +3,18 @@ import { destinations } from './destinations';
 import Flag from './Flag';
 import { downloadIcsFile, icsCalendar } from './calendar';
 import { allAboardEvents } from './tripDays';
+import { cruiseDayNumber, dateRangeLabel, embarkDay, fullDate, lastDay, portHours, scheduleDay } from './tripSchedule';
 
-// מסלול "7 Night Greek Isles" של Odyssey of the Seas, 15–22.08.2027.
-// השעות לפי לוחות ההפלגות (CruiseTimetables, CruiseWeb) ועשויות להשתנות.
-const days = [
+// מסלול "7 Night Greek Isles" של Odyssey of the Seas.
+// התאריכים והשעות מלוח הטיול (tripSchedule.js), לפי לוחות ההפלגות (CruiseTimetables, CruiseWeb), ועשויים להשתנות.
+// כאן רק התוכן של כל יום, לפי dayId בלוח
+const itineraryDays = [
   {
     id: 'rome',
-    day: 1,
-    date: '15.08',
-    weekday: 'ראשון',
+    dayId: 'embark',
     port: 'רומא (צ׳יוויטווקיה)',
     portEn: 'Civitavecchia, Italy',
     country: 'it',
-    times: 'הפלגה 15:00–15:30',
     intro: 'יום העלייה לספינה. אחרי שלושה ימים ברומא יוצאים לנמל, מתמקמים בחדר ומפליגים אחר הצהריים.',
     port_info: [
       'הנמל נמצא בעיירה צ׳יוויטווקיה, כ-80 ק״מ צפונית-מערבית לרומא. זה הנמל של רומא לאוניות תענוגות.',
@@ -33,24 +32,18 @@ const days = [
   },
   {
     id: 'sea1',
-    day: 2,
-    date: '16.08',
-    weekday: 'שני',
+    dayId: 'sea-1',
     port: 'יום בים',
     country: null,
-    times: 'כל היום בהפלגה',
     intro: 'יום מושלם להכיר את הספינה: FlowRider, צניחה ב-RipCord, בריכות, ספא ומופע בערב.',
     sea: true,
   },
   {
     id: 'santorini',
-    day: 3,
-    date: '17.08',
-    weekday: 'שלישי',
+    dayId: 'santorini',
     port: 'סנטוריני',
     portEn: 'Santorini, Greece',
     country: 'gr',
-    times: '09:00/09:30 – 23:00',
     intro: 'אי געשי עם בתים לבנים וכיפות כחולות על צוקי הלוע. יום ארוך עד 23:00, כך שאפשר לראות את השקיעה המפורסמת.',
     port_info: [
       'נמל עגינה בים (Tender): הספינה עוגנת בתוך הלוע, וסירות קטנות מעבירות את הנוסעים לנמל הישן של פירה (Skala Fira).',
@@ -72,13 +65,10 @@ const days = [
   },
   {
     id: 'kusadasi',
-    day: 4,
-    date: '18.08',
-    weekday: 'רביעי',
+    dayId: 'kusadasi',
     port: 'קושאדסי (אפסוס)',
     portEn: 'Kusadasi, Turkey',
     country: 'tr',
-    times: '09:00 – 19:00',
     intro: 'עיר נופש טורקית בחוף הים האגאי, השער לאפסוס, אחת הערים הרומיות השמורות בעולם.',
     port_info: [
       'הספינה קושרת לרציף בנמל השייט של קושאדסי (Ege Port), צמוד למרכז העיר.',
@@ -100,13 +90,10 @@ const days = [
   },
   {
     id: 'mykonos',
-    day: 5,
-    date: '19.08',
-    weekday: 'חמישי',
+    dayId: 'mykonos',
     port: 'מיקונוס',
     portEn: 'Mykonos, Greece',
     country: 'gr',
-    times: '07:00 – 17:00',
     intro: 'אי המסיבות של הקיקלדים: סמטאות לבנות, טחנות רוח, חופים וחיי לילה.',
     port_info: [
       'הספינה קושרת בדרך כלל בנמל החדש בטורלוס (Tourlos), כ-2–3 ק״מ צפונית לעיר (חורה).',
@@ -128,24 +115,18 @@ const days = [
   },
   {
     id: 'sea2',
-    day: 6,
-    date: '20.08',
-    weekday: 'שישי',
+    dayId: 'sea-2',
     port: 'יום בים',
     country: null,
-    times: 'כל היום בהפלגה',
     intro: 'יום מנוחה לפני נאפולי: North Star, SeaPlex, מסעדה מיוחדת וערב שישי חגיגי על הסיפון.',
     sea: true,
   },
   {
     id: 'naples',
-    day: 7,
-    date: '21.08',
-    weekday: 'שבת',
+    dayId: 'naples',
     port: 'נאפולי / קאפרי',
     portEn: 'Naples, Italy',
     country: 'it',
-    times: '07:00 – 18:00',
     intro: 'עיר הפיצה, בצל הר הגעש וזוב, ונקודת יציאה לפומפיי, לקאפרי ולחוף אמאלפי.',
     port_info: [
       'הספינה קושרת ב-Stazione Marittima, הנמל הימי שבלב העיר, מול טירת קסטל נואובו.',
@@ -168,13 +149,10 @@ const days = [
   },
   {
     id: 'home',
-    day: 8,
-    date: '22.08',
-    weekday: 'ראשון',
+    dayId: 'disembark',
     port: 'רומא (צ׳יוויטווקיה)',
     portEn: 'Civitavecchia, Italy',
     country: 'it',
-    times: 'הגעה 05:00',
     intro: 'חוזרים לנמל עם שחר. יורדים מהספינה בבוקר לפי קבוצות, ונוסעים לשדה התעופה או לעוד יום ברומא.',
     port_info: [
       'המזוודות מונחות מחוץ לחדר בלילה שלפני, עם תגיות צבעוניות שמחלקים בספינה. אפשר גם לרדת עצמאית עם המזוודות.',
@@ -185,6 +163,18 @@ const days = [
     tip: 'לא להזמין טיסה לפני הצהריים, כי הירידה מהספינה והנסיעה לשדה לוקחות כמה שעות.',
   },
 ];
+
+const timesOf = (d) => {
+  if (d.sea) return 'כל היום בהפלגה';
+  if (d.embark) return `הפלגה ${d.depart}`;
+  if (!d.depart) return `הגעה ${d.arrive}`;
+  return portHours(d);
+};
+
+const days = itineraryDays.map((d) => {
+  const s = scheduleDay(d.dayId);
+  return { ...d, day: cruiseDayNumber(d.dayId), date: fullDate(s.date), weekday: s.weekday, times: timesOf(s) };
+});
 
 const List = ({ title, items }) =>
   items?.length ? (
@@ -201,7 +191,7 @@ const Itinerary = () => (
     <article className="card">
       <header className="card__header">
         <h1 className="card__title">המסלול שלנו</h1>
-        <p className="card__lead">איי יוון ואיטליה · 7 לילות · 15–22.08.2027</p>
+        <p className="card__lead">איי יוון ואיטליה · {days.length - 1} לילות · {dateRangeLabel(embarkDay.date, lastDay.date)}.{lastDay.date.slice(0, 4)}</p>
       </header>
 
       <div className="card__body">
@@ -211,7 +201,7 @@ const Itinerary = () => (
               <a href={`#${d.id}`} className={d.sea ? 'itin__stop itin__stop--sea' : 'itin__stop'}>
                 <span className="itin__day">יום {d.day}</span>
                 <span className="itin__port">{d.country ? <Flag code={d.country} /> : <span aria-hidden="true">🌊</span>} {d.port}</span>
-                <span className="itin__meta">{d.weekday} {d.date} · {d.times}</span>
+                <span className="itin__meta">{d.weekday} {d.date.slice(0, 5)} · {d.times}</span>
               </a>
             </li>
           ))}
@@ -238,7 +228,7 @@ const Itinerary = () => (
           {days.map((d) => (
             <section key={d.id} id={d.id} className={d.sea ? 'port port--sea' : 'port'}>
               <header className="port__head">
-                <p className="port__day">יום {d.day} · {d.weekday} {d.date}.2027</p>
+                <p className="port__day">יום {d.day} · {d.weekday} {d.date}</p>
                 <h2 className="port__title">
                   {d.country ? <Flag code={d.country} /> : <span aria-hidden="true">🌊</span>} {d.port}
                   {d.portEn && <span className="port__en" dir="ltr">{d.portEn}</span>}

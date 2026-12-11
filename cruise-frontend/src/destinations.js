@@ -1,12 +1,19 @@
 // מדריכי היעדים במסלול ההפלגה. המבנה זהה למדריך לרומא (RomeGuide.jsx).
 // המלצות על מסעדות וחנויות מבוססות על מקומות ותיקים ומוכרים, אבל כדאי לבדוק שהם עדיין פתוחים.
+import { cruiseDayNumber, portHours, scheduleDay, shortDate } from './tripSchedule';
+
+// "יום 3 · שלישי 17.08 · 09:00–23:00", מלוח הטיול
+const dayLabel = (id) => {
+  const d = scheduleDay(id);
+  return `יום ${cruiseDayNumber(id)} · ${d.weekday} ${shortDate(d.date)} · ${portHours(d)}`;
+};
 
 export const destinations = {
   santorini: {
     name: 'סנטוריני',
     nameEn: 'Santorini',
     emoji: '🌋',
-    day: 'יום 3 · שלישי 17.08 · 09:00–23:00',
+    day: dayLabel('santorini'),
     lead: 'האי הגעשי של הקיקלדים: כפרים לבנים על שפת הלוע, שקיעות וחופים שחורים',
     facts: [
       { label: 'מדינה', value: 'יוון' },
@@ -75,7 +82,7 @@ export const destinations = {
     name: 'קושאדסי ואפסוס',
     nameEn: 'Kusadasi & Ephesus',
     emoji: '🏛️',
-    day: 'יום 4 · רביעי 18.08 · 09:00–19:00',
+    day: dayLabel('kusadasi'),
     lead: 'עיר נופש טורקית בחוף הים האגאי, והשער לאפסוס, אחת הערים העתיקות השמורות בעולם',
     facts: [
       { label: 'מדינה', value: 'טורקיה' },
@@ -142,7 +149,7 @@ export const destinations = {
     name: 'מיקונוס',
     nameEn: 'Mykonos',
     emoji: '🌬️',
-    day: 'יום 5 · חמישי 19.08 · 07:00–17:00',
+    day: dayLabel('mykonos'),
     lead: 'אי הרוחות של הקיקלדים: סמטאות לבנות, טחנות רוח, חופים זהובים ואווירת חופש',
     facts: [
       { label: 'מדינה', value: 'יוון' },
@@ -210,7 +217,7 @@ export const destinations = {
     name: 'נאפולי וקאפרי',
     nameEn: 'Naples & Capri',
     emoji: '🍕',
-    day: 'יום 7 · שבת 21.08 · 07:00–18:00',
+    day: dayLabel('naples'),
     lead: 'העיר של הפיצה, בצל הר הגעש וזוב, והשער לפומפיי, לקאפרי ולחוף אמאלפי',
     facts: [
       { label: 'מדינה', value: 'איטליה' },

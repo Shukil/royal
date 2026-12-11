@@ -1,88 +1,87 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { destinations } from './destinations';
+import { scheduleDays } from './tripSchedule';
 
 // ימי הטיול למסך "היום" בדף הבית: שלושה ימים ברומא ושמונת ימי ההפלגה.
-// השעות בשעון המקומי של אותו יום (tz), לפי לוח ההפלגות, כמו ב-Itinerary.jsx (חייב להתאים לו).
+// התאריכים, אזורי הזמן ושעות הנמל מגיעים מהלוח של השרת (tripSchedule.js). כאן רק מה שמוצג בכל יום, לפי id.
 // All Aboard: לפי Royal Caribbean, חצי שעה לפני ההפלגה מכל נמל
 const guide = (id) => ({ to: `/guide/${id}`, label: `למדריך ל${destinations[id].name}` });
 const ROME_GUIDE = { to: '/rome-guide', label: 'למדריך לרומא' };
 
-export const tripDays = [
-  {
-    date: '2027-08-12', weekday: 'חמישי', tz: '+02:00', place: 'רומא', emoji: '🏛️', country: 'it',
+export const dayContent = {
+  'rome-1': {
+    place: 'רומא', emoji: '🏛️', country: 'it',
     kicker: 'נוחתים ברומא',
     note: 'יום הטיסה. בלו״ז מופיעות שעות הנחיתה של כל משפחה.',
     guide: ROME_GUIDE, weather: 'rome',
   },
-  {
-    date: '2027-08-13', weekday: 'שישי', tz: '+02:00', place: 'רומא', emoji: '🏛️', country: 'it',
+  'rome-2': {
+    place: 'רומא', emoji: '🏛️', country: 'it',
     kicker: 'יום בעיר הנצחית',
     guide: ROME_GUIDE, weather: 'rome',
   },
-  {
-    date: '2027-08-14', weekday: 'שבת', tz: '+02:00', place: 'רומא', emoji: '🏛️', country: 'it',
+  'rome-3': {
+    place: 'רומא', emoji: '🏛️', country: 'it',
     kicker: 'יום אחרון ברומא',
     note: 'מחר עולים לספינה. כדאי לארוז הערב ולהכין בתיק היד בגד ים, תרופות ומסמכים.',
     guide: ROME_GUIDE, weather: 'rome',
   },
-  {
-    date: '2027-08-15', weekday: 'ראשון', tz: '+02:00', place: 'רומא (צ׳יוויטווקיה)', emoji: '🚢', country: 'it',
+  embark: {
+    place: 'רומא (צ׳יוויטווקיה)', emoji: '🚢', country: 'it',
     kicker: 'יום 1 בהפלגה · עולים לספינה',
-    depart: '15:00', boardBy: '13:30', boardByLabel: 'לסגירת הצ׳ק-אין', boardVerb: 'עולים',
+    boardByLabel: 'לסגירת הצ׳ק-אין', boardVerb: 'עולים',
     note: 'הצ׳ק-אין בנמל נסגר כשעה וחצי לפני ההפלגה, אז כדאי להגיע בצהריים. מזוודות גדולות מוסרים לסבלים במסוף.',
     guide: ROME_GUIDE, weather: 'rome',
   },
-  {
-    date: '2027-08-16', weekday: 'שני', tz: '+03:00', place: 'יום בים', emoji: '🌊', sea: true,
+  'sea-1': {
+    place: 'יום בים', emoji: '🌊',
     kicker: 'יום 2 בהפלגה',
     note: 'יום להכיר את הספינה: FlowRider, RipCord, בריכות וספא. את התוכנייה היומית (Cruise Compass) מוצאים באפליקציה של Royal Caribbean.',
     guide: { to: '/odyssey', label: 'מה יש על האודיסי' },
   },
-  {
-    date: '2027-08-17', weekday: 'שלישי', tz: '+03:00', place: 'סנטוריני', emoji: destinations.santorini.emoji, country: 'gr',
+  santorini: {
+    place: 'סנטוריני', emoji: destinations.santorini.emoji, country: 'gr',
     kicker: 'יום 3 בהפלגה · עגינה בסירות',
-    arrive: '09:00', depart: '23:00', boardBy: '22:30',
     // מרווח הביטחון בתוכנית (דקות לפני שעת החזרה): התור לרכבל למטה והסירות לוקחים זמן
     planMargin: 90, planMarginWhy: 'התור לרכבל למטה והסירות',
     note: 'יורדים בסירות (Tender) עם כרטיס תור שמחלקים בבוקר. בערב התור לרכבל למטה ארוך, והסירה האחרונה יוצאת כחצי שעה לפני ההפלגה.',
     guide: guide('santorini'), weather: 'santorini',
   },
-  {
-    date: '2027-08-18', weekday: 'רביעי', tz: '+03:00', place: 'קושאדסי (אפסוס)', emoji: destinations.kusadasi.emoji, country: 'tr',
+  kusadasi: {
+    place: 'קושאדסי (אפסוס)', emoji: destinations.kusadasi.emoji, country: 'tr',
     kicker: 'יום 4 בהפלגה',
-    arrive: '09:00', depart: '19:00', boardBy: '18:30',
     note: 'הספינה קושרת צמוד למרכז העיר. המטבע לירה טורקית, ולאפסוס כדאי לצאת מוקדם לפני החום.',
     guide: guide('kusadasi'), weather: 'kusadasi',
   },
-  {
-    date: '2027-08-19', weekday: 'חמישי', tz: '+03:00', place: 'מיקונוס', emoji: destinations.mykonos.emoji, country: 'gr',
+  mykonos: {
+    place: 'מיקונוס', emoji: destinations.mykonos.emoji, country: 'gr',
     kicker: 'יום 5 בהפלגה',
-    arrive: '07:00', depart: '17:00', boardBy: '16:30',
     note: 'הספינה קושרת בדרך כלל בנמל החדש בטורלוס, כ-2–3 ק״מ מהעיר. לחורה מגיעים ב-Sea Bus (בתשלום), בשאטל או במונית.',
     guide: guide('mykonos'), weather: 'mykonos',
   },
-  {
-    date: '2027-08-20', weekday: 'שישי', tz: '+02:00', place: 'יום בים', emoji: '🌊', sea: true,
+  'sea-2': {
+    place: 'יום בים', emoji: '🌊',
     kicker: 'יום 6 בהפלגה',
     note: 'יום בים אחרון לפני נאפולי. כדאי להזמין מראש מקום במופעים ובמסעדות של הימים האחרונים.',
     guide: { to: '/odyssey', label: 'מה יש על האודיסי' },
   },
-  {
-    date: '2027-08-21', weekday: 'שבת', tz: '+02:00', place: 'נאפולי / קאפרי', emoji: destinations.naples.emoji, country: 'it',
+  naples: {
+    place: 'נאפולי / קאפרי', emoji: destinations.naples.emoji, country: 'it',
     kicker: 'יום 7 בהפלגה · הערב אורזים',
-    arrive: '07:00', depart: '18:00', boardBy: '17:30',
     note: 'הערב מוציאים את המזוודות הגדולות מחוץ לחדר לפי ההנחיות של הספינה. בתיק היד משאירים בגדים למחר ומסמכים.',
     guide: guide('naples'), weather: 'naples',
   },
-  {
-    date: '2027-08-22', weekday: 'ראשון', tz: '+02:00', place: 'רומא (צ׳יוויטווקיה)', emoji: '🏁', country: 'it',
+  disembark: {
+    place: 'רומא (צ׳יוויטווקיה)', emoji: '🏁', country: 'it',
     kicker: 'יום 8 · יורדים מהספינה',
-    arrive: '05:00',
     note: 'מפנים את החדר בבוקר. הירידה מהספינה לפי שעות שמקבלים בערב הקודם.',
     guide: ROME_GUIDE, weather: 'rome',
   },
-];
+};
+
+// כל יום: התאריך והשעות מהלוח, ומה שמוצג בו מ-dayContent. יום בלוח בלי תוכן הוא שגיאה (נבדק ב-tripDays.test.js)
+export const tripDays = scheduleDays.map((d) => ({ ...dayContent[d.id], ...d }));
 
 // תזכורות All Aboard ליומן בטלפון (calendar.js): אירוע לכל יום עם שעת חזרה לספינה,
 // עם התראה שעתיים ושעה לפני. השעות "צפות", כך שהן נכונות בשעון המקומי של כל נמל

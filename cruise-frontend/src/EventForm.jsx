@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api, { errorMessage } from './api';
 import { CATEGORIES, EVENT_TYPES, emptyForm, formatDate } from './eventTypes';
+import { eventRange } from './tripSchedule';
 
 // טופס אירוע, ליצירה (בלו״ז) ולעריכה (בדף האירוע). eventId קיים רק בעריכה.
 // people: התשובה מ-/events/people (מוזמנים אפשריים, המשפחה שלי וטווח התאריכים)
@@ -62,7 +63,7 @@ const EventForm = ({ people, initial = emptyForm, eventId = null, submitLabel, o
   };
 
   const myFamilyLabel = people?.me.family ? people.families[people.me.family] : null;
-  const range = people?.range || { min: '2027-07-29', max: '2027-08-22' };
+  const range = people?.range || eventRange;
   const others = people?.people.filter((p) => p.id !== people.me.id) || [];
 
   return (

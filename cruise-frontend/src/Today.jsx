@@ -9,6 +9,7 @@ import { TodayPlan, TodayTasks } from './TodayPlan';
 import { RSVP_LABELS, formatWhen, categoryIcon } from './eventTypes';
 import { getToken } from './session';
 import { at, clockAt, tzMinutes } from './tripDays';
+import { embarkDay } from './tripSchedule';
 
 const MINUTE = 60 * 1000;
 
@@ -63,7 +64,7 @@ const clockIn = (now, timeZone) =>
 const israelClock = (now) => clockIn(now, 'Asia/Jerusalem');
 const phoneClock = (now) => clockIn(now, undefined);
 
-const CRUISE_START = '2027-08-15';
+const CRUISE_START = embarkDay.date;
 const hoursText = (h) => (Math.abs(h) === 1 ? 'שעה' : Math.abs(h) === 2 ? 'שעתיים' : `${Math.abs(h)} שעות`);
 
 // שעון הספינה בכל יום, משותף לכל המשפחות (נשמר בשרת, ובלי אינטרנט מהעותק השמור).

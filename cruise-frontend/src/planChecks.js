@@ -1,7 +1,7 @@
 import { tripDays } from './tripDays';
 
 // הימים שאפשר לבנות להם תוכנית: כל ימי הטיול חוץ מהימים בים
-// (חייב להתאים ל-PLAN_DAYS ב-utils/trip.js בשרת)
+// (כמו PLAN_DAYS בשרת, ששניהם נגזרים מאותו לוח ב-utils/tripSchedule.json)
 export const planDays = tripDays.filter((d) => !d.sea);
 
 const DEFAULT_MARGIN = 45; // דקות ביטחון לפני שעת החזרה לספינה

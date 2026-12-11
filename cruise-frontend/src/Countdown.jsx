@@ -7,16 +7,17 @@ import { firstNameOf, getToken, useUser } from './session';
 import { localDate } from './tasksApi';
 import { photos } from './photos';
 import { thumb } from './thumb';
+import { embarkDay, firstDay, fullDate } from './tripSchedule';
 
-// כל הזמנים בשעון רומא (CEST, UTC+2), כך שהספירה נכונה מכל מקום
+// שעת ההפלגה מלוח הטיול, באזור הזמן של יום העלייה (רומא), כך שהספירה נכונה מכל מקום
 const cruise = {
-  target: new Date('2027-08-15T15:00:00+02:00').getTime(), // שעת ההפלגה לפי לוח ההפלגות
-  dateLabel: '15.08.2027',
+  target: new Date(`${embarkDay.date}T${embarkDay.depart}:00${embarkDay.tz}`).getTime(),
+  dateLabel: fullDate(embarkDay.date),
 };
 
 // הטיסה של המשפחה היא אירוע קבוע בלו"ז, שנשמר רק בשרת (המאגר ציבורי). השעות בשעון המקומי:
-// המראה בשעון ישראל, נחיתה בשעון רומא (CEST, UTC+2)
-const ROME_OFFSET = '+02:00';
+// המראה בשעון ישראל, נחיתה בשעון רומא (אזור הזמן של היום הראשון בלוח הטיול)
+const ROME_OFFSET = firstDay.tz;
 const partOfDay = (time) => {
   const hour = Number(String(time).slice(0, 2));
   if (hour < 12) return 'טיסת הבוקר';
