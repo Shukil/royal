@@ -1,16 +1,27 @@
-# React + Vite
+# cruise-frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The React site for the Odyssey of the Seas family cruise app. Setup, environment variables, deployment and the full feature list are in the [main README](../README.md).
 
-Currently, two official plugins are available:
+## Quick start
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+echo "VITE_API_URL=http://localhost:5000/api" > .env.local   # point at a local API
+npm run dev        # http://localhost:5173
+```
 
-## React Compiler
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Dev server with hot reload |
+| `npm run build` | Production build into `dist/`, with the PWA service worker |
+| `npm run preview` | Serves the production build locally |
+| `npm run lint` | ESLint |
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Where things are
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- `src/App.jsx`: routes. Each page is its own `.jsx` file in `src/`.
+- `src/api.js`: the axios client. It adds the login token and shows a notice while the free Render server wakes up.
+- `src/tripDays.js`, `src/destinations.js`, `src/portInfo.js`: trip dates and destination guide content.
+- `src/styles/`: one CSS file per area, with shared tokens in `tokens.css`.
+- `vite.config.js`: the PWA setup and offline caching rules.
+- `vercel.json`: SPA rewrites and security headers, including the Content-Security-Policy.

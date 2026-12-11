@@ -1,0 +1,118 @@
+# Odyssey of the Seas · family cruise companion
+
+A private web app for a group of families sailing together on Royal Caribbean's *Odyssey of the Seas* in August 2027 (Rome, Santorini and the Greek islands). It keeps the whole trip in one place: the shared schedule, each family's flights, cabin details, port-day plans, shared tasks, checklists and destination guides. It installs on the phone as an app and keeps working offline, because internet on the ship is paid and slow.
+
+The interface is in Hebrew and right-to-left. Sign-up needs an invite code, so the live site is only open to the people on the trip.
+
+## Features
+
+- **Shared schedule:** trip events per family or for everyone, with comments, push notifications and "add to Google / Apple calendar".
+- **Today and port days:** what the ship is doing right now, when to be back on board, a meeting point, and who has already returned to the ship. Ship time can be set per day when it differs from local time.
+- **Trip plan:** a shared day-by-day plan that flags items clashing with the ship's arrival and all-aboard times.
+- **Tasks and reminders:** a shared task list with owners and due dates, and a daily push reminder for tasks due today or tomorrow.
+- **Cabins and checklists:** each traveller's cabin, a per-cabin checklist and a personal packing checklist.
+- **Destination guides:** sights, food, maps (OpenStreetMap), photos from Wikimedia Commons with credits, weather, exchange rates, official travel warnings and a phrasebook with spoken audio.
+- **My documents:** passport scans, boarding passes and insurance are kept only on the device (IndexedDB) and never uploaded.
+- **Family admin:** site admins and family admins manage members, cabins and announcements to everyone.
+- **Installable and offline:** a PWA that caches the site and the last server data, so the schedule and cabin details open without a connection.
+- **Search** across guides, schedule, tasks and the plan.
+
+## Tech stack
+
+| Part | Stack |
+| --- | --- |
+| Site (`cruise-frontend/`) | React 19, React Router 7, Vite 8, vite-plugin-pwa (Workbox), Leaflet, lucide-react |
+| API (project root) | Node.js 24, Express 5, MongoDB with Mongoose 9, JWT auth with bcrypt, Nodemailer, Web Push |
+| Tests | Node's built-in test runner, Supertest, mongodb-memory-server |
+| Hosting | Site on Vercel, API on Render, database on MongoDB Atlas |
+
+Security notes: rate-limited login and password reset, JWTs that are invalidated when a password changes, a CORS allowlist, security headers and a strict Content-Security-Policy on both the API and the site, every query scoped to the signed-in user's cabin or family, and an allowlist of push-service hosts to block SSRF.
+
+## Project structure
+
+```
+.
+├── server.js              # Entry point: connects to MongoDB, seeds fixed events and tasks, starts the server
+├── app.js                 # Express app (routes, CORS, security headers), loaded by the tests without a server
+├── routes/                # API routes: auth, events, plan, tasks, port-day, ship-clock, push, admin, ...
+├── models/                # Mongoose models
+├── middleware/            # Auth, admin checks, rate limits, error handler
+├── utils/                 # Trip dates, families and cabins, mailer, push, task reminders, data import
+├── scripts/
+│   └── seed-trip-data.js  # Loads families, cabins and flights into the database
+├── trip-data.example.json # Made-up example trip data (also used by the tests)
+├── tests/                 # API tests
+├── .github/workflows/     # CI and a nightly encrypted database backup
+└── cruise-frontend/       # The React site
+    ├── src/               # Pages and components (one .jsx per page), data files, styles/
+    ├── public/            # Icons and the push service worker
+    └── vercel.json        # SPA rewrites and security headers
+```
+
+Personal trip data (family names, cabin numbers, flights) is not stored in the code because the repository is public. It lives in the database and is loaded from a `trip-data.json` file that git ignores. `trip-data.example.json` shows the format with made-up data.
+
+## Running locally
+
+You need Node.js 24 (see `.node-version`) and a MongoDB database, local or on Atlas.
+
+### 1. API
+
+```bash
+npm install
+```
+
+Create a `.env` file in the project root:
+
+| Variable | Needed | What it is |
+| --- | --- | --- |
+| `MONGO_URI` | Yes | MongoDB connection string |
+| `JWT_SECRET` | Yes | Random string of at least 32 characters for signing login tokens |
+| `INVITE_CODE` | For sign-up | Code new users enter to register. Without it, sign-up is closed |
+| `ADMIN_EMAILS` | Optional | Comma-separated emails of site admins |
+| `CLIENT_URL` | Optional | The site's URL, used for CORS and password-reset links (defaults to `http://localhost:5173`) |
+| `CORS_ORIGINS` | Optional | Comma-separated allowed origins, if different from `CLIENT_URL` |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional | Email for password reset (port defaults to 587). Without them, emails are printed to the console |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional | Push notifications. Generate keys with `npx web-push generate-vapid-keys`. Without them, notifications are off |
+| `PORT` | Optional | Defaults to 5000 |
+| `TRUST_PROXY` | Optional | Number of proxies in front of the API (defaults to 1) |
+
+Load the example trip data and start the server:
+
+```bash
+npm run seed    # uses trip-data.json if it exists, otherwise trip-data.example.json
+npm run dev     # with nodemon, or: npm start
+```
+
+The API runs on `http://localhost:5000/api`. `GET /api/health` reports whether the database is connected.
+
+### 2. Site
+
+```bash
+cd cruise-frontend
+npm install
+echo "VITE_API_URL=http://localhost:5000/api" > .env.local
+npm run dev
+```
+
+Open `http://localhost:5173`. Without `VITE_API_URL` the site talks to the production API.
+
+## Tests and CI
+
+```bash
+npm test                      # API tests against an in-memory MongoDB
+cd cruise-frontend && npm run lint && npm run build
+```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push to `main` and every pull request:
+
+- API tests (`npm test`)
+- Site lint and production build
+- `npm audit` of production dependencies in both packages, failing on high severity. It also runs weekly, since new vulnerabilities appear without code changes.
+
+A second workflow (`backup.yml`) takes a nightly `mongodump`, encrypts it with a passphrase and keeps it as an artifact for 30 days. It needs the `MONGO_URI` and `BACKUP_PASSPHRASE` repository secrets.
+
+## Deployment
+
+- **API on Render:** a Node web service from the project root, started with `npm start`. Set the environment variables above in Render. It deploys automatically from `main`, and `/api/health` shows the running commit.
+- **Site on Vercel:** the project's root directory is `cruise-frontend`, with Vite's default build. `vercel.json` adds the SPA rewrite and security headers. If the API URL changes, update `VITE_API_URL` and the `connect-src` entry in the Content-Security-Policy.
+- **Trip data:** run `npm run seed` once against the production database with the real `trip-data.json`. Add `--add-only` to keep records that already exist.
