@@ -1,0 +1,58 @@
+/* שאלות מהירות (TripHelper.jsx) */
+.helper__questions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 0.6rem;
+}
+.helper__question {
+  min-height: 48px;
+  padding: 0.7rem 1rem;
+  font: inherit;
+  font-weight: 700;
+  text-align: start;
+  color: var(--heading);
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.helper__question:hover {
+  border-color: var(--sea);
+}
+.helper__question--active {
+  background: var(--gold-soft);
+  border-color: var(--gold);
+  color: var(--ink);
+}
+.helper__answer {
+  margin-top: 1.1rem;
+  padding: 1rem 1.2rem;
+  border-radius: var(--radius-md);
+  background: var(--sea-soft);
+  color: var(--ink);
+}
+.helper__asked {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.helper__title {
+  margin: 0.2rem 0 0.5rem;
+  font-size: 1.25rem;
+}
+.helper__lines {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  display: grid;
+  gap: 0.35rem;
+}
+.helper__link {
+  display: inline-block;
+  margin-top: 0.7rem;
+  font-weight: 700;
+}
+.helper__empty {
+  margin: 0;
+  color: var(--muted);
+}

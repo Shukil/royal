@@ -298,6 +298,7 @@ const Today = ({ day, next, now, preview }) => {
         <Link to={day.guide.to} className="btn btn--gold">{day.guide.label}</Link>
         <Link to="/schedule" className="btn btn--outline">📅 הלו״ז המלא</Link>
         <Link to="/itinerary" className="btn btn--outline">🗺️ המסלול</Link>
+        <Link to="/helper" className="btn btn--outline">❓ שאלות מהירות</Link>
       </nav>
 
       {next && (
