@@ -145,16 +145,30 @@ test('בלי "השאר אותי מחובר" הטוקן תקף ל-15 דקות, ו
   assert.ok(minutesLeft(remembered.body.token) > 29 * 24 * 60);
 });
 
-test('חידוש טוקן קצר נותן עוד 15 דקות; טוקן ארוך לא מתחדש', async () => {
+test('חידוש טוקן קצר נותן עוד 15 דקות; טוקן ארוך מתחדש לעוד 30 יום', async () => {
   const { email, password, as } = await signUp();
   const refreshed = await as('post', '/api/auth/refresh');
   assert.equal(refreshed.status, 200);
-  assert.ok(minutesLeft(refreshed.body.token) > 14);
+  assert.ok(minutesLeft(refreshed.body.token) > 14 && minutesLeft(refreshed.body.token) <= 15);
   assert.equal(jwt.decode(refreshed.body.token).r, false);
 
   const remembered = await api().post('/api/auth/login').send({ email, password, remember: true });
-  const res = await api().post('/api/auth/refresh').set('Authorization', `Bearer ${remembered.body.token}`);
-  assert.equal(res.body.token, null);
+  // טוקן ארוך שנוצר לפני 20 יום (נשארו 10): החידוש נותן שוב 30 יום לפחות מעכשיו
+  const old = jwt.decode(remembered.body.token);
+  const aged = jwt.sign({ userId: old.userId, v: old.v, r: true, iat: old.iat - 20 * 24 * 3600, exp: old.iat + 10 * 24 * 3600 },
+    process.env.JWT_SECRET);
+  const res = await api().post('/api/auth/refresh').set('Authorization', `Bearer ${aged}`);
+  assert.equal(res.status, 200);
+  assert.equal(jwt.decode(res.body.token).r, true);
+  assert.ok(minutesLeft(res.body.token) > 29 * 24 * 60);
+});
+
+test('טוקן ארוך שבוטל (התנתקות מכל המכשירים) לא מתחדש', async () => {
+  const { email, password } = await signUp();
+  const remembered = await api().post('/api/auth/login').send({ email, password, remember: true });
+  const bearer = `Bearer ${remembered.body.token}`;
+  await api().post('/api/auth/logout-all').set('Authorization', bearer);
+  assert.equal((await api().post('/api/auth/refresh').set('Authorization', bearer)).status, 401);
 });
 
 test('טוקן שפג תוקפו נדחה ולא מתחדש', async () => {
@@ -164,12 +178,13 @@ test('טוקן שפג תוקפו נדחה ולא מתחדש', async () => {
   assert.equal((await api().post('/api/auth/refresh').set('Authorization', `Bearer ${expired}`)).status, 401);
 });
 
-test('טוקנים ישנים (בלי סימון) נחשבים "השאר אותי מחובר", ולא מנותקים', async () => {
+test('טוקנים ישנים (בלי סימון) נחשבים "השאר אותי מחובר", ומתחדשים כטוקן ארוך', async () => {
   const { user } = await signUp();
   const legacy = jwt.sign({ userId: user.id, v: 0 }, process.env.JWT_SECRET, { expiresIn: '30d' });
   const res = await api().post('/api/auth/refresh').set('Authorization', `Bearer ${legacy}`);
   assert.equal(res.status, 200);
-  assert.equal(res.body.token, null);
+  assert.equal(jwt.decode(res.body.token).r, true);
+  assert.ok(minutesLeft(res.body.token) > 29 * 24 * 60);
 });
 
 test('החלפת סיסמה שומרת על "השאר אותי מחובר"', async () => {

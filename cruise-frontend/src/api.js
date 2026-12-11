@@ -58,6 +58,26 @@ api.interceptors.response.use(
   },
 );
 
+// האם השרת באמת עונה. navigator.onLine אומר רק שיש רשת: על Wi-Fi של ספינה בלי חבילת אינטרנט
+// הוא true, וגם דף ההתחברות של ה-Wi-Fi עלול לענות במקום השרת. לכן נחשב זמין רק כשבדיקת החיים
+// (/api/health, שלא נשמרת בעותק ללא אינטרנט, vite.config.js) מחזירה את התשובה של השרת שלנו.
+// שרת רדום ב-Render מתעורר לאט, ואז התשובה היא "לא זמין" וההחלטה פשוט נדחית לבדיקה הבאה
+const REACH_TIMEOUT = 10 * 1000;
+export const serverReachable = async (fetchImpl = globalThis.fetch) => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REACH_TIMEOUT);
+  try {
+    const res = await fetchImpl(`${API_BASE}/health`, { cache: 'no-store', signal: controller.signal });
+    if (!res.ok) return false;
+    const body = await res.json();
+    return body?.ok === true;
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
 // הודעת השגיאה מהשרת, או הודעת ברירת מחדל
 export const errorMessage = (err, fallback) => err?.response?.data?.message || fallback;
 

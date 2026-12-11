@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  IDLE_LIMIT, RENEW_WHEN_LEFT, clearSession, firstNameOf, getLastActivity, getToken, getUser, lastNameOf,
-  saveLastActivity, saveSession, saveUser, shouldLogOut, shouldRenew, tokenInfo,
+  IDLE_LIMIT, RENEW_REMEMBER_AFTER, RENEW_WHEN_LEFT, RETRY_AFTER, clearSession, confirmLogOut, firstNameOf, getLastActivity,
+  getToken, getUser, lastNameOf, saveLastActivity, saveSession, saveUser, shouldLogOut, shouldRenew, tokenInfo,
 } from './session';
 
 const MIN = 60 * 1000;
@@ -76,26 +76,80 @@ describe('shouldLogOut', () => {
     expect(shouldLogOut({ ...short, exp: now - 60 * MIN }, { now, lastActivity: now - 120 * MIN, online: false })).toBe(false);
   });
 
-  it('עם "השאר אותי מחובר" לא מתנתקים בגלל חוסר שימוש, רק כשהטוקן פג (גם בלי אינטרנט)', () => {
+  it('עם "השאר אותי מחובר" לא מתנתקים בגלל חוסר שימוש, רק כשהטוקן פג', () => {
     expect(shouldLogOut(remember, { now, lastActivity: now - 24 * 60 * MIN, online: true })).toBe(false);
-    expect(shouldLogOut({ ...remember, exp: now }, { now, lastActivity: now, online: false })).toBe(true);
+    expect(shouldLogOut({ ...remember, exp: now }, { now, lastActivity: now, online: true })).toBe(true);
+  });
+
+  it('עם "השאר אותי מחובר" וטוקן שפג, בלי אינטרנט לא מתנתקים (בים)', () => {
+    expect(shouldLogOut({ ...remember, exp: now - 5 * 24 * 60 * MIN }, { now, lastActivity: now, online: false })).toBe(false);
   });
 });
 
 describe('shouldRenew', () => {
   const now = 1_800_000_000_000;
+  const DAY = 24 * 60 * MIN;
   const short = (left) => ({ exp: now + left, issued: now - MIN, remember: false });
+  const remember = (age) => ({ exp: now + 30 * DAY - age, issued: now - age, remember: true });
 
-  it('מחדשים כשנשארו 10 דקות או פחות', () => {
+  it('מחדשים טוקן קצר כשנשארו 10 דקות או פחות', () => {
     expect(shouldRenew(short(RENEW_WHEN_LEFT + 1), { now, online: true })).toBe(false);
     expect(shouldRenew(short(RENEW_WHEN_LEFT), { now, online: true })).toBe(true);
     expect(shouldRenew(short(MIN), { now, online: true })).toBe(true);
   });
 
-  it('לא מחדשים טוקן שכבר פג, בלי אינטרנט, או עם "השאר אותי מחובר"', () => {
+  it('מחדשים טוקן של "השאר אותי מחובר" פעם ביום', () => {
+    expect(shouldRenew(remember(RENEW_REMEMBER_AFTER - MIN), { now, online: true })).toBe(false);
+    expect(shouldRenew(remember(RENEW_REMEMBER_AFTER), { now, online: true })).toBe(true);
+    expect(shouldRenew(remember(29 * DAY), { now, online: true })).toBe(true);
+  });
+
+  it('לא מחדשים טוקן שכבר פג או בלי אינטרנט', () => {
     expect(shouldRenew(short(0), { now, online: true })).toBe(false);
     expect(shouldRenew(short(MIN), { now, online: false })).toBe(false);
-    expect(shouldRenew({ ...short(MIN), remember: true }, { now, online: true })).toBe(false);
+    expect(shouldRenew(remember(31 * DAY), { now, online: true })).toBe(false);
+    expect(shouldRenew(remember(2 * DAY), { now, online: false })).toBe(false);
+  });
+
+  it('אחרי ניסיון שנכשל מחכים 5 דקות לפני הניסיון הבא', () => {
+    const info = remember(2 * DAY);
+    expect(shouldRenew(info, { now, online: true, lastTry: now - RETRY_AFTER + 1 })).toBe(false);
+    expect(shouldRenew(info, { now, online: true, lastTry: now - RETRY_AFTER })).toBe(true);
+  });
+});
+
+describe('confirmLogOut: ניתוק רק כשהשרת עונה', () => {
+  const user = { id: 'u1', firstName: 'דנה' };
+  let deleteCache;
+  beforeEach(() => {
+    deleteCache = vi.fn(() => Promise.resolve(true));
+    vi.stubGlobal('caches', { delete: deleteCache });
+  });
+
+  it('Wi-Fi של ספינה בלי אינטרנט: נשארים מחוברים והעותק השמור לא נמחק', async () => {
+    saveSession('tok-sea', user);
+    expect(await confirmLogOut('tok-sea', async () => false)).toBe(false);
+    expect(getToken()).toBe('tok-sea');
+    expect(getUser()).toEqual(user);
+    expect(deleteCache).not.toHaveBeenCalled();
+  });
+
+  it('השרת עונה: מתנתקים ומוחקים את העותק השמור', async () => {
+    saveSession('tok-home', user);
+    expect(await confirmLogOut('tok-home', async () => true)).toBe(true);
+    expect(getToken()).toBeNull();
+    expect(deleteCache).toHaveBeenCalledWith('api');
+  });
+
+  it('אם בינתיים נשמר טוקן חדש (חידוש), לא מתנתקים', async () => {
+    saveSession('tok-old', user);
+    const reachable = async () => {
+      saveSession('tok-new', user);
+      return true;
+    };
+    expect(await confirmLogOut('tok-old', reachable)).toBe(false);
+    expect(getToken()).toBe('tok-new');
+    expect(deleteCache).not.toHaveBeenCalled();
   });
 });
 
