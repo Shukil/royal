@@ -8,10 +8,11 @@ import UpdatePrompt from './UpdatePrompt';
 import ErrorBoundary from './ErrorBoundary';
 import HelperChat from './HelperChat';
 import AnnouncementBanner from './AnnouncementBanner';
-import api from './api';
+import api, { serverReachable } from './api';
 import { creditOf, pageTheme, pageTitle } from './pageTheme';
 import {
-  clearSession, getLastActivity, getToken, saveLastActivity, saveToken, saveUser, shouldLogOut, shouldRenew, tokenInfo, useToken, useUser,
+  clearSession, confirmLogOut, getLastActivity, getToken, saveLastActivity, saveToken, saveUser, shouldLogOut, shouldRenew, tokenInfo,
+  useToken, useUser,
 } from './session';
 
 // כל דף נטען רק כשנכנסים אליו, כדי שהכניסה הראשונה תהיה מהירה גם באינטרנט האיטי של הספינה.
@@ -89,14 +90,17 @@ const useFreshSession = () => {
   }, []);
 };
 
-// ===== ניתוק אחרי 15 דקות בלי פעילות =====
+// ===== משך ההתחברות =====
 // בלי "השאר אותי מחובר" הטוקן תקף ל-15 דקות. כל עוד משתמשים באתר (לחיצה, הקלדה, גלילה) ונשארו
-// פחות מ-10 דקות, מבקשים מהשרת טוקן חדש ל-15 דקות נוספות. עם "השאר אותי מחובר" הטוקן תקף ל-30 יום.
+// פחות מ-10 דקות, מבקשים מהשרת טוקן חדש ל-15 דקות נוספות. עם "השאר אותי מחובר" הטוקן תקף ל-30 יום
+// (ולפני הטיול עד אחרי הטיול), ומתחדש פעם ביום כשיש אינטרנט, כך שמי שמשתמש באתר לא מתנתק.
 // בלי אינטרנט (על הספינה) לא מנתקים בכלל: מי שנעלם לו האינטרנט נשאר עם הלו״ז, שעת החזרה לספינה
-// ומידע החירום השמורים, ואי אפשר להתחבר מחדש בלי שרת. הניתוק מתבצע רק כשיש חיבור,
-// ואז טוקן שפג כבר לא תקף בשרת בכל מקרה
+// ומידע החירום השמורים, ואי אפשר להתחבר מחדש בלי שרת. גם כשהטלפון מחובר ל-Wi-Fi של הספינה בלי
+// אינטרנט: לפני ניתוק בודקים שהשרת עונה (confirmLogOut), ואם לא, נשארים מחוברים ובודקים שוב אחר כך
 const CHECK_EVERY = 30 * 1000;
 const SAVE_ACTIVITY_EVERY = 15 * 1000;
+// בדיקה שהשרת עונה לפני ניתוק: לכל היותר פעם בשתי דקות, כדי לא לבזבז את האינטרנט בתשלום
+const CONFIRM_EVERY = 2 * 60 * 1000;
 const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
 
 const useSessionTimeout = (token) => {
@@ -107,10 +111,15 @@ const useSessionTimeout = (token) => {
     // הפעילות האחרונה: מה שנשמר במכשיר, אבל לא לפני ההתחברות הנוכחית
     let lastActivity = Math.max(getLastActivity(), info.issued || 0);
     let renewing = false;
+    let lastTry = 0;
+    let confirming = false;
+    let lastConfirm = 0;
 
     const renewIfNeeded = () => {
-      if (renewing || !shouldRenew(info, { now: Date.now(), online: navigator.onLine })) return;
+      const now = Date.now();
+      if (renewing || !shouldRenew(info, { now, online: navigator.onLine, lastTry })) return;
       renewing = true;
+      lastTry = now;
       api.post('/auth/refresh')
         .then((res) => res.data.token && saveToken(res.data.token))
         .catch(() => {})
@@ -119,9 +128,16 @@ const useSessionTimeout = (token) => {
         });
     };
 
-    // 15 דקות בלי שימוש, או טוקן שפג (שכבר לא יעבוד בשרת): מתנתקים. בלי חיבור לא מנתקים (ראו למעלה)
+    // 15 דקות בלי שימוש, או טוקן שפג (שכבר לא יעבוד בשרת): מתנתקים, אבל רק אם השרת עונה (ראו למעלה)
     const check = () => {
-      if (shouldLogOut(info, { now: Date.now(), lastActivity, online: navigator.onLine })) clearSession();
+      const now = Date.now();
+      if (!shouldLogOut(info, { now, lastActivity, online: navigator.onLine })) return;
+      if (confirming || now - lastConfirm < CONFIRM_EVERY) return;
+      confirming = true;
+      lastConfirm = now;
+      confirmLogOut(token, serverReachable).finally(() => {
+        confirming = false;
+      });
     };
 
     const onActivity = () => {
@@ -138,6 +154,7 @@ const useSessionTimeout = (token) => {
     };
 
     check();
+    renewIfNeeded();
     const timer = setInterval(check, CHECK_EVERY);
     document.addEventListener('visibilitychange', onReturn);
     window.addEventListener('online', onReturn);

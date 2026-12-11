@@ -1,19 +1,36 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { TRIP_DAYS } = require('../utils/trip');
 
 const EXPIRED = { message: 'פג תוקף ההתחברות, יש להתחבר מחדש' };
 
-// משך ההתחברות: 30 יום עם "השאר אותי מחובר", ובלעדיו 15 דקות בלי פעילות.
-// בזמן שמשתמשים באתר, הדפדפן מחדש את הטוקן הקצר (/auth/refresh), כך שהניתוק קורה רק אחרי 15 דקות בלי שימוש
-const REMEMBER_TTL = '30d';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// משך ההתחברות: עם "השאר אותי מחובר" 30 יום שמתחדשים (האתר מבקש טוקן חדש פעם ביום כשיש אינטרנט,
+// /auth/refresh), ובלעדיו 15 דקות בלי פעילות. בזמן שמשתמשים באתר, הדפדפן מחדש את הטוקן הקצר,
+// כך שהניתוק קורה רק אחרי 15 דקות בלי שימוש
+const REMEMBER_MS = 30 * DAY_MS;
 const SESSION_TTL = '15m';
+
+// על הספינה כמעט אין אינטרנט, ואי אפשר לחדש את הטוקן או להתחבר מחדש. לכן טוקן ארוך שנוצר מ-45 יום
+// לפני היום הראשון של הטיול ועד סופו תקף לפחות עד 3 ימים אחרי הירידה מהספינה. כך מי שפתח את האתר
+// עם אינטרנט בחודש וחצי שלפני הטיול לא יתנתק באמצע. התאריכים מ-utils/tripSchedule.json
+const COVER_FROM = Date.parse(`${TRIP_DAYS[0].date}T00:00:00Z`) - 45 * DAY_MS;
+const COVER_UNTIL = Date.parse(`${TRIP_DAYS.at(-1).date}T00:00:00Z`) + 3 * DAY_MS;
+
+// מתי פג טוקן של "השאר אותי מחובר" שנוצר עכשיו (במילישניות)
+const rememberExpiry = (now = Date.now()) => {
+  const normal = now + REMEMBER_MS;
+  if (now >= COVER_FROM && now < COVER_UNTIL) return Math.max(normal, COVER_UNTIL);
+  return normal;
+};
 
 // יוצר טוקן התחברות. v הוא מספר הגרסה של הסיסמה: כשמחליפים סיסמה הוא עולה,
 // וכל הטוקנים הישנים (במכשירים אחרים) מפסיקים לעבוד. r: האם סימנו "השאר אותי מחובר"
-const signToken = (user, remember) =>
+const signToken = (user, remember, now = Date.now()) =>
   jwt.sign({ userId: user._id, v: user.tokenVersion || 0, r: Boolean(remember) }, process.env.JWT_SECRET, {
     algorithm: 'HS256',
-    expiresIn: remember ? REMEMBER_TTL : SESSION_TTL,
+    expiresIn: remember ? Math.ceil((rememberExpiry(now) - now) / 1000) : SESSION_TTL,
   });
 
 // הפרטים הבסיסיים של המשתמש המחובר נטענים כאן פעם אחת לכל בקשה ונשמרים ב-req.user,
@@ -47,3 +64,5 @@ const auth = async (req, res, next) => {
 
 module.exports = auth;
 module.exports.signToken = signToken;
+module.exports.rememberExpiry = rememberExpiry;
+module.exports.COVER_UNTIL = COVER_UNTIL;

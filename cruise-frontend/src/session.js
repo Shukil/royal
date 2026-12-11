@@ -95,22 +95,41 @@ export const tokenInfo = (token) => {
 };
 
 // ===== מתי מתנתקים ומתי מחדשים את הטוקן (useSessionTimeout ב-App.jsx) =====
-// בלי "השאר אותי מחובר": ניתוק אחרי 15 דקות בלי שימוש, וחידוש כשנשארו פחות מ-10 דקות לטוקן
+// בלי "השאר אותי מחובר": ניתוק אחרי 15 דקות בלי שימוש, וחידוש כשנשארו פחות מ-10 דקות לטוקן.
+// עם הסימון: חידוש פעם ביום כשיש אינטרנט (השרת נותן עוד 30 יום, ולפני הטיול עד אחרי הטיול)
 export const IDLE_LIMIT = 15 * 60 * 1000;
 export const RENEW_WHEN_LEFT = 10 * 60 * 1000;
+export const RENEW_REMEMBER_AFTER = 24 * 60 * 60 * 1000;
+// אחרי ניסיון חידוש שנכשל (למשל Wi-Fi של ספינה בלי אינטרנט) מחכים 5 דקות, כדי לא לשלוח בקשות בכל לחיצה
+export const RETRY_AFTER = 5 * 60 * 1000;
 
-// האם צריך לנתק עכשיו. info מ-tokenInfo; online לפי navigator.onLine.
-// עם "השאר אותי מחובר" רק כשהטוקן פג. בלי חיבור לא מנתקים בכלל (ראו App.jsx)
+// האם הגיע הזמן להתנתק, בכפוף לאישור שהשרת באמת זמין (confirmLogOut למטה). info מ-tokenInfo;
+// online לפי navigator.onLine, שאומר רק שיש רשת ולא שיש אינטרנט.
+// עם "השאר אותי מחובר" רק כשהטוקן פג. בלי חיבור לא מתנתקים בכלל: אי אפשר להתחבר מחדש בלי שרת,
+// והלו״ז השמור צריך להישאר (ראו App.jsx)
 export const shouldLogOut = (info, { now, lastActivity, online }) => {
-  if (info.remember) return now >= info.exp;
   if (!online) return false;
+  if (info.remember) return now >= info.exp;
   return now - lastActivity >= IDLE_LIMIT || now >= info.exp;
 };
 
-// האם לבקש מהשרת טוקן חדש: רק בלי "השאר אותי מחובר", עם חיבור, כשהטוקן עוד תקף ונשארו פחות מ-10 דקות
-export const shouldRenew = (info, { now, online }) => {
-  const left = info.exp - now;
-  return !info.remember && online && left > 0 && left <= RENEW_WHEN_LEFT;
+// האם לבקש מהשרת טוקן חדש: רק עם חיבור, כשהטוקן עוד תקף, ולא סמוך לניסיון קודם (lastTry).
+// בלי "השאר אותי מחובר" כשנשארו פחות מ-10 דקות; עם הסימון כשהטוקן נוצר לפני יותר מיום
+export const shouldRenew = (info, { now, online, lastTry = 0 }) => {
+  if (!online || info.exp <= now || now - lastTry < RETRY_AFTER) return false;
+  if (info.remember) return now - (info.issued || 0) >= RENEW_REMEMBER_AFTER;
+  return info.exp - now <= RENEW_WHEN_LEFT;
+};
+
+// מתנתק רק אם השרת עונה. על Wi-Fi של ספינה הטלפון "מחובר" (navigator.onLine) גם כשאין אינטרנט,
+// ואז ניתוק היה מוחק את הלו״ז ופרטי החדר השמורים בלי אפשרות להתחבר מחדש עד הנמל.
+// reachable: בדיקה שהשרת עונה (serverReachable ב-api.js). token: הטוקן שבגללו מתנתקים;
+// אם בינתיים נשמר טוקן אחר (חידוש או התחברות מחדש), לא מתנתקים. מחזיר האם התנתק
+export const confirmLogOut = async (token, reachable) => {
+  if (!(await reachable())) return false;
+  if (getToken() !== token) return false;
+  clearSession();
+  return true;
 };
 
 // הפעילות האחרונה באתר במכשיר הזה (לניתוק אחרי 15 דקות בלי שימוש, App.jsx).
