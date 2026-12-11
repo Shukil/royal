@@ -31,7 +31,9 @@ export default defineConfig({
     // אפליקציה שמתקינים במסך הבית ועובדת גם בלי אינטרנט (על הספינה האינטרנט בתשלום).
     // קבצי האתר נשמרים מראש; נתונים מהשרת, תמונות ושערי מטבע נשמרים בפעם הראשונה שנטענים
     VitePWA({
-      registerType: 'autoUpdate',
+      // גרסה חדשה לא נכנסת לבד: היא מחכה, והאתר שואל אם לעדכן (appUpdate.js, UpdatePrompt.jsx).
+      // כך הדף לא מתרענן באמצע הקלדה, ודף פתוח לא מבקש קבצים של גרסה שכבר נמחקה
+      registerType: 'prompt',
       injectRegister: false, // הרישום נעשה ב-main.jsx
       includeAssets: ['favicon.svg', 'favicon.ico', 'apple-touch-icon-180x180.png'],
       manifest: {
@@ -56,8 +58,9 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
-        // גרסה חדשה נכנסת מיד, בלי לחכות שכל הלשוניות של האתר ייסגרו (בטלפון זה כמעט לא קורה)
-        skipWaiting: true,
+        // בלי skipWaiting: גרסה חדשה נכנסת רק כשמאשרים אותה, או כשהאתר נסגר לגמרי ונפתח מחדש.
+        // clientsClaim נשאר: בביקור הראשון הדף עובר לעבוד דרך ה-Service Worker מיד (ושמירת הנתונים
+        // לשימוש בלי אינטרנט מתחילה כבר אז). בעדכון זה קורה רק אחרי האישור, כשהדף נטען מחדש
         clientsClaim: true,
         // התראות לטלפון (public/push-sw.js)
         importScripts: ['push-sw.js'],

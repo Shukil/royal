@@ -4,6 +4,8 @@ import Home from './Home';
 import Login from './Login';
 import Sidebar from './Sidebar';
 import OfflineBanner from './OfflineBanner';
+import UpdatePrompt from './UpdatePrompt';
+import ErrorBoundary from './ErrorBoundary';
 import HelperChat from './HelperChat';
 import AnnouncementBanner from './AnnouncementBanner';
 import api from './api';
@@ -193,36 +195,40 @@ const AppLayout = () => {
         style={heroStyle}
       >
         <OfflineBanner />
+        <UpdatePrompt />
         {loggedIn && <AnnouncementBanner compact={location.pathname !== '/'} />}
-        <Suspense fallback={<p className="empty" role="status">טוען…</p>}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/schedule" element={<Schedule />} />
-            <Route path="/schedule/:id" element={<EventPage />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
-            <Route path="/cabin" element={<CabinDetails />} />
-            <Route path="/personal-checklist" element={<PersonalChecklist />} />
-            <Route path="/rome-guide" element={<RomeGuide />} />
-            <Route path="/odyssey" element={<OdysseyInfo />} />
-            <Route path="/itinerary" element={<Itinerary />} />
-            <Route path="/guides" element={<Guides />} />
-            <Route path="/guide/:id" element={<DestinationGuide />} />
-            <Route path="/cabin-checklist" element={<CabinChecklist />} />
-            <Route path="/emergency" element={<Emergency />} />
-            <Route path="/install" element={<Install />} />
-            <Route path="/plan" element={<Plan />} />
-            <Route path="/tasks" element={<Tasks />} />
-            <Route path="/updates" element={<Updates />} />
-            <Route path="/profile" element={<Profile />} />
-            <Route path="/documents" element={<Documents />} />
-            <Route path="/admin/families" element={<AdminFamilies />} />
-            <Route path="/admin/announcements" element={<AdminAnnouncements />} />
-            <Route path="/search" element={<Search />} />
-          </Routes>
-        </Suspense>
+        {/* תקלה בדף מציגה מסך שגיאה עם דרך חזרה, ומעבר לדף אחר מתחיל מחדש */}
+        <ErrorBoundary key={location.pathname}>
+          <Suspense fallback={<p className="empty" role="status">טוען…</p>}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/schedule" element={<Schedule />} />
+              <Route path="/schedule/:id" element={<EventPage />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/register" element={<Register />} />
+              <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/cabin" element={<CabinDetails />} />
+              <Route path="/personal-checklist" element={<PersonalChecklist />} />
+              <Route path="/rome-guide" element={<RomeGuide />} />
+              <Route path="/odyssey" element={<OdysseyInfo />} />
+              <Route path="/itinerary" element={<Itinerary />} />
+              <Route path="/guides" element={<Guides />} />
+              <Route path="/guide/:id" element={<DestinationGuide />} />
+              <Route path="/cabin-checklist" element={<CabinChecklist />} />
+              <Route path="/emergency" element={<Emergency />} />
+              <Route path="/install" element={<Install />} />
+              <Route path="/plan" element={<Plan />} />
+              <Route path="/tasks" element={<Tasks />} />
+              <Route path="/updates" element={<Updates />} />
+              <Route path="/profile" element={<Profile />} />
+              <Route path="/documents" element={<Documents />} />
+              <Route path="/admin/families" element={<AdminFamilies />} />
+              <Route path="/admin/announcements" element={<AdminAnnouncements />} />
+              <Route path="/search" element={<Search />} />
+            </Routes>
+          </Suspense>
+        </ErrorBoundary>
       </main>
       {loggedIn && !hideSidebar && <HelperChat />}
     </>

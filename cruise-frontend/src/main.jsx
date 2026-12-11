@@ -4,21 +4,41 @@ import { registerSW } from 'virtual:pwa-register'
 import './installPrompt' // תופס את הצעת ההתקנה של הדפדפן כבר בטעינה
 import './index.css'
 import App from './App.jsx'
+import ErrorBoundary from './ErrorBoundary.jsx'
+import { localDate, markUpdateWaiting, reloadPage, setUpdater, shouldCheckForUpdate } from './appUpdate'
+import { reloadOnceForNewVersion } from './pageErrors'
 
-// האתר עובד גם בלי אינטרנט (vite.config.js). כשעולה גרסה חדשה הדף מתרענן לבד,
-// ובודקים עדכונים גם כשחוזרים לאתר (מעבר בין אפליקציות או לשוניות), לא רק בטעינה הראשונה
-registerSW({
+// האתר עובד גם בלי אינטרנט (vite.config.js). כשעולה גרסה חדשה היא מחכה, ומוצגת שאלה אם לעדכן
+// (UpdatePrompt.jsx), במקום שהדף יתרענן לבד באמצע שימוש. בודקים עדכונים גם כשחוזרים לאתר
+// (מעבר בין אפליקציות או לשוניות), אבל לא בימי ההפלגה ולא במצב חיסכון בנתונים (appUpdate.js)
+const updateSW = registerSW({
   immediate: true,
+  onNeedRefresh: markUpdateWaiting,
   onRegisteredSW(_url, registration) {
     if (!registration) return
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && navigator.onLine) registration.update().catch(() => {})
+      const check = shouldCheckForUpdate({
+        visible: document.visibilityState === 'visible',
+        online: navigator.onLine,
+        saveData: Boolean(navigator.connection?.saveData),
+        date: localDate(),
+      })
+      if (check) registration.update().catch(() => {})
     })
   },
+})
+setUpdater(updateSW)
+
+// קובץ של דף לא נטען (בדרך כלל כי עלתה גרסה חדשה): טוענים מחדש פעם אחת, ואם זה לא עזר
+// מוצג מסך השגיאה (ErrorBoundary.jsx)
+window.addEventListener('vite:preloadError', (event) => {
+  if (reloadOnceForNewVersion({ reload: reloadPage })) event.preventDefault()
 })
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )
