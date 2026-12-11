@@ -12,6 +12,10 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const NOT_FOUND = { message: 'המשימה לא נמצאה' };
 const fullName = (u) => `${u.firstName} ${u.lastName}`;
 
+// תאריך בפורמט YYYY-MM-DD שקיים בלוח השנה. Date.parse לבד מקבל גם 30.02 או 31.04 (ומזיז אותם לחודש הבא)
+const isRealDate = (value) =>
+  DATE_RE.test(value) && !Number.isNaN(Date.parse(value)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+
 const toTask = (t) => ({
   id: String(t._id),
   title: t.title,
@@ -56,7 +60,7 @@ const readFields = async (body) => {
   };
   if (!fields.title) return { error: 'יש לכתוב את המשימה' };
   if (fields.title.length > MAX_TITLE || fields.note.length > MAX_NOTE) return { error: 'המשימה ארוכה מדי' };
-  if (!DATE_RE.test(fields.due) || Number.isNaN(Date.parse(fields.due))) return { error: 'יש לבחור תאריך יעד' };
+  if (!isRealDate(fields.due)) return { error: 'יש לבחור תאריך יעד' };
   if (body.assignee) {
     if (!mongoose.Types.ObjectId.isValid(body.assignee) || !(await User.exists({ _id: body.assignee }))) {
       return { error: 'האחראי/ת לא נמצא/ה' };
