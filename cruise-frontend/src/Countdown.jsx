@@ -14,27 +14,26 @@ const cruise = {
   dateLabel: '15.08.2027',
 };
 
-// id = מפתח המשפחה (כמו ב-family.js); family = השם שמוצג
-const flights = [
-  {
-    id: 'singer',
-    family: 'משפחת זינגר',
-    flight: 'LY385',
-    label: 'טיסת הבוקר',
-    departs: '06:05',
-    lands: '08:45',
-    target: new Date('2027-08-12T08:45:00+02:00').getTime(),
-  },
-  {
-    id: 'agayev',
-    family: 'משפחת עגייב',
-    flight: 'LY383',
-    label: 'טיסת הערב',
-    departs: '18:25',
-    lands: '21:05',
-    target: new Date('2027-08-12T21:05:00+02:00').getTime(),
-  },
-];
+// הטיסה של המשפחה היא אירוע קבוע בלו"ז, שנשמר רק בשרת (המאגר ציבורי). השעות בשעון המקומי:
+// המראה בשעון ישראל, נחיתה בשעון רומא (CEST, UTC+2)
+const ROME_OFFSET = '+02:00';
+const partOfDay = (time) => {
+  const hour = Number(String(time).slice(0, 2));
+  if (hour < 12) return 'טיסת הבוקר';
+  if (hour < 17) return 'טיסת הצהריים';
+  return 'טיסת הערב';
+};
+const toFlight = (e) => ({
+  id: e.id,
+  family: e.familyLabel || 'המשפחה שלך',
+  // מהכותרת: מה שאחרי הנקודה האמצעית, למשל "אל על LY001"
+  flight: e.title.split('·').pop().trim(),
+  label: partOfDay(e.time),
+  departs: e.time,
+  lands: e.endTime,
+  dateLabel: e.date.split('-').reverse().join('.'),
+  target: new Date(`${e.date}T${e.endTime || e.time || '00:00'}:00${ROME_OFFSET}`).getTime(),
+});
 
 const DAY = 1000 * 60 * 60 * 24;
 
@@ -60,17 +59,17 @@ const units = (t) => [
 
 // מה עוד נשאר לי לפני ההפלגה: אירועים שמחכים לתשובה ומשימות פתוחות שלי.
 // אם אין מה לעשות, אומרים את זה
-const MyTodo = ({ user }) => {
+const MyTodo = ({ user, events }) => {
   const [todo, setTodo] = useState(null);
 
   useEffect(() => {
-    if (!getToken()) return undefined;
+    if (!getToken() || !events) return undefined;
     let alive = true;
-    Promise.all([api.get('/events'), api.get('/tasks')])
-      .then(([ev, tk]) => {
+    api.get('/tasks')
+      .then((tk) => {
         if (!alive) return;
         const today = localDate();
-        const waiting = ev.data.events.filter((e) => !e.isSystem && !e.myRsvp && e.date >= today).length;
+        const waiting = events.filter((e) => !e.isSystem && !e.myRsvp && e.date >= today).length;
         const mine = tk.data.tasks
           .filter((t) => !t.done && t.assignee === tk.data.me)
           .sort((a, b) => a.due.localeCompare(b.due));
@@ -80,7 +79,7 @@ const MyTodo = ({ user }) => {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [events]);
 
   if (!todo) return null;
   const name = firstNameOf(user);
@@ -131,9 +130,21 @@ const Countdown = () => {
 
   const user = useUser();
   const cabin = findCabin(user);
-  // כל משפחה רואה רק את הטיסה שלה (המשפחה נקבעת בשרת)
-  const myFamily = user?.family;
-  const myFlight = myFamily && flights.find((f) => f.id === myFamily);
+  // הלו"ז של המשתמש: ממנו הטיסה של המשפחה (השרת מחזיר רק את הטיסה של המשפחה שלו) ומה שמחכה לתשובה
+  const [events, setEvents] = useState(null);
+  const loggedIn = Boolean(user);
+  useEffect(() => {
+    if (!loggedIn || !getToken()) return undefined;
+    let alive = true;
+    api.get('/events')
+      .then((res) => alive && setEvents(res.data.events))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [loggedIn]);
+  const flightEvent = events?.find((e) => e.isFlight && (!user?.family || e.family === user.family));
+  const myFlight = flightEvent ? toFlight(flightEvent) : null;
   const cruiseLeft = split(cruise.target, now);
 
   return (
@@ -189,10 +200,10 @@ const Countdown = () => {
       </article>
 
       <section className="flights" aria-labelledby="flights-title">
-        <h2 id="flights-title" className="flights__title">הטיסה שלך לרומא · 12.08.2027</h2>
-        {!myFlight && (
+        <h2 id="flights-title" className="flights__title">הטיסה שלך לרומא{myFlight ? ` · ${myFlight.dateLabel}` : ''}</h2>
+        {!myFlight && (!user || events) && (
           <p className="flights__note">
-            {user ? 'לא מצאנו טיסה שמשויכת לשם המשפחה שלך.' : 'התחבר כדי לראות את הטיימר לטיסה שלך.'}
+            {user ? 'לא מצאנו טיסה שמשויכת למשפחה שלך.' : 'התחבר כדי לראות את הטיימר לטיסה שלך.'}
           </p>
         )}
         <div className="flights__grid">
@@ -204,7 +215,7 @@ const Countdown = () => {
                   <div>
                     <h3 className="flight__family">{f.family}</h3>
                     <p className="flight__meta">
-                      אל על <span dir="ltr">{f.flight}</span> · {f.label}
+                      <span dir="auto">{f.flight}</span> · {f.label}
                     </p>
                   </div>
                 </header>
@@ -236,10 +247,10 @@ const Countdown = () => {
             );
           })}
         </div>
-        {myFlight && <p className="flights__note">שעות לפי לוח הטיסות הנוכחי של אל על, בשעון המקומי. כדאי לוודא מול כרטיס הטיסה.</p>}
+        {myFlight && <p className="flights__note">שעות לפי לוח הטיסות הנוכחי, בשעון המקומי. כדאי לוודא מול כרטיס הטיסה.</p>}
       </section>
 
-      {user && <MyTodo user={user} />}
+      {user && <MyTodo user={user} events={events} />}
 
       <nav className="quick-links" aria-label="קיצורי דרך">
         <Link to="/cabin-checklist" className="quick-link"><ConciergeBell size={22} strokeWidth={1.9} aria-hidden="true" />צ'ק ליסט חדר</Link>

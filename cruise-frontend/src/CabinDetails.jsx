@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
-import { cabins, deckOf, findCabin } from './cabins';
+import { cabinType, deckOf, findCabin } from './cabins';
 import { firstNameOf, useUser } from './session';
 
-const DECK_PLAN_URL = 'https://www.cruisedeckplans.com/DP/deckplans/deckbydeck.php?ship=Odyssey-of-the-Seas&deck=10';
+// מפת הסיפון של החדר (הסיפון לפי מספר החדר), או מפת הספינה אם עוד אין חדר
+const deckPlanUrl = (deck) =>
+  `https://www.cruisedeckplans.com/DP/deckplans/deckbydeck.php?ship=Odyssey-of-the-Seas${deck ? `&deck=${deck}` : ''}`;
 
 const CabinDetails = () => {
   const user = useUser();
@@ -113,7 +115,7 @@ const CabinDetails = () => {
                     <tr key={number} aria-current={cabin?.number === number ? 'true' : undefined}>
                       <td>{number}</td>
                       <td>{guests.join(' ו')}</td>
-                      <td>{cabins[number]?.type || '—'}</td>
+                      <td>{cabinType(user, number)?.type || '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -121,7 +123,7 @@ const CabinDetails = () => {
             </div>
           </section>
 
-          <a href={DECK_PLAN_URL} target="_blank" rel="noreferrer" className="btn btn--primary btn--block">
+          <a href={deckPlanUrl(cabin ? deckOf(cabin.number) : '')} target="_blank" rel="noreferrer" className="btn btn--primary btn--block">
             צפה בתוכנית סיפון 10 (Deck Plan)
           </a>
         </div>

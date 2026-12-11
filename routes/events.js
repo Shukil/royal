@@ -82,6 +82,8 @@ const summary = (event, me) => {
     family: event.family,
     familyLabel: familyLabel(event.family),
     isSystem: Boolean(event.systemKey),
+    // הטיסה של המשפחה (אירוע קבוע מהמסד, utils/tripData.js). דף הבית מציג לה טיימר
+    isFlight: String(event.systemKey || '').startsWith('flight-'),
     createdBy: event.createdBy ? person(event.createdBy) : SYSTEM_AUTHOR,
     isMine: sameId(event.createdBy, me._id),
     myRsvp,
@@ -436,7 +438,7 @@ router.delete('/:id', async (req, res) => {
   });
 });
 
-// יוצר (או מעדכן) את האירועים הקבועים של הטיול: הטיסות של כל משפחה ותחילת ההפלגה.
+// יוצר (או מעדכן) את האירועים הקבועים של הטיול שבקוד (תחילת ההפלגה). הטיסות של המשפחות נשמרות במסד.
 // אישורי ההגעה והתגובות עליהם נשמרים בין הפעלות של השרת
 const seedSystemEvents = () =>
   Event.bulkWrite(

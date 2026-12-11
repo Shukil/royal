@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import api, { errorMessage } from './api';
-import { cabins as CABIN_TYPES } from './cabins';
-import { getToken, saveUser } from './session';
+import { cabinType, groupCabinNumbers } from './cabins';
+import { getToken, saveUser, useUser } from './session';
 
 const NO_FAMILY = '';
 
@@ -191,6 +191,8 @@ const FamilyHeader = ({ family, count, admins, canManage, onRename, onDelete }) 
 
 // דף ניהול המשפחות: מי בכל משפחה, מי באיזה חדר, ומי מנהל משפחה. רק למנהלים (השרת בודק)
 const AdminFamilies = () => {
+  // סוגי החדרים של הקבוצה מגיעים מהשרת עם פרטי המשתמש המחובר
+  const me = useUser();
   const [data, setData] = useState(null);
   const [status, setStatus] = useState(getToken() ? 'loading' : 'denied');
   const [error, setError] = useState('');
@@ -333,7 +335,7 @@ const AdminFamilies = () => {
               )}
 
               <datalist id="admin-cabins">
-                {Object.keys(CABIN_TYPES).map((n) => <option key={n} value={n} />)}
+                {groupCabinNumbers(me).map((n) => <option key={n} value={n} />)}
               </datalist>
 
               {groups.map(({ family, members }) =>
@@ -407,7 +409,7 @@ const AdminFamilies = () => {
                     </thead>
                     <tbody>
                       {cabinList.map(([number, guests]) => {
-                        const type = CABIN_TYPES[number];
+                        const type = cabinType(me, number);
                         const over = type && guests.length > type.maxGuests;
                         return (
                           <tr key={number}>

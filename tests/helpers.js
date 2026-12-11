@@ -18,6 +18,8 @@ let mongo;
 before(async () => {
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri());
+  // נתוני הטיול לדוגמה (משפחות, חדרים וטיסות מומצאים), כמו שהשרת האמיתי מקבל מהמסד
+  await require('../utils/tripData').importTripData(require('../trip-data.example.json'));
   await require('../utils/families').setupFamilies();
   await require('../routes/events').seedSystemEvents();
 });

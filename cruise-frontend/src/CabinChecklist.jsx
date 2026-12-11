@@ -100,7 +100,7 @@ const CabinChecklist = () => {
                 id="task-assignee"
                 className="input"
                 type="text"
-                placeholder="למשל: דניאל"
+                placeholder="למשל: דנה"
                 maxLength={60}
                 value={assignee}
                 onChange={(e) => setAssignee(e.target.value)}

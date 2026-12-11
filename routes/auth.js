@@ -6,7 +6,7 @@ const auth = require('../middleware/auth');
 const { signToken } = require('../middleware/auth');
 const { loginLimits, forgotPasswordLimits, registerLimits, changePasswordLimits } = require('../middleware/rateLimits');
 const { sendResetEmail } = require('../utils/mailer');
-const { cabinFor, UNASSIGNED } = require('../utils/cabins');
+const { cabinFor, cabinTypes, UNASSIGNED } = require('../utils/cabins');
 const { familyLabel, familyForNewUser, isAdminUser } = require('../utils/families');
 const router = express.Router();
 
@@ -58,7 +58,7 @@ const cabinRoster = async () => {
 // פרטי המשתמש שהאתר שומר. החדר, השותפים לחדר, המשפחה וההרשאות נקבעים כאן בלבד
 // (ומשתנים בדף ניהול המשפחות, routes/admin.js)
 const userPayload = async (user) => {
-  const { byCabin: cabins, users: roster } = await cabinRoster();
+  const [{ byCabin: cabins, users: roster }, types] = await Promise.all([cabinRoster(), cabinTypes()]);
   return {
     id: user._id,
     name: `${user.firstName} ${user.lastName}`,
@@ -73,6 +73,8 @@ const userPayload = async (user) => {
       .map((u) => u.firstName),
     // כל החדרים, כדי שטבלת החדרים תעבוד גם בלי אינטרנט
     cabins,
+    // סוג כל חדר של הקבוצה ({ מספר: interior / balcony }), מהמסד. האתר מציג לפיו את פרטי החדר
+    cabinTypes: types,
     family: user.family || null,
     familyLabel: familyLabel(user.family),
     isAdmin: isAdminUser(user),
@@ -104,7 +106,7 @@ router.post('/register', registerLimits, async (req, res) => {
       email,
       password: await bcrypt.hash(password, BCRYPT_ROUNDS),
       // ניחוש ראשוני; מנהל יכול לשנות בדף ניהול המשפחות
-      cabinNumber: cabinFor(firstName),
+      cabinNumber: await cabinFor(firstName),
       family: await familyForNewUser(lastName),
     });
     res.status(201).json({ message: 'נרשמת בהצלחה!', cabin: user.cabinNumber });

@@ -1,18 +1,21 @@
-// חדר ראשוני לנרשמים חדשים, לפי השם הפרטי. אחרי ההרשמה החדר נשמר אצל המשתמש במסד
-// ומשתנה רק מדף ניהול המשפחות (routes/admin.js)
-const CABIN_BY_FIRST_NAME = {
-  'שוקי': '10545',
-  'דניאל': '10545',
-  'חיים': '10541',
-  'רחל': '10541',
-  'גל': '10543',
-  'יובל': '10543',
-  'אורלי': '10558',
-  'עמית': '10558',
-};
+const Cabin = require('../models/Cabin');
 
+// החדרים נשמרים במסד (models/Cabin.js), לא בקוד, כי המאגר ציבורי.
+// החדר של נרשם חדש הוא ניחוש ראשוני לפי השם הפרטי. אחרי ההרשמה החדר נשמר אצל המשתמש במסד
+// ומשתנה רק מדף ניהול המשפחות (routes/admin.js)
 const UNASSIGNED = 'לא שויך';
 
-const cabinFor = (firstName) => CABIN_BY_FIRST_NAME[String(firstName || '').trim()] || UNASSIGNED;
+const cabinFor = async (firstName) => {
+  const name = String(firstName || '').trim();
+  if (!name) return UNASSIGNED;
+  const cabin = await Cabin.findOne({ firstNames: name }).select('number').lean();
+  return cabin?.number || UNASSIGNED;
+};
 
-module.exports = { cabinFor, UNASSIGNED };
+// { מספר חדר: סוג החדר }, כדי שהאתר יציג את פרטי החדר
+const cabinTypes = async () => {
+  const cabins = await Cabin.find({ type: { $ne: '' } }).select('number type').lean();
+  return Object.fromEntries(cabins.map((c) => [c.number, c.type]));
+};
+
+module.exports = { cabinFor, cabinTypes, UNASSIGNED };

@@ -1,28 +1,32 @@
 const Family = require('../models/Family');
 const User = require('../models/User');
-const { FAMILIES, familyOf, normalizeName } = require('./family');
+const { normalizeName } = require('./family');
 
 // המשפחות נשמרות במסד ומנוהלות מדף ניהול המשפחות. השמות שלהן נשמרים גם בזיכרון,
-// כי כמעט כל תשובה של השרת מציגה אותם; כל שינוי בדף הניהול טוען אותם מחדש
+// כי כמעט כל תשובה של השרת מציגה אותם; כל שינוי בדף הניהול טוען אותם מחדש.
+// גם שמות המשפחה של כל משפחה (lastNames) נשמרים בזיכרון, לשיוך של נרשמים חדשים
 let labels = {};
+let byLastName = new Map();
 
 const loadFamilies = async () => {
   const list = await Family.find().sort({ createdAt: 1 }).lean();
   labels = Object.fromEntries(list.map((f) => [f.key, f.label]));
+  byLastName = new Map(list.flatMap((f) => (f.lastNames || []).map((n) => [normalizeName(n), f.key])));
   return labels;
 };
+
+// ניחוש המשפחה לפי שם המשפחה, מהרשימה שבמסד
+const familyOf = (lastName) => byLastName.get(normalizeName(lastName)) ?? null;
 
 // { key: 'משפחת ...' } לפי סדר ההוספה
 const familyLabels = () => labels;
 const familyLabel = (key) => (key && labels[key]) || null;
 const familyExists = (key) => Boolean(key && labels[key]);
 
-// הקמה בהפעלת השרת: בפעם הראשונה יוצרים את המשפחות הידועות, ומשייכים למשפחה כל משתמש
-// שעוד אין לו את השדה (לפי שם המשפחה, כמו קודם). אחרי זה השיוך משתנה רק מדף הניהול
+// הקמה בהפעלת השרת: משייכים למשפחה כל משתמש שעוד אין לו את השדה (לפי שם המשפחה).
+// אחרי זה השיוך משתנה רק מדף הניהול. המשפחות עצמן נטענות למסד עם scripts/seed-trip-data.js
 const setupFamilies = async () => {
-  if (!(await Family.exists({}))) {
-    await Family.insertMany(Object.entries(FAMILIES).map(([key, f]) => ({ key, label: f.label })));
-  }
+  await loadFamilies();
   const unassigned = await User.find({ family: { $exists: false } }).select('lastName').lean();
   if (unassigned.length) {
     await User.bulkWrite(unassigned.map((u) => ({
@@ -32,7 +36,7 @@ const setupFamilies = async () => {
   await loadFamilies();
 };
 
-// משפחה לנרשם חדש: המשפחה של מי שכבר רשום עם אותו שם משפחה, ואם אין כזה - הניחוש הקבוע
+// משפחה לנרשם חדש: המשפחה של מי שכבר רשום עם אותו שם משפחה, ואם אין כזה - לפי שמות המשפחה שבמסד
 const familyForNewUser = async (lastName) => {
   const wanted = normalizeName(lastName);
   const relatives = await User.find({ family: { $type: 'string' } }).select('lastName family').lean();
