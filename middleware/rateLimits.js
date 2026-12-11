@@ -40,4 +40,11 @@ const changePasswordLimits = [
   limiter({ minutes: 15, limit: 10, onlyFailures: true, key: (req) => `user|${req.userId}`, message: TRY_LATER(15) }),
 ];
 
-module.exports = { loginLimits, forgotPasswordLimits, registerLimits, changePasswordLimits };
+// שאלות שהצ׳אט לא ענה עליהן (routes/helper.js): מספיק בשביל שימוש רגיל, ולא מאפשר להציף את הרשימה.
+// ההגבלה לפי המשתמש נשמרת רק בזיכרון של השרת ולא ליד השאלה, שנשמרת בלי שם
+const helperQuestionLimits = [
+  limiter({ minutes: 60, limit: 30, key: (req) => `user|${req.userId}`, message: TRY_LATER(60) }),
+  limiter({ minutes: 60, limit: 200, key: ipOf, message: TRY_LATER(60) }),
+];
+
+module.exports = { loginLimits, forgotPasswordLimits, registerLimits, changePasswordLimits, helperQuestionLimits };

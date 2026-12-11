@@ -30,7 +30,7 @@
 @import './styles/tasks.css'; /* משימות (Tasks.jsx) */
 @import './styles/search.css'; /* חיפוש (Search.jsx) */
 @import './styles/updates.css'; /* עדכוני האתר (Updates.jsx) */
-@import './styles/admin.css'; /* ניהול משפחות (AdminFamilies.jsx) */
+@import './styles/admin.css'; /* ניהול משפחות ופרטים לצ׳אט (AdminFamilies.jsx, AdminHelper.jsx) */
 @import './styles/announcements.css'; /* הודעות מהמנהלים (AnnouncementBanner.jsx) */
 @import './styles/documents.css'; /* המסמכים שלי (Documents.jsx) */
 @import './styles/item-menu.css'; /* תפריט פעולות בכרטיס (ItemMenu.jsx) */

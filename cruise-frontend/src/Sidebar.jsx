@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Backpack, BedDouble, CalendarDays, ClipboardList, Compass, ConciergeBell, FolderOpen, LifeBuoy, ListChecks,
-  Map as MapIcon, Megaphone, Ship, Smartphone, Users, Wrench,
+  Map as MapIcon, Megaphone, MessageCircleQuestionMark, Ship, Smartphone, Users, Wrench,
 } from 'lucide-react';
 import FamilyMark from './FamilyMark';
 import { clearSession, useUser } from './session';
@@ -57,6 +57,7 @@ const ADMIN_GROUP = {
   items: [
     { path: '/admin/announcements', label: 'הודעה לכולם', icon: Megaphone },
     { path: '/admin/families', label: 'ניהול משפחות', icon: Users },
+    { path: '/admin/helper', label: 'פרטים לצ׳אט', icon: MessageCircleQuestionMark },
     { path: '/updates', label: 'עדכוני האתר', icon: Wrench },
   ],
 };

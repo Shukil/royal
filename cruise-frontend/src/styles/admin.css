@@ -149,3 +149,26 @@
 .admin-add .field {
   flex: 1 1 16rem;
 }
+
+/* פרטים לצ׳אט (AdminHelper.jsx) */
+.helper-admin__group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.helper-admin__phone {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+@media (max-width: 380px) {
+  .helper-admin__phone {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .helper-admin__phone input[type='tel'] {
+    grid-row: 2;
+  }
+}

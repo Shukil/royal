@@ -14,10 +14,12 @@ import {
 // המדריכים ומספרי החירום, ומהשרת: הלו״ז, התוכנית, המשימות, הצ׳ק ליסטים, שעון הספינה ונקודת המפגש.
 // אין כאן בינה מלאכותית ושום דבר לא נשלח החוצה. מהפרטים האישיים מוצגים רק אלה של המשתמש המחובר,
 // של החדר שלו ושל המשפחה שלו. כל תשובה היא { title, lines, link }.
-// מספר טלפון לא נכתב כאן: כולם מגיעים מ-emergencyData.js, שם כתוב מאיפה כל אחד נבדק.
+// מספר טלפון לא נכתב כאן: כולם מגיעים מ-emergencyData.js, שם כתוב מאיפה כל אחד נבדק,
+// או מהפרטים שמנהלים מילאו בדף "פרטים לצ׳אט" (helperInfo מהשרת). כשפרט כזה חסר, התשובה אומרת איפה למצוא אותו.
 //
 // needs: מה צריך לטעון מהשרת בשביל התשובה (TripHelper.jsx טוען רק כשלוחצים על השאלה):
-// events, shipClock, portDay (נקודת המפגש ומי חזר לספינה, ביום נמל), plan, tasks, checklist, cabinTasks
+// events, shipClock, portDay (נקודת המפגש ומי חזר לספינה, ביום נמל), plan, tasks, checklist, cabinTasks,
+// helperInfo (מספר החירום של הספינה, סוכני הנמל, תחנת ההתכנסות של החדר, והביטוח והטלפונים של המשפחה)
 export const GROUPS = [
   {
     id: 'time',
@@ -56,19 +58,21 @@ export const GROUPS = [
       { id: 'cabinTasks', emoji: '🛎️', label: 'מה פתוח בצ׳ק ליסט החדר?', needs: ['cabinTasks'] },
       { id: 'flight', emoji: '✈️', label: 'מתי הטיסה שלנו?', needs: ['events'] },
       { id: 'cabin', emoji: '🛏️', label: 'איפה החדר שלי?', needs: [] },
+      { id: 'familyPhones', emoji: '📇', label: 'טלפונים של המשפחה', needs: ['helperInfo'] },
     ],
   },
   {
     id: 'sos',
     title: 'חירום',
     questions: [
-      { id: 'sos', emoji: '🆘', label: 'מספרי חירום כאן', needs: [] },
-      { id: 'missedShip', emoji: '⏰', label: 'מה עושים אם מאחרים לספינה?', needs: [] },
+      { id: 'sos', emoji: '🆘', label: 'מספרי חירום כאן', needs: ['helperInfo'] },
+      { id: 'muster', emoji: '🦺', label: 'איפה תחנת ההתכנסות שלי?', needs: ['helperInfo'] },
+      { id: 'missedShip', emoji: '⏰', label: 'מה עושים אם מאחרים לספינה?', needs: ['helperInfo'] },
       { id: 'lost', emoji: '🔎', label: 'מה עושים אם מישהו הלך לאיבוד?', needs: ['portDay'] },
       { id: 'passport', emoji: '🛂', label: 'הדרכון אבד או נגנב', needs: [] },
-      { id: 'medical', emoji: '🩺', label: 'בעיה רפואית', needs: [] },
+      { id: 'medical', emoji: '🩺', label: 'בעיה רפואית', needs: ['helperInfo'] },
       { id: 'callShip', emoji: '☎️', label: 'איך מתקשרים לספינה מהבית?', needs: [] },
-      { id: 'beforeAshore', emoji: '🎫', label: 'מה לקחת כשיורדים לחוף?', needs: [] },
+      { id: 'beforeAshore', emoji: '🎫', label: 'מה לקחת כשיורדים לחוף?', needs: ['helperInfo'] },
     ],
   },
 ];
@@ -765,6 +769,14 @@ const cruiseNow = (now, ctx = {}) => {
 };
 
 const SHIP_PHONE = 'על הספינה: מתקשרים מהטלפון שבחדר. מספר החירום של הספינה כתוב על הטלפון עצמו.';
+
+// הפרטים שמנהלים מילאו (null עד שנטענו, או כשאין אינטרנט, ואז התשובות אומרות איפה למצוא אותם)
+const helperInfo = (ctx) => ready(ctx, 'helperInfo');
+const shipPhoneLine = (ctx) => {
+  const number = helperInfo(ctx)?.shipEmergency;
+  return number ? `על הספינה: מספר החירום של הספינה הוא ${number}, מהטלפון שבחדר.` : SHIP_PHONE;
+};
+const portAgentOf = (ctx, day) => (day ? helperInfo(ctx)?.portAgents?.[day.id] || null : null);
 const SHIP_MEDICAL = 'על הספינה יש מרכז רפואי, והטיפול בו בתשלום (ביטוח הנסיעות מכסה אותו בדרך כלל).';
 const emergencyLink = { to: '/emergency', label: 'לכל מידע החירום' };
 
@@ -773,7 +785,7 @@ const answerSos = (ctx) => {
   const country = countryNow(now, ctx);
   const lines = [`${SOS_NUMBER}: משטרה, אמבולנס וכיבוי אש, בכל היעדים בטיול.`];
   if (country === 'gr') lines.push(`משטרת יוון: ${GREECE_POLICE}.`);
-  if (cruiseNow(now, ctx)) lines.push(SHIP_PHONE);
+  if (cruiseNow(now, ctx)) lines.push(shipPhoneLine(ctx));
   if (country) lines.push(missionLine(missionFor(country)));
   else lines.push(...missions.map(missionLine));
   lines.push(`חדר המצב של משרד החוץ, 24/7: ${MFA_SITUATION_ROOM}.`);
@@ -790,7 +802,9 @@ const answerMissedShip = (ctx) => {
   const when = !today || isToday(ctx.now, today) ? 'היום' : `ב${today.weekday} ${shortDate(today.date)}`;
   if (today?.boardBy) lines.push(`${when} ${today.boardVerb || 'חוזרים'} לספינה עד ${today.boardBy}, וההפלגה ב-${today.depart}. הספינה לא מחכה למי שמאחר מטיול עצמאי.`);
   else lines.push('הספינה לא מחכה למי שמאחר מטיול עצמאי. ה-All Aboard הוא חצי שעה לפני ההפלגה.');
-  lines.push('אם ברור שלא תספיקו: מתקשרים לסוכן הנמל של הספינה. המספר מופיע בתוכנייה היומית (Cruise Compass), אז כדאי לצלם אותה בבוקר.');
+  const agent = today?.boardBy ? portAgentOf(ctx, today) : null;
+  if (agent) lines.push(`אם ברור שלא תספיקו: מתקשרים לסוכן הנמל של הספינה ב${today.place}: ${agent}.`);
+  else lines.push('אם ברור שלא תספיקו: מתקשרים לסוכן הנמל של הספינה. המספר מופיע בתוכנייה היומית (Cruise Compass), אז כדאי לצלם אותה בבוקר.');
   const next = today?.boardBy ? nextArrival(today.date) : null;
   if (next) lines.push(`מי שפספס מגיע לנמל הבא על חשבונו: ${next.place}, ${next.weekday} ${shortDate(next.date)}, הספינה מגיעה ב-${next.arrive}.`);
   else lines.push('מי שפספס את הספינה מגיע לנמל הבא על חשבונו.');
@@ -829,16 +843,56 @@ const answerPassport = (ctx) => {
   return { title: 'הדרכון אבד או נגנב', lines, link: { to: '/emergency#missions', label: 'לנציגויות ישראל' } };
 };
 
-const answerMedical = (ctx) => ({
-  title: `בחירום: ${SOS_NUMBER}`,
-  lines: [
-    ...(cruiseNow(ctx.now, ctx) ? [SHIP_PHONE] : []),
-    SHIP_MEDICAL,
-    'בחוף: כשאפשר, מתקשרים גם למוקד 24 השעות של ביטוח הנסיעות, לפני שמשלמים על טיפול.',
-    'את מספר המוקד ואת מספר הפוליסה שומרים בטלפון. בכוונה הם לא נשמרים באתר.',
-  ],
-  link: emergencyLink,
-});
+const answerMedical = (ctx) => {
+  const insurance = helperInfo(ctx)?.family?.insuranceLine;
+  return {
+    title: `בחירום: ${SOS_NUMBER}`,
+    lines: [
+      ...(cruiseNow(ctx.now, ctx) ? [shipPhoneLine(ctx)] : []),
+      SHIP_MEDICAL,
+      ...(insurance
+        ? [
+          `בחוף: כשאפשר, מתקשרים גם למוקד ביטוח הנסיעות של המשפחה (${insurance}), לפני שמשלמים על טיפול.`,
+          'את מספר הפוליסה שומרים בטלפון. הוא לא נשמר באתר.',
+        ]
+        : [
+          'בחוף: כשאפשר, מתקשרים גם למוקד 24 השעות של ביטוח הנסיעות, לפני שמשלמים על טיפול.',
+          'את מספר המוקד ואת מספר הפוליסה שומרים בטלפון.',
+        ]),
+    ],
+    link: emergencyLink,
+  };
+};
+
+// תחנת ההתכנסות של החדר: לתרגיל הבטיחות ולחירום על הספינה
+const answerMuster = (ctx) => {
+  const station = helperInfo(ctx)?.musterStation;
+  const lines = [
+    'ביום העלייה לספינה עושים תרגיל בטיחות קצר, ובו מגיעים לתחנה הזו.',
+    'בחירום על הספינה (שבע צפירות קצרות ואחת ארוכה) הולכים ישר לתחנה, בלי לחזור לחדר ובלי מעליות.',
+  ];
+  if (station) return { title: `תחנת ההתכנסות שלך: ${station}`, lines, link: emergencyLink };
+  return {
+    title: 'תחנת ההתכנסות',
+    lines: ['התחנה של כל חדר כתובה על כרטיס ה-SeaPass ובאפליקציה של Royal Caribbean.', ...lines],
+    link: emergencyLink,
+  };
+};
+
+// הטלפונים של בני המשפחה שלי, כפי שמנהל המשפחה מילא. השרת מחזיר רק את המשפחה של המשתמש המחובר
+const answerFamilyPhones = (ctx) => {
+  const info = helperInfo(ctx);
+  if (!info) return notLoaded(ctx, 'helperInfo', 'הטלפונים של המשפחה');
+  const title = 'טלפונים של המשפחה';
+  if (!info.family) return { title, lines: ['החשבון שלך עוד לא משויך למשפחה, אז אין כאן טלפונים.'] };
+  if (!info.family.phones?.length) {
+    return { title, lines: ['עוד לא נשמרו טלפונים של המשפחה. מנהל המשפחה יכול להוסיף אותם בדף "פרטים לצ׳אט".'] };
+  }
+  return {
+    title,
+    lines: [...info.family.phones.map((p) => `${p.name}: ${p.number}`), 'רק בני המשפחה רואים את המספרים האלה.'],
+  };
+};
 
 const answerCallShip = ({ user }) => {
   const cabin = findCabin(user);
@@ -856,12 +910,13 @@ const answerCallShip = ({ user }) => {
 const answerBeforeAshore = (ctx) => {
   const f = target(ctx, (d) => d.boardBy && d.date > embarkDay.date);
   if (f && !f.fits && f.day.sea) return seaDay(f);
+  const agent = f?.fits ? portAgentOf(ctx, f.day) : null;
   return {
     title: 'לפני שיורדים לחוף',
     lines: [
       'כרטיס SeaPass ותעודה מזהה (ומי שצריך, דרכון)',
       f?.fits
-        ? `שעת החזרה (${whenLabel(f)} ב${f.day.place}: עד ${f.day.boardBy}) ומספר סוכן הנמל מהתוכנייה היומית`
+        ? `שעת החזרה (${whenLabel(f)} ב${f.day.place}: עד ${f.day.boardBy}) ומספר סוכן הנמל${agent ? ` (${agent})` : ' מהתוכנייה היומית'}`
         : 'שעת ה-All Aboard ומספר סוכן הנמל מהתוכנייה היומית',
       'טלפון טעון, ומטען נייד',
       'מזומן קטן במטבע המקומי',
@@ -893,7 +948,9 @@ const ANSWERS = {
   cabinTasks: answerCabinTasks,
   flight: answerFlight,
   cabin: answerCabin,
+  familyPhones: answerFamilyPhones,
   sos: answerSos,
+  muster: answerMuster,
   missedShip: answerMissedShip,
   lost: answerLost,
   passport: answerPassport,
