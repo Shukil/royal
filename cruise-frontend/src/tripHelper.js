@@ -141,6 +141,25 @@ const focusDay = (now, fits) => {
   return day ? { day, today: false } : null;
 };
 
+// כששאלו על יום מסוים ("מחר", "ביום שלישי", "בסנטוריני"), ctx.dayId הוא היום הזה
+const chosenDay = (ctx) => (ctx.dayId ? tripDays.find((d) => d.id === ctx.dayId) || null : null);
+const isToday = (now, d) => {
+  const trip = tripPhase(now);
+  return trip.phase === 'during' && trip.day.id === d.id;
+};
+// היום שהתשובה עוסקת בו: היום שבחרו (fits אומר אם הוא מתאים לשאלה), ואם לא בחרו, כמו focusDay
+const target = (ctx, fits) => {
+  const d = chosenDay(ctx);
+  if (d) return { day: d, today: isToday(ctx.now, d), fits: Boolean(fits(d)) };
+  const f = focusDay(ctx.now, fits);
+  return f && { ...f, fits: true };
+};
+const seaDay = (f) => ({
+  title: `${f.day.weekday} ${shortDate(f.day.date)}: יום בים`,
+  lines: ['הספינה בים כל היום, ולא יורדים לחוף.', f.day.note].filter(Boolean),
+  link: f.day.guide,
+});
+
 // יום נמל של היום, שבו יש נקודת מפגש וסימון מי חזר לספינה (TripHelper.jsx טוען אותו מהשרת)
 export const portDayDate = (now) => {
   const trip = tripPhase(now);
@@ -223,6 +242,11 @@ const tonightLine = (day, next) => {
 const answerToday = (ctx) => {
   const { now } = ctx;
   const events = ready(ctx, 'events');
+  const chosen = chosenDay(ctx);
+  if (chosen && !isToday(now, chosen)) {
+    const when = `ב${chosen.weekday} ${shortDate(chosen.date)}`;
+    return { title: placeLine(chosen), lines: describeDay(chosen, events, when), link: chosen.guide };
+  }
   const trip = tripPhase(now);
   if (trip.phase === 'after') return tripOver;
   if (trip.phase === 'before') {
@@ -241,6 +265,7 @@ const answerToday = (ctx) => {
 
 const answerTomorrow = (ctx) => {
   const { now } = ctx;
+  if (chosenDay(ctx)) return answerToday(ctx);
   const events = ready(ctx, 'events');
   const trip = tripPhase(now);
   if (trip.phase === 'after') return tripOver;
@@ -340,9 +365,12 @@ const answerClockChanges = ({ now }) => {
 // כמו בדף מזג האוויר (Weather.jsx): rainyDays הוא אחוז הימים עם גשם
 const rainText = (pct) => (pct <= 5 ? 'כמעט אף פעם' : pct <= 25 ? 'מדי פעם, בעיקר סופות קצרות' : 'אפשרי');
 
-const answerWeather = ({ now }) => {
-  const f = focusDay(now, (d) => d.weather && weather[d.weather]);
+const answerWeather = (ctx) => {
+  const f = target(ctx, (d) => d.weather && weather[d.weather]);
   if (!f) return tripOver;
+  if (!f.fits) {
+    return { title: `${whenLabel(f)}: יום בים`, lines: ['ליום בים אין לנו ממוצע מזג אוויר. ביום שלפניו ושאחריו יש.'], link: f.day.guide };
+  }
   const w = weather[f.day.weather];
   const c = w.climate;
   return {
@@ -369,6 +397,21 @@ const shipShiftLine = (d, time, shipDays) => {
   return `שעון הספינה היום ${shiftText(shift)} מהשעה המקומית, אז בשעון הספינה זה ${plusMinutes(time, shift * 60)}. השעה הקובעת היא זו שבתוכנייה היומית.`;
 };
 
+// שעת החזרה ביום אחר (לא היום)
+const boardByOn = (d, link) => {
+  const when = `ב${d.weekday} ${shortDate(d.date)}`;
+  if (!d.boardBy) {
+    let why = 'לא יורדים מהספינה ביום הזה.';
+    if (d.date < embarkDay.date) why = 'זה לפני שעולים לספינה.';
+    else if (d.sea) why = 'זה יום בים, ולא יורדים מהספינה.';
+    else if (d.id === lastDay.id) why = 'ביום הזה יורדים מהספינה בסוף ההפלגה.';
+    return { title: `${when} אין שעת חזרה לספינה`, lines: [why, nextBoardLine(nextBoardDay(d.date))], link };
+  }
+  const lines = [shipTimesLine(d)];
+  if (d.planMargin) lines.push(`כדאי להתחיל לחזור לפחות ${d.planMargin} דקות לפני, בגלל ${d.planMarginWhy}.`);
+  return { title: `${when} ב${d.place}: ${d.boardVerb || 'חוזרים'} לספינה עד ${d.boardBy}`, lines: lines.filter(Boolean), link };
+};
+
 const answerBoardBy = (ctx) => {
   const { now } = ctx;
   const shipDays = ready(ctx, 'shipClock');
@@ -376,8 +419,12 @@ const answerBoardBy = (ctx) => {
   if (trip.phase === 'after') return tripOver;
   const link = { to: '/itinerary', label: 'לכל שעות ההפלגה' };
   if (trip.phase === 'before') {
+    if (chosenDay(ctx)) return boardByOn(chosenDay(ctx), link);
     return { title: 'עוד לא עלינו לספינה', lines: [beforeTripLine(now), nextBoardLine(nextBoardDay(''))], link };
   }
+
+  const chosen = chosenDay(ctx);
+  if (chosen && chosen.id !== trip.day.id) return boardByOn(chosen, link);
 
   const d = trip.day;
   if (!d.boardBy) {
@@ -418,7 +465,24 @@ const noPortDayToday = (now) => {
   };
 };
 
+// נקודת המפגש והסימון מי חזר נקבעים ביום עצמו
+const onTheDay = (ctx, what) => {
+  const d = chosenDay(ctx);
+  if (!d || isToday(ctx.now, d)) return null;
+  return {
+    title: `${what} נקבעים ביום עצמו`,
+    lines: [
+      d.boardBy
+        ? `ב${d.weekday} ${shortDate(d.date)} ב${d.place} זה יופיע במסך היום בדף הבית. ${boardByLine(d)}`
+        : `ב${d.weekday} ${shortDate(d.date)} לא יורדים לחוף, אז אין נקודת מפגש.`,
+    ],
+    link: { to: '/', label: 'למסך היום' },
+  };
+};
+
 const answerMeeting = (ctx) => {
+  const other = onTheDay(ctx, 'נקודת המפגש והשעה');
+  if (other) return other;
   if (!portDayDate(ctx.now)) return noPortDayToday(ctx.now);
   const link = { to: '/', label: 'למסך היום' };
   const port = ready(ctx, 'portDay');
@@ -437,6 +501,8 @@ const answerMeeting = (ctx) => {
 
 // רק המשפחה של המשתמש בשמות, ושאר הקבוצה רק במספר
 const answerAboard = (ctx) => {
+  const other = onTheDay(ctx, 'הסימון מי חזר לספינה, והרשימה,');
+  if (other) return other;
   if (!portDayDate(ctx.now)) return noPortDayToday(ctx.now);
   const link = { to: '/', label: 'לסימון במסך היום' };
   const port = ready(ctx, 'portDay');
@@ -463,9 +529,10 @@ const romeOnly = (f) => ({
   link: f.day.guide,
 });
 
-const answerGetOff = ({ now }) => {
-  const f = focusDay(now, (d) => destinations[d.id]);
+const answerGetOff = (ctx) => {
+  const f = target(ctx, (d) => destinations[d.id]);
   if (!f) return tripOver;
+  if (!f.fits) return f.day.sea ? seaDay(f) : romeOnly(f);
   const dest = destinations[f.day.id];
   return {
     title: `${dest.port.title} · ${f.day.place}`,
@@ -478,9 +545,10 @@ const answerGetOff = ({ now }) => {
   };
 };
 
-const answerSights = ({ now }) => {
-  const f = focusDay(now, (d) => !d.sea);
+const answerSights = (ctx) => {
+  const f = target(ctx, (d) => !d.sea);
   if (!f) return tripOver;
+  if (!f.fits) return seaDay(f);
   const dest = destinations[f.day.id];
   if (!dest) return romeOnly(f);
   return {
@@ -490,9 +558,10 @@ const answerSights = ({ now }) => {
   };
 };
 
-const answerMoney = ({ now }) => {
-  const f = focusDay(now, (d) => d.country);
+const answerMoney = (ctx) => {
+  const f = target(ctx, (d) => d.country);
   if (!f) return tripOver;
+  if (!f.fits) return seaDay(f);
   const dest = destinations[f.day.id];
   const fact = dest?.facts.find((x) => x.currencies);
   const codes = fact?.currencies || [COUNTRY_CURRENCY[f.day.country]];
@@ -505,9 +574,10 @@ const answerMoney = ({ now }) => {
   };
 };
 
-const answerPhrases = ({ now }) => {
-  const f = focusDay(now, (d) => d.country);
+const answerPhrases = (ctx) => {
+  const f = target(ctx, (d) => d.country);
   if (!f) return tripOver;
+  if (!f.fits) return seaDay(f);
   const lang = languages[COUNTRY_LANGUAGE[f.day.country]];
   return {
     title: `${lang.name} · ${whenLabel(f)} ב${f.day.place}`,
@@ -555,18 +625,21 @@ const answerMyDay = (ctx) => {
   const link = { to: '/schedule', label: 'ללו״ז המלא' };
   const events = ready(ctx, 'events');
   if (!events) return notLoaded(ctx, 'events', 'הלו״ז שלך', link);
-  const today = eventsOn(events, todayDate(ctx.now));
-  if (!today.length) return { title: 'אין אירועים בלו״ז שלך היום', lines: [], link };
+  const chosen = chosenDay(ctx);
+  const when = chosen && !isToday(ctx.now, chosen) ? `ב${chosen.weekday} ${shortDate(chosen.date)}` : 'היום';
+  const today = eventsOn(events, chosen ? chosen.date : todayDate(ctx.now));
+  if (!today.length) return { title: `אין אירועים בלו״ז שלך ${when}`, lines: [], link };
   return {
-    title: today.length === 1 ? 'אירוע אחד בלו״ז שלך היום' : `${today.length} אירועים בלו״ז שלך היום`,
+    title: today.length === 1 ? `אירוע אחד בלו״ז שלך ${when}` : `${today.length} אירועים בלו״ז שלך ${when}`,
     lines: today.map(eventLine),
     link,
   };
 };
 
 const answerPlan = (ctx) => {
-  const f = focusDay(ctx.now, (d) => !d.sea);
+  const f = target(ctx, (d) => !d.sea);
   if (!f) return tripOver;
+  if (!f.fits) return seaDay(f);
   const link = { to: `/plan?day=${f.day.date}`, label: 'לתוכנית הטיול' };
   const plan = ready(ctx, 'plan');
   if (!plan) return notLoaded(ctx, 'plan', 'התוכנית', link);
@@ -677,11 +750,16 @@ const answerCabin = ({ user }) => {
 const missionLine = (m) => `${m.name} (${m.where}): ${m.lines.map((l) => `${l.label} ${l.number}`).join(' · ')}`;
 
 // המדינה שבה נמצאים היום (null ביום בים, ולפני ואחרי הטיול)
-const countryNow = (now) => {
+// כששאלו על יום מסוים, המדינה והספינה של אותו יום
+const countryNow = (now, ctx = {}) => {
+  const d = chosenDay(ctx);
+  if (d) return d.country || null;
   const trip = tripPhase(now);
   return trip.phase === 'during' ? trip.day.country || null : null;
 };
-const cruiseNow = (now) => {
+const cruiseNow = (now, ctx = {}) => {
+  const d = chosenDay(ctx);
+  if (d) return d.date >= embarkDay.date;
   const trip = tripPhase(now);
   return trip.phase === 'during' && trip.day.date >= embarkDay.date;
 };
@@ -690,11 +768,12 @@ const SHIP_PHONE = 'על הספינה: מתקשרים מהטלפון שבחדר.
 const SHIP_MEDICAL = 'על הספינה יש מרכז רפואי, והטיפול בו בתשלום (ביטוח הנסיעות מכסה אותו בדרך כלל).';
 const emergencyLink = { to: '/emergency', label: 'לכל מידע החירום' };
 
-const answerSos = ({ now }) => {
-  const country = countryNow(now);
+const answerSos = (ctx) => {
+  const { now } = ctx;
+  const country = countryNow(now, ctx);
   const lines = [`${SOS_NUMBER}: משטרה, אמבולנס וכיבוי אש, בכל היעדים בטיול.`];
   if (country === 'gr') lines.push(`משטרת יוון: ${GREECE_POLICE}.`);
-  if (cruiseNow(now)) lines.push(SHIP_PHONE);
+  if (cruiseNow(now, ctx)) lines.push(SHIP_PHONE);
   if (country) lines.push(missionLine(missionFor(country)));
   else lines.push(...missions.map(missionLine));
   lines.push(`חדר המצב של משרד החוץ, 24/7: ${MFA_SITUATION_ROOM}.`);
@@ -704,11 +783,12 @@ const answerSos = ({ now }) => {
 // הנמל הבא שבו הספינה עוגנת, למי שפספס אותה
 const nextArrival = (afterDate) => tripDays.find((d) => d.arrive && d.date > afterDate);
 
-const answerMissedShip = ({ now }) => {
-  const trip = tripPhase(now);
-  const today = trip.phase === 'during' ? trip.day : null;
+const answerMissedShip = (ctx) => {
+  const trip = tripPhase(ctx.now);
+  const today = chosenDay(ctx) || (trip.phase === 'during' ? trip.day : null);
   const lines = [];
-  if (today?.boardBy) lines.push(`היום ${today.boardVerb || 'חוזרים'} לספינה עד ${today.boardBy}, וההפלגה ב-${today.depart}. הספינה לא מחכה למי שמאחר מטיול עצמאי.`);
+  const when = !today || isToday(ctx.now, today) ? 'היום' : `ב${today.weekday} ${shortDate(today.date)}`;
+  if (today?.boardBy) lines.push(`${when} ${today.boardVerb || 'חוזרים'} לספינה עד ${today.boardBy}, וההפלגה ב-${today.depart}. הספינה לא מחכה למי שמאחר מטיול עצמאי.`);
   else lines.push('הספינה לא מחכה למי שמאחר מטיול עצמאי. ה-All Aboard הוא חצי שעה לפני ההפלגה.');
   lines.push('אם ברור שלא תספיקו: מתקשרים לסוכן הנמל של הספינה. המספר מופיע בתוכנייה היומית (Cruise Compass), אז כדאי לצלם אותה בבוקר.');
   const next = today?.boardBy ? nextArrival(today.date) : null;
@@ -737,8 +817,8 @@ const answerLost = (ctx) => {
   return { title: 'מישהו לא עונה או הלך לאיבוד', lines, link: { to: '/emergency#what-if', label: 'למה עושים אם…' } };
 };
 
-const answerPassport = ({ now }) => {
-  const country = countryNow(now);
+const answerPassport = (ctx) => {
+  const country = countryNow(ctx.now, ctx);
   const lines = [
     `מגישים תלונה במשטרה המקומית${country === 'gr' ? ` (${GREECE_POLICE})` : ''} ושומרים את האישור.`,
     ...(country ? [missionLine(missionFor(country))] : missions.map(missionLine)),
@@ -749,10 +829,10 @@ const answerPassport = ({ now }) => {
   return { title: 'הדרכון אבד או נגנב', lines, link: { to: '/emergency#missions', label: 'לנציגויות ישראל' } };
 };
 
-const answerMedical = ({ now }) => ({
+const answerMedical = (ctx) => ({
   title: `בחירום: ${SOS_NUMBER}`,
   lines: [
-    ...(cruiseNow(now) ? [SHIP_PHONE] : []),
+    ...(cruiseNow(ctx.now, ctx) ? [SHIP_PHONE] : []),
     SHIP_MEDICAL,
     'בחוף: כשאפשר, מתקשרים גם למוקד 24 השעות של ביטוח הנסיעות, לפני שמשלמים על טיפול.',
     'את מספר המוקד ואת מספר הפוליסה שומרים בטלפון. בכוונה הם לא נשמרים באתר.',
@@ -773,13 +853,14 @@ const answerCallShip = ({ user }) => {
   };
 };
 
-const answerBeforeAshore = ({ now }) => {
-  const f = focusDay(now, (d) => d.boardBy && d.date > embarkDay.date);
+const answerBeforeAshore = (ctx) => {
+  const f = target(ctx, (d) => d.boardBy && d.date > embarkDay.date);
+  if (f && !f.fits && f.day.sea) return seaDay(f);
   return {
     title: 'לפני שיורדים לחוף',
     lines: [
       'כרטיס SeaPass ותעודה מזהה (ומי שצריך, דרכון)',
-      f
+      f?.fits
         ? `שעת החזרה (${whenLabel(f)} ב${f.day.place}: עד ${f.day.boardBy}) ומספר סוכן הנמל מהתוכנייה היומית`
         : 'שעת ה-All Aboard ומספר סוכן הנמל מהתוכנייה היומית',
       'טלפון טעון, ומטען נייד',
@@ -821,5 +902,5 @@ const ANSWERS = {
   beforeAshore: answerBeforeAshore,
 };
 
-// ctx: { now, user, data: { [source]: { status, value } } }
+// ctx: { now, user, data: { [source]: { status, value } }, dayId? } · dayId: כששאלו על יום מסוים בטיול
 export const answerQuestion = (id, ctx) => ANSWERS[id]?.(ctx) ?? null;

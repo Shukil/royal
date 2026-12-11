@@ -102,14 +102,14 @@ describe('הודעות שאינן שאלה', () => {
   });
 
   it('מילה חלשה לבד: הצעות ולא תשובה', () => {
-    const r = matchMessage('היום');
+    const r = matchMessage('ספינה');
     expect(r.kind).toBe('none');
-    expect(r.ids).toContain('today');
+    expect(r.ids).toContain('boardBy');
   });
 
   it('שתי שאלות באותה מידה: שואלים למה התכוונו', () => {
-    const r = matchMessage('לוז מחר');
+    const r = matchMessage('טיסה לחדר');
     expect(r.kind).toBe('choose');
-    expect(r.ids).toEqual(expect.arrayContaining(['myDay', 'tomorrow']));
+    expect(r.ids).toEqual(expect.arrayContaining(['flight', 'cabin']));
   });
 });

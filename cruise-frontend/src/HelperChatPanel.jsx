@@ -4,12 +4,13 @@ import { X, SendHorizontal } from 'lucide-react';
 import { firstNameOf, useUser } from './session';
 import { useTripClock } from './tripDays';
 import { GROUPS, QUESTIONS, answerQuestion } from './tripHelper';
-import { matchMessage } from './helperMatch';
+import { matchMessage, replyText } from './helperMatch';
 import useHelperData from './useHelperData';
 
 // חלון הצ׳אט של "שאלות מהירות". כותבים שאלה בחופשיות או בוחרים הצעה, והתשובה מגיעה בבועה.
 // ההתאמה לפי מילות מפתח (helperMatch.js) והתשובות מהמידע שבאתר (tripHelper.js). בלי בינה מלאכותית,
 // ושום דבר ממה שכותבים לא נשלח לשרת. השיחה נשמרת רק עד שסוגרים את הלשונית.
+// הצ׳אט זוכר את התשובה האחרונה, כדי ש"ומחר?" או "ובמיקונוס?" ימשיכו אותה.
 const MAX_LENGTH = 200;
 const byId = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));
 const groupOf = Object.fromEntries(GROUPS.flatMap((g) => g.questions.map((q) => [q.id, g])));
@@ -17,10 +18,10 @@ const groupOf = Object.fromEntries(GROUPS.flatMap((g) => g.questions.map((q) => 
 const POPULAR = ['today', 'boardBy', 'nextEvent', 'sos'];
 
 const groupChips = () => GROUPS.map((g) => ({ type: 'group', id: g.id }));
-const questionChips = (ids) => ids.map((id) => ({ type: 'q', id }));
-// אחרי תשובה: עוד שאלות מאותה קבוצה, ומעבר לנושאים אחרים
-const chipsAfter = (id) => [
-  ...questionChips(groupOf[id].questions.map((q) => q.id).filter((q) => q !== id).slice(0, 3)),
+const questionChips = (ids, dayId) => ids.map((id) => ({ type: 'q', id, dayId }));
+// אחרי תשובה: עוד שאלות מאותה קבוצה (על אותו יום), ומעבר לנושאים אחרים
+const chipsAfter = (id, dayId) => [
+  ...questionChips(groupOf[id].questions.map((q) => q.id).filter((q) => q !== id).slice(0, 3), dayId),
   { type: 'groups' },
 ];
 
@@ -31,8 +32,8 @@ const chipLabel = (chip) => {
   return `${q.emoji} ${q.label}`;
 };
 
-const Answer = ({ id, ctx, onLink }) => {
-  const answer = answerQuestion(id, ctx);
+const Answer = ({ id, dayId, ctx, onLink }) => {
+  const answer = answerQuestion(id, { ...ctx, dayId });
   return (
     <>
       <p className="chat__answer-title">{answer.title}</p>
@@ -65,6 +66,8 @@ const HelperChatPanel = ({ open, onClose }) => {
     }),
   ]);
   const [draft, setDraft] = useState('');
+  // התשובה האחרונה, להמשך השיחה: { id, dayId }
+  const [lastAnswer, setLastAnswer] = useState(null);
   const input = useRef(null);
   const log = useRef(null);
 
@@ -85,10 +88,13 @@ const HelperChatPanel = ({ open, onClose }) => {
 
   const say = (...next) => setMessages((list) => [...list, ...next]);
 
-  const answer = (id) => {
+  const answer = (id, dayId) => {
     load(byId[id].needs);
-    return message({ from: 'bot', answer: id, chips: chipsAfter(id) });
+    setLastAnswer({ id, dayId });
+    return message({ from: 'bot', answer: id, dayId, chips: chipsAfter(id, dayId) });
   };
+  // ניסוח אחר בכל פעם, לפי מספר ההודעות בשיחה
+  const botSays = (kind, chips) => message({ from: 'bot', text: replyText(kind, messages.length), chips });
 
   const pick = (chip) => {
     if (chip.type === 'group') {
@@ -97,7 +103,7 @@ const HelperChatPanel = ({ open, onClose }) => {
     } else if (chip.type === 'groups') {
       say(message({ from: 'bot', text: 'על מה עוד?', chips: groupChips() }));
     } else {
-      say(message({ from: 'me', text: byId[chip.id].label }), answer(chip.id));
+      say(message({ from: 'me', text: byId[chip.id].label }), answer(chip.id, chip.dayId));
     }
   };
 
@@ -107,17 +113,15 @@ const HelperChatPanel = ({ open, onClose }) => {
     if (!text) return;
     setDraft('');
     const mine = message({ from: 'me', text });
-    const result = matchMessage(text);
-    if (result.kind === 'answer') return say(mine, answer(result.id));
-    if (result.kind === 'thanks') return say(mine, message({ from: 'bot', text: 'בשמחה! אם צריך עוד משהו, אני פה.', chips: groupChips() }));
-    if (result.kind === 'hello') return say(mine, message({ from: 'bot', text: 'היי! אפשר לשאול למשל מתי חוזרים לספינה, מה בלו״ז, או מה עושים בחירום. או לבחור נושא:', chips: groupChips() }));
-    if (result.kind === 'choose') return say(mine, message({ from: 'bot', text: 'לא בטוח למה התכוונת. אחת מאלה?', chips: questionChips(result.ids) }));
-    const ids = result.ids.length ? result.ids : POPULAR;
-    return say(mine, message({
-      from: 'bot',
-      text: 'לא מצאתי תשובה לזה. אולי אחת מאלה? אפשר גם לנסח במילים אחרות או לבחור נושא.',
-      chips: [...questionChips(ids), { type: 'groups' }],
-    }));
+    const result = matchMessage(text, { now, last: lastAnswer });
+    if (result.kind === 'answer') return say(mine, answer(result.id, result.dayId));
+    if (result.kind === 'choose') return say(mine, botSays('choose', questionChips(result.ids, result.dayId)));
+    if (result.kind === 'none' || result.kind === 'empty') {
+      const ids = result.ids?.length ? result.ids : POPULAR;
+      return say(mine, botSays('none', [...questionChips(ids), { type: 'groups' }]));
+    }
+    // שיחת חולין: שלום, תודה, מה נשמע, מי אתה, עזרה, ביי
+    return say(mine, botSays(result.kind, result.kind === 'bye' ? [] : groupChips()));
   };
 
   const ctx = { now, user, data };
@@ -142,12 +146,12 @@ const HelperChatPanel = ({ open, onClose }) => {
         {messages.map((m) => (
           <div key={m.key} className={m.from === 'me' ? 'chat__msg chat__msg--me' : 'chat__msg chat__msg--bot'}>
             <div className="chat__bubble">
-              {m.answer ? <Answer id={m.answer} ctx={ctx} onLink={onLink} /> : m.text}
+              {m.answer ? <Answer id={m.answer} dayId={m.dayId} ctx={ctx} onLink={onLink} /> : m.text}
             </div>
             {m === last && m.chips?.length > 0 && (
               <div className="chat__chips">
                 {m.chips.map((chip) => (
-                  <button key={`${chip.type}-${chip.id || ''}`} type="button" className="chat__chip" onClick={() => pick(chip)}>
+                  <button key={`${chip.type}-${chip.id || ''}-${chip.dayId || ''}`} type="button" className="chat__chip" onClick={() => pick(chip)}>
                     {chipLabel(chip)}
                   </button>
                 ))}
