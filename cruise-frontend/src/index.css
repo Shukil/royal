@@ -36,3 +36,4 @@
 @import './styles/item-menu.css'; /* תפריט פעולות בכרטיס (ItemMenu.jsx) */
 @import './styles/helper.css'; /* שאלות מהירות (TripHelper.jsx) */
 @import './styles/prepare.css'; /* להתכונן להפלגה (PrepareOffline.jsx) */
+@import './styles/print.css'; /* דף לגיבוי בהדפסה (PrintBackup.jsx) */

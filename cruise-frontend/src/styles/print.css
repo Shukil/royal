@@ -1,0 +1,112 @@
+/* ===== דף לגיבוי בהדפסה (PrintBackup.jsx) ===== */
+.print-sheet__actions {
+  margin-bottom: 1.25rem;
+}
+.print-sheet__who p {
+  margin: 0.15rem 0;
+}
+.print-sheet__title {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 1.1rem;
+}
+.print-sheet__note {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.print-sheet__list {
+  margin: 0;
+  padding-inline-start: 1.1rem;
+}
+.print-sheet__list li {
+  margin: 0.15rem 0;
+}
+.print-sheet__columns {
+  columns: 2 16rem;
+  column-gap: 2rem;
+}
+.print-sheet__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+.print-sheet__table th,
+.print-sheet__table td {
+  padding: 0.35rem 0.4rem;
+  border-bottom: 1px solid var(--line);
+  text-align: start;
+  vertical-align: top;
+}
+.print-sheet__small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.print-sheet__blank {
+  display: inline-block;
+  min-width: 7rem;
+  border-bottom: 1px solid currentColor;
+}
+
+/* בהדפסה מופיע רק הדף עצמו: בלי התפריט, הפסים, כפתור הצ׳אט ותמונת הרקע, בשחור על לבן */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+  body * {
+    visibility: hidden;
+  }
+  .print-sheet,
+  .print-sheet * {
+    visibility: visible;
+  }
+  /* הדף נצמד לראש העמוד המודפס, ולא לאזור התוכן שמתחת לסרגל */
+  .app-main,
+  .page {
+    position: static !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .print-sheet {
+    position: absolute;
+    inset: 0 0 auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+    background: #fff;
+    color: #000;
+    font-size: 10.5pt;
+  }
+  .print-sheet .card__header {
+    padding: 0 0 0.4rem;
+    background: none;
+    color: #000;
+  }
+  .print-sheet .card__title {
+    color: #000;
+    font-size: 15pt;
+  }
+  .print-sheet .card__body {
+    padding: 0;
+  }
+  .print-sheet__screen-only {
+    display: none;
+  }
+  .print-sheet__table th,
+  .print-sheet__table td {
+    padding: 0.18rem 0.3rem;
+    border-bottom-color: #999;
+  }
+  .print-sheet__note,
+  .print-sheet__small {
+    color: #333;
+  }
+  .print-sheet__title {
+    margin-top: 0.7rem;
+  }
+  .print-sheet tr,
+  .print-sheet li {
+    break-inside: avoid;
+  }
+}

@@ -81,7 +81,7 @@ describe('נתונים מהשרת', () => {
   it('כל הכתובות שהדפים צריכים, כולל כל אירוע והחדר של המשתמש בלבד', () => {
     const paths = apiPaths({ user: { cabinNumber: '12001' }, events: [{ id: 'e1' }, { id: 'e2' }, { id: 'e1' }] });
     expect(paths).toEqual(expect.arrayContaining([
-      '/events', '/events/people', '/plan', '/tasks', '/personal-checklist', '/ship-clock', '/announcements',
+      '/events', '/events/people', '/plan', '/tasks', '/personal-checklist', '/ship-clock', '/announcements', '/helper/info',
       '/events/e1', '/events/e2', '/cabin-tasks/12001',
     ]));
     planDays.forEach((d) => expect(paths).toContain(`/plan/${d.date}`));
