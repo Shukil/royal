@@ -172,3 +172,34 @@
     grid-row: 2;
   }
 }
+
+/* ===== מי מוכן לטיול (AdminReadiness.jsx) ===== */
+.readiness__list,
+.readiness__missing {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.readiness__missing li {
+  margin: 0.2rem 0;
+}
+.readiness__person {
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.readiness__cabin {
+  color: var(--muted);
+}
+.readiness__marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  margin: 0.35rem 0 0.2rem;
+  font-size: 0.92rem;
+}
+.readiness__ok {
+  color: var(--success, #1b7f3b);
+}
+.readiness__no {
+  color: var(--muted);
+}
