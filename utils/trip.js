@@ -1,32 +1,55 @@
-// תאריכי הטיול. אירועים בלו"ז מותרים משבועיים לפני הטיסה (12.08) ועד חזרת ההפלגה (22.08)
-const TRIP_RANGE = { min: '2027-07-29', max: '2027-08-22' };
+// לוח ימי הטיול: תאריך, אזור זמן ושעות הנמל של כל יום. המקום היחיד שבו מוגדרים התאריכים:
+// השרת קורא אותו מכאן, והאתר מייבא את אותו קובץ JSON בזמן הבנייה (cruise-frontend/src/tripSchedule.js),
+// כך שאין שתי רשימות שצריך לשמור מתואמות. ההסברים והטקסטים של כל יום נמצאים באתר, לפי id.
+// tz: ההפרש מ-UTC באותו יום. השעות (arrive, depart, boardBy) בשעון המקומי של אותו יום.
+// embark: יום העלייה לספינה. sea: יום בים
+const { days: TRIP_DAYS } = require('./tripSchedule.json');
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+const addDays = (date, n) => new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+
+const dayById = (id) => {
+  const day = TRIP_DAYS.find((d) => d.id === id);
+  if (!day) throw new Error(`אין יום בשם ${id} ב-tripSchedule.json`);
+  return day;
+};
+
+const EMBARK = TRIP_DAYS.find((d) => d.embark);
+const LAST_DAY = TRIP_DAYS.at(-1);
+
+// תאריכי הטיול. אירועים בלו"ז מותרים משבועיים לפני היום הראשון (הטיסה) ועד הירידה מהספינה
+const TRIP_RANGE = { min: addDays(TRIP_DAYS[0].date, -14), max: LAST_DAY.date };
+
+// ימי ההפלגה (מהעלייה לספינה ועד הירידה): רק בהם אפשר לעדכן את שעון הספינה
+const CRUISE_RANGE = { min: EMBARK.date, max: LAST_DAY.date };
 
 // ימים שבהם צריך לעלות לספינה עד שעה מסוימת: יום העלייה וימי הנמל
-// (חייב להתאים ל-boardBy ב-cruise-frontend/src/tripDays.js)
-const PORT_DAYS = ['2027-08-15', '2027-08-17', '2027-08-18', '2027-08-19', '2027-08-21'];
+const PORT_DAYS = TRIP_DAYS.filter((d) => d.boardBy).map((d) => d.date);
 
 // ימים שאפשר לבנות להם תוכנית (כל ימי הטיול חוץ מהימים בים)
-// (חייב להתאים ל-cruise-frontend/src/tripDays.js)
-const PLAN_DAYS = ['2027-08-12', '2027-08-13', '2027-08-14', '2027-08-15', '2027-08-17', '2027-08-18', '2027-08-19', '2027-08-21', '2027-08-22'];
+const PLAN_DAYS = TRIP_DAYS.filter((d) => !d.sea).map((d) => d.date);
+
+// "2027-07-29" -> "29.07.2027"
+const formatDate = (date) => date.split('-').reverse().join('.');
 
 // משימות קבועות בימי הטיול (לפי systemKey, כך שלא נוצרות פעמיים). אפשר לסמן ולערוך אותן כמו כל משימה
 const SYSTEM_TASKS = [
   {
     systemKey: 'pack-for-boarding',
     title: 'לארוז ולהכין תיק יד לעלייה לספינה',
-    due: '2027-08-14',
+    due: dayById('rome-3').date,
     note: 'בתיק היד: בגד ים, תרופות, מסמכים ומטען. המזוודות הגדולות מגיעות לחדר רק בערב.',
   },
   {
     systemKey: 'tender-tickets',
     title: 'לקחת כרטיס תור לסירות (Tender) בבוקר',
-    due: '2027-08-17',
+    due: dayById('santorini').date,
     note: 'בסנטוריני יורדים בסירות. את כרטיסי התור מחלקים על הספינה בבוקר.',
   },
   {
     systemKey: 'luggage-out',
     title: 'להוציא את המזוודות הגדולות מחוץ לחדר',
-    due: '2027-08-21',
+    due: dayById('naples').date,
     note: 'בערב שלפני הירידה, לפי ההנחיות של הספינה. בתיק היד משאירים בגדים למחר ומסמכים.',
   },
 ];
@@ -39,8 +62,8 @@ const SYSTEM_EVENTS = [
     type: 'all',
     family: null,
     title: '🚢 תחילת ההפלגה · Odyssey of the Seas',
-    date: '2027-08-15',
-    time: '15:00',
+    date: EMBARK.date,
+    time: EMBARK.depart,
     endTime: '',
     location: 'נמל צ׳יוויטווקיה (Civitavecchia)',
     description:
@@ -48,4 +71,6 @@ const SYSTEM_EVENTS = [
   },
 ];
 
-module.exports = { TRIP_RANGE, PORT_DAYS, PLAN_DAYS, SYSTEM_EVENTS, SYSTEM_TASKS };
+module.exports = {
+  TRIP_DAYS, TRIP_RANGE, CRUISE_RANGE, PORT_DAYS, PLAN_DAYS, SYSTEM_EVENTS, SYSTEM_TASKS, dayById, formatDate,
+};

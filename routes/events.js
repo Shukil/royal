@@ -5,7 +5,7 @@ const EventComment = require('../models/EventComment');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
 const { familyLabels, familyLabel } = require('../utils/families');
-const { TRIP_RANGE, SYSTEM_EVENTS } = require('../utils/trip');
+const { TRIP_RANGE, SYSTEM_EVENTS, formatDate } = require('../utils/trip');
 const { notify } = require('../utils/push');
 const router = express.Router();
 
@@ -192,7 +192,7 @@ const validateEvent = ({ title, description, location, date, allDay, time, endTi
   if (description.length > MAX_TEXT) return 'התיאור ארוך מדי';
   if (location.length > MAX_LOCATION) return 'המיקום ארוך מדי';
   if (!DATE_RE.test(date)) return 'יש לבחור תאריך';
-  if (date < TRIP_RANGE.min || date > TRIP_RANGE.max) return 'אפשר להוסיף אירועים רק בין 29.07.2027 ל-22.08.2027';
+  if (date < TRIP_RANGE.min || date > TRIP_RANGE.max) return `אפשר להוסיף אירועים רק בין ${formatDate(TRIP_RANGE.min)} ל-${formatDate(TRIP_RANGE.max)}`;
   if (!allDay && !TIME_RE.test(time)) return 'יש לבחור שעה, או לסמן אירוע של יום שלם';
   if (endTime && (!TIME_RE.test(endTime) || endTime <= time)) return 'שעת הסיום צריכה להיות אחרי שעת ההתחלה';
   if (!TYPES.includes(type)) return 'סוג האירוע אינו תקין';

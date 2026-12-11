@@ -1,0 +1,15 @@
+{
+  "days": [
+    { "id": "rome-1", "date": "2027-08-12", "tz": "+02:00" },
+    { "id": "rome-2", "date": "2027-08-13", "tz": "+02:00" },
+    { "id": "rome-3", "date": "2027-08-14", "tz": "+02:00" },
+    { "id": "embark", "date": "2027-08-15", "tz": "+02:00", "embark": true, "depart": "15:00", "boardBy": "13:30" },
+    { "id": "sea-1", "date": "2027-08-16", "tz": "+03:00", "sea": true },
+    { "id": "santorini", "date": "2027-08-17", "tz": "+03:00", "arrive": "09:00", "depart": "23:00", "boardBy": "22:30" },
+    { "id": "kusadasi", "date": "2027-08-18", "tz": "+03:00", "arrive": "09:00", "depart": "19:00", "boardBy": "18:30" },
+    { "id": "mykonos", "date": "2027-08-19", "tz": "+03:00", "arrive": "07:00", "depart": "17:00", "boardBy": "16:30" },
+    { "id": "sea-2", "date": "2027-08-20", "tz": "+02:00", "sea": true },
+    { "id": "naples", "date": "2027-08-21", "tz": "+02:00", "arrive": "07:00", "depart": "18:00", "boardBy": "17:30" },
+    { "id": "disembark", "date": "2027-08-22", "tz": "+02:00", "arrive": "05:00" }
+  ]
+}

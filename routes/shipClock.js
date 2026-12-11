@@ -2,10 +2,9 @@ const express = require('express');
 const ShipClock = require('../models/ShipClock');
 const auth = require('../middleware/auth');
 const { notify } = require('../utils/push');
+const { CRUISE_RANGE: CRUISE } = require('../utils/trip');
 const router = express.Router();
 
-// ימי ההפלגה (מהעלייה לספינה ועד הירידה)
-const CRUISE = { min: '2027-08-15', max: '2027-08-22' };
 const MAX_SHIFT = 2;
 
 const toResponse = (rows) => ({

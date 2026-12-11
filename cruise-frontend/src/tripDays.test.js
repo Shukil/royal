@@ -1,10 +1,16 @@
 import { createRequire } from 'node:module';
 import { describe, expect, it } from 'vitest';
-import { allAboardEvents, at, clockAt, findTripDay, tripDays, tzMinutes } from './tripDays';
+import { allAboardEvents, at, clockAt, dayContent, findTripDay, tripDays, tzMinutes } from './tripDays';
+import { planDays } from './planChecks';
+import { weather } from './weatherData';
+import { destinations } from './destinations';
+import {
+  beforeCruiseDays, cruiseDayNumber, dateRangeLabel, embarkDay, eventRange, fullDate, scheduleDay, scheduleDays, shortDate, weekdayOf,
+} from './tripSchedule';
 
-// התאריכים בשרת (utils/trip.js) צריכים להתאים לאלה של האתר
+// השרת והאתר קוראים את אותו לוח (utils/tripSchedule.json). כאן בודקים שהם גם מפרשים אותו אותו דבר
 const require = createRequire(import.meta.url);
-const { PLAN_DAYS, PORT_DAYS, TRIP_RANGE } = require('../../utils/trip.js');
+const { CRUISE_RANGE, PLAN_DAYS, PORT_DAYS, TRIP_DAYS, TRIP_RANGE } = require('../../utils/trip.js');
 
 const HOUR = 60 * 60 * 1000;
 const day = (date) => tripDays.find((d) => d.date === date);
@@ -31,15 +37,54 @@ describe('נתוני ימי הטיול', () => {
     }
   });
 
-  it('ימי הנמל והימים לתוכנית זהים לאלה שבשרת', () => {
+  it('לכל יום בלוח יש תוכן באתר, ואין תוכן ליום שלא בלוח', () => {
+    expect(Object.keys(dayContent).sort()).toEqual(scheduleDays.map((d) => d.id).sort());
+    for (const d of tripDays) expect(d.place && d.kicker, d.id).toBeTruthy();
+  });
+
+  it('התוכן באתר לא כותב תאריכים או שעות משלו', () => {
+    const scheduleFields = ['id', 'date', 'tz', 'embark', 'sea', 'arrive', 'depart', 'boardBy', 'weekday'];
+    for (const [id, content] of Object.entries(dayContent)) {
+      for (const f of scheduleFields) expect(content[f], `${id}.${f}`).toBeUndefined();
+    }
+  });
+
+  it('האתר והשרת רואים את אותם ימים, ימי נמל, ימים לתוכנית וטווחים', () => {
+    expect(tripDays.map((d) => d.date)).toEqual(TRIP_DAYS.map((d) => d.date));
     expect(tripDays.filter((d) => d.boardBy).map((d) => d.date)).toEqual(PORT_DAYS);
-    expect(tripDays.filter((d) => !d.sea).map((d) => d.date)).toEqual(PLAN_DAYS);
+    expect(planDays.map((d) => d.date)).toEqual(PLAN_DAYS);
+    expect(eventRange).toEqual(TRIP_RANGE);
+    expect(embarkDay.date).toBe(CRUISE_RANGE.min);
   });
 
   it('כל ימי הטיול בטווח התאריכים שהשרת מקבל', () => {
     for (const d of tripDays) {
       expect(d.date >= TRIP_RANGE.min && d.date <= TRIP_RANGE.max, d.date).toBe(true);
     }
+  });
+});
+
+describe('תוויות שנגזרות מהלוח', () => {
+  it('תאריכים ויום בשבוע', () => {
+    expect(weekdayOf('2027-08-17')).toBe('שלישי');
+    expect(shortDate('2027-08-17')).toBe('17.08');
+    expect(fullDate('2027-08-15')).toBe('15.08.2027');
+    expect(dateRangeLabel('2027-08-12', '2027-08-15')).toBe('12–15.08');
+    expect(dateRangeLabel('2027-07-30', '2027-08-02')).toBe('30.07–02.08');
+  });
+
+  it('מספר היום בהפלגה והימים שלפניה', () => {
+    expect(cruiseDayNumber('embark')).toBe(1);
+    expect(cruiseDayNumber('santorini')).toBe(3);
+    expect(cruiseDayNumber('disembark')).toBe(8);
+    expect(beforeCruiseDays.map((d) => d.id)).toEqual(['rome-1', 'rome-2', 'rome-3', 'embark']);
+  });
+
+  it('המדריכים ומזג האוויר לוקחים את התאריכים והשעות מהלוח', () => {
+    expect(destinations.santorini.day).toBe('יום 3 · שלישי 17.08 · 09:00–23:00');
+    expect(destinations.naples.day).toBe('יום 7 · שבת 21.08 · 07:00–18:00');
+    expect(weather.rome.dates).toEqual(['2027-08-12', '2027-08-13', '2027-08-14', '2027-08-15']);
+    expect(weather.mykonos.dates).toEqual([scheduleDay('mykonos').date]);
   });
 });
 

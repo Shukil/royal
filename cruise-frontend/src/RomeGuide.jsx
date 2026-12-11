@@ -8,6 +8,7 @@ import CurrencyRates from './CurrencyRates';
 import Weather from './Weather';
 import TravelWarning from './TravelWarning';
 import Phrasebook from './Phrasebook';
+import { embarkDay, fullDate, lastDay, scheduleDay, shortDate } from './tripSchedule';
 
 const GuideMap = lazy(() => import('./GuideMap'));
 
@@ -189,20 +190,20 @@ const RomeGuide = () => (
         <TravelWarning country="it" compact />
 
         <p className="plan-link">
-          <Link to="/plan?day=2027-08-13" className="btn btn--outline btn--sm">📋 התוכנית שלנו לימים ברומא</Link>
+          <Link to={`/plan?day=${scheduleDay('rome-2').date}`} className="btn btn--outline btn--sm">📋 התוכנית שלנו לימים ברומא</Link>
         </p>
 
         <section className="section prose" id="port">
           <h2 className="section__title">הגעה לאונייה</h2>
           <p>
-            ה-Odyssey of the Seas מפליגה ב-15.08.2027 בשעה 15:00 בערך מנמל צ'יוויטווקיה, כ-80 ק"מ צפונית-מערבית למרכז רומא.
+            ה-Odyssey of the Seas מפליגה ב-{fullDate(embarkDay.date)} בשעה {embarkDay.depart} בערך מנמל צ'יוויטווקיה, כ-80 ק"מ צפונית-מערבית למרכז רומא.
           </p>
           <ul>
             <li><strong>ברכבת:</strong> רכבת אזורית מ-Roma Termini, Roma San Pietro או Roma Ostiense לתחנת Civitavecchia, כשעה עד שעה ועשרים. מהתחנה כ-10 דקות הליכה לשער הנמל.</li>
             <li><strong>בתוך הנמל:</strong> אסור ללכת ברגל בין הרציפים. שאטל חינמי של הנמל יוצא מהשער (Largo della Pace) אל המסופים. שם המסוף מופיע באישור ההזמנה ובאפליקציה.</li>
             <li><strong>העברה פרטית או מונית ספיישל:</strong> הכי נוח עם מזוודות ובקבוצה, כשעה ורבע מהמלון.</li>
             <li><strong>ביום העלייה:</strong> כדאי להגיע בצהריים. מזוודות גדולות מוסרים לסבלים במסוף והן מגיעות לחדר עד הערב, אז לשמור בתיק היד בגד ים ותרופות.</li>
-            <li><strong>בחזרה (22.08):</strong> הספינה חוזרת ב-05:00. לשדה פיומיצ'ינו כ-60–75 דקות נסיעה, ואין רכבת ישירה, אז כדאי להזמין העברה מראש.</li>
+            <li><strong>בחזרה ({shortDate(lastDay.date)}):</strong> הספינה חוזרת ב-{lastDay.arrive}. לשדה פיומיצ'ינו כ-60–75 דקות נסיעה, ואין רכבת ישירה, אז כדאי להזמין העברה מראש.</li>
           </ul>
           <p><Link to="/itinerary">למסלול ההפלגה המלא ←</Link></p>
           <Photo photo={photos.rome.port} className="photo--wide" />

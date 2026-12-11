@@ -5,6 +5,7 @@ import { findTripDay, useTripClock } from './tripDays';
 import OdysseyInfo from './OdysseyInfo';
 import { destinations, guideOrder } from './destinations';
 import { photos } from './photos';
+import { beforeCruiseDays, dateRangeLabel, embarkDay } from './tripSchedule';
 
 // מסך "היום" מוצג רק בימי הטיול עצמם, אז הוא (ואיתו התוכנית, המשימות ומזג האוויר) נטען רק אז
 // ולא מכביד על הכניסה לאתר בשאר השנה
@@ -15,10 +16,10 @@ const rome = {
   id: 'rome',
   name: 'רומא',
   emoji: '🏛️',
-  day: 'לפני ההפלגה · 12–15.08',
+  day: `לפני ההפלגה · ${dateRangeLabel(beforeCruiseDays[0].date, beforeCruiseDays.at(-1).date)}`,
   lead: 'העיר הנצחית: הקולוסאום, הוותיקן והמזרקות, ומשם לנמל צ׳יוויטווקיה ולספינה',
   highlights: ['הקולוסאום', 'מזרקת טרווי', 'הוותיקן', 'הפנתאון'],
-  port: 'נמל צ׳יוויטווקיה · הפלגה ב-15:00',
+  port: `נמל צ׳יוויטווקיה · הפלגה ב-${embarkDay.depart}`,
   photo: photos.rome.gallery[0],
   to: '/rome-guide',
 };
@@ -60,7 +61,7 @@ const Home = () => {
   // תמונות הרקע של היעדים נטענות רק כשמתקרבים אליהן בגלילה (הסצנה הנוכחית והבאה אחריה),
   // כדי שהכניסה לדף לא תוריד את כולן בבת אחת
   const [reached, setReached] = useState(0);
-  // בימי הטיול (12–22.08) החלק העליון מציג את מסך "היום" במקום הספירה לאחור
+  // בימי הטיול (כל הימים בלוח הטיול) החלק העליון מציג את מסך "היום" במקום הספירה לאחור
   const { now, preview } = useTripClock();
   const today = findTripDay(now);
   const root = useRef(null);

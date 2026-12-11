@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
 import { destinations, guideOrder } from './destinations';
+import { beforeCruiseDays, dateRangeLabel } from './tripSchedule';
 
 const guides = [
-  { to: '/rome-guide', name: 'רומא', emoji: '🏛️', day: 'לפני ההפלגה · 12–15.08', lead: 'העיר הנצחית, הוותיקן והנמל בצ׳יוויטווקיה' },
+  { to: '/rome-guide', name: 'רומא', emoji: '🏛️', day: `לפני ההפלגה · ${dateRangeLabel(beforeCruiseDays[0].date, beforeCruiseDays.at(-1).date)}`, lead: 'העיר הנצחית, הוותיקן והנמל בצ׳יוויטווקיה' },
   ...guideOrder.map((id) => ({ to: `/guide/${id}`, ...destinations[id] })),
 ];
 

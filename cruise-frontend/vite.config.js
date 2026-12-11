@@ -12,6 +12,11 @@ const VENDOR_RE = /node_modules[\\/](react|react-dom|react-router|react-router-d
 const SERVER_RENDER_RE = /react-dom[\\/](server|cjs[\\/]react-dom-server)/
 
 export default defineConfig({
+  // לוח ימי הטיול נמצא בתיקיית השרת (utils/tripSchedule.json) ומשותף לשרת ולאתר.
+  // בבנייה זה עובד לבד; שרת הפיתוח צריך רשות לקרוא את הקובץ הזה מחוץ לתיקיית האתר
+  server: {
+    fs: { allow: ['.', '../utils/tripSchedule.json'] },
+  },
   build: {
     rolldownOptions: {
       output: {
