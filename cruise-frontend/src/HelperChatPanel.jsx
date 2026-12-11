@@ -1,21 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { X, SendHorizontal } from 'lucide-react';
-import { firstNameOf, useUser } from './session';
+import api from './api';
+import { firstNameOf, getToken, useUser } from './session';
 import { useTripClock } from './tripDays';
 import { GROUPS, QUESTIONS, answerQuestion } from './tripHelper';
 import { matchMessage, replyText } from './helperMatch';
 import useHelperData from './useHelperData';
 
 // חלון הצ׳אט של "שאלות מהירות". כותבים שאלה בחופשיות או בוחרים הצעה, והתשובה מגיעה בבועה.
-// ההתאמה לפי מילות מפתח (helperMatch.js) והתשובות מהמידע שבאתר (tripHelper.js). בלי בינה מלאכותית,
-// ושום דבר ממה שכותבים לא נשלח לשרת. השיחה נשמרת רק עד שסוגרים את הלשונית.
+// ההתאמה לפי מילות מפתח (helperMatch.js) והתשובות מהמידע שבאתר (tripHelper.js). בלי בינה מלאכותית.
+// מה שכותבים נשאר בטלפון, חוץ משאלה שלא נמצאה לה תשובה: היא נשלחת לשרת בלי שם ובלי פרט על מי ששאל
+// (routes/helper.js), נמחקת לבד אחרי 60 יום, ומנהלים רואים אותה בדף "פרטים לצ׳אט" כדי לשפר את הצ׳אט.
+// השיחה עצמה נשמרת רק עד שסוגרים את הלשונית.
 // הצ׳אט זוכר את התשובה האחרונה, כדי ש"ומחר?" או "ובמיקונוס?" ימשיכו אותה.
 const MAX_LENGTH = 200;
 const byId = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));
 const groupOf = Object.fromEntries(GROUPS.flatMap((g) => g.questions.map((q) => [q.id, g])));
 // כשלא מצאנו תשובה ואין משהו קרוב: השאלות הנפוצות
 const POPULAR = ['today', 'boardBy', 'nextEvent', 'sos'];
+
+// שאלה בלי תשובה נשלחת לשרת, רק הטקסט. בלי אינטרנט היא פשוט לא נשלחת
+const reportUnanswered = (text) => {
+  if (!getToken() || text.length < 2) return;
+  api.post('/helper/unanswered', { text }).catch(() => {});
+};
 
 const groupChips = () => GROUPS.map((g) => ({ type: 'group', id: g.id }));
 const questionChips = (ids, dayId) => ids.map((id) => ({ type: 'q', id, dayId }));
@@ -117,6 +126,7 @@ const HelperChatPanel = ({ open, onClose }) => {
     if (result.kind === 'answer') return say(mine, answer(result.id, result.dayId));
     if (result.kind === 'choose') return say(mine, botSays('choose', questionChips(result.ids, result.dayId)));
     if (result.kind === 'none' || result.kind === 'empty') {
+      if (result.kind === 'none') reportUnanswered(text);
       const ids = result.ids?.length ? result.ids : POPULAR;
       return say(mine, botSays('none', [...questionChips(ids), { type: 'groups' }]));
     }
@@ -178,7 +188,11 @@ const HelperChatPanel = ({ open, onClose }) => {
           <SendHorizontal aria-hidden="true" size={20} />
         </button>
       </form>
-      <p className="chat__fineprint">בחירום אמיתי מתקשרים קודם ל-112</p>
+      <p className="chat__fineprint">
+        בחירום אמיתי מתקשרים קודם ל-112
+        <br />
+        שאלה שאין לי עליה תשובה נשמרת בלי שם, כדי לשפר את הצ׳אט
+      </p>
     </section>
   );
 };

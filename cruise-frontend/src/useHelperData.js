@@ -5,7 +5,7 @@ import { portDayDate } from './tripHelper';
 
 // הנתונים מהשרת לתשובות של "שאלות מהירות". כל מקור נטען רק כשנשאלת שאלה שצריכה אותו,
 // ונטען שוב כששואלים אחרי יותר מדקה (למשל מי כבר חזר לספינה)
-// השרת מחזיר רק את מה שמותר למשתמש המחובר לראות (הלו״ז שלו, החדר שלו)
+// השרת מחזיר רק את מה שמותר למשתמש המחובר לראות (הלו״ז שלו, החדר שלו, המשפחה שלו)
 const SOURCES = {
   events: () => api.get('/events').then((res) => res.data.events),
   shipClock: () => api.get('/ship-clock').then((res) => res.data.days),
@@ -14,6 +14,8 @@ const SOURCES = {
   checklist: () => api.get('/personal-checklist').then((res) => res.data),
   cabinTasks: ({ user }) => api.get(`/cabin-tasks/${user.cabinNumber}`).then((res) => res.data),
   portDay: ({ now }) => api.get(`/port-day/${portDayDate(now)}`).then((res) => res.data),
+  // הפרטים שמנהלים מילאו בדף "פרטים לצ׳אט" (routes/helper.js): הכלליים, החדר שלי והמשפחה שלי
+  helperInfo: () => api.get('/helper/info').then((res) => res.data),
 };
 
 // מתי אין מה לטעון (התשובה מטפלת בזה בעצמה)

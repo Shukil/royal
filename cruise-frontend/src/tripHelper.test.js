@@ -93,7 +93,7 @@ describe('הקבוצות', () => {
     expect(GROUPS.map((g) => g.title)).toEqual(['היום והשעון', 'הספינה והנמל', 'שלי', 'חירום']);
     const ids = QUESTIONS.map((q) => q.id);
     expect(new Set(ids).size).toBe(ids.length);
-    const known = ['events', 'shipClock', 'plan', 'tasks', 'checklist', 'cabinTasks', 'portDay'];
+    const known = ['events', 'shipClock', 'plan', 'tasks', 'checklist', 'cabinTasks', 'portDay', 'helperInfo'];
     for (const q of QUESTIONS) {
       expect(q.label, q.id).toBeTruthy();
       expect(q.needs.every((n) => known.includes(n)), q.id).toBe(true);
@@ -357,6 +357,62 @@ describe('חירום', () => {
     for (const q of QUESTIONS) {
       for (const now of ALL_TIMES) {
         const found = text(ask(q.id, now)).match(/\+\d[\d ]{6,}\d/g) || [];
+        for (const n of found) expect(known.has(n), `${q.id}: ${n}`).toBe(true);
+      }
+    }
+  });
+});
+
+// הפרטים שמנהלים ממלאים בדף "פרטים לצ׳אט" (השרת מחזיר רק את החדר והמשפחה של המשתמש המחובר)
+describe('פרטים מדף "פרטים לצ׳אט"', () => {
+  const INFO = {
+    shipEmergency: '911',
+    portAgents: { santorini: '+30 22860 12345' },
+    musterStation: 'C, סיפון 4',
+    family: { insuranceLine: '+972 3 000 0000', phones: [{ name: 'דנה', number: '+972 50 111 1111' }] },
+  };
+  const withInfo = (info = INFO) => ({ ...sample(), helperInfo: ready(info) });
+  const askWith = (id, now, info) => answerQuestion(id, { now, user, data: withInfo(info) });
+
+  it('מספר החירום של הספינה בתשובות החירום, רק על הספינה', () => {
+    expect(text(askWith('sos', nowAt(SANTORINI, '12:00')))).toContain('מספר החירום של הספינה הוא 911');
+    expect(text(askWith('medical', nowAt(SANTORINI, '12:00')))).toContain('911');
+    expect(text(askWith('sos', BEFORE))).not.toContain('911');
+  });
+
+  it('סוכן הנמל של אותו נמל, ובנמל בלי מספר: התוכנייה היומית', () => {
+    expect(text(askWith('missedShip', nowAt(SANTORINI, '15:00')))).toContain('סוכן הנמל של הספינה בסנטוריני: +30 22860 12345');
+    expect(text(askWith('missedShip', nowAt(MYKONOS, '15:00')))).toContain('בתוכנייה היומית');
+    expect(text(askWith('beforeAshore', nowAt('2027-08-16', '12:00')))).toContain('(+30 22860 12345)');
+  });
+
+  it('ביטוח הנסיעות של המשפחה', () => {
+    expect(text(askWith('medical', BEFORE))).toContain('+972 3 000 0000');
+    expect(text(ask('medical', BEFORE))).toContain('מוקד 24 השעות של ביטוח הנסיעות');
+  });
+
+  it('תחנת ההתכנסות: של החדר, ובלי פרטים איפה למצוא אותה', () => {
+    expect(askWith('muster', BEFORE).title).toBe('תחנת ההתכנסות שלך: C, סיפון 4');
+    expect(text(ask('muster', BEFORE))).toContain('SeaPass');
+    expect(text(askWith('muster', BEFORE, { ...INFO, musterStation: '' }))).toContain('SeaPass');
+  });
+
+  it('טלפונים של המשפחה', () => {
+    expect(text(askWith('familyPhones', BEFORE))).toContain('דנה: +972 50 111 1111');
+    expect(text(askWith('familyPhones', BEFORE, { ...INFO, family: { insuranceLine: '', phones: [] } }))).toContain('עוד לא נשמרו');
+    expect(text(askWith('familyPhones', BEFORE, { ...INFO, family: null }))).toContain('לא משויך למשפחה');
+    expect(ask('familyPhones', BEFORE).title).toBe('לא הצלחנו לטעון');
+  });
+
+  it('כל מספר טלפון מגיע מ-emergencyData.js או מהפרטים שמולאו', () => {
+    const known = new Set([
+      SOS_NUMBER, GREECE_POLICE, MFA_SITUATION_ROOM, SHIP_FROM_HOME.number,
+      ...missions.flatMap((m) => m.lines.map((l) => l.number)),
+      INFO.portAgents.santorini, INFO.family.insuranceLine, ...INFO.family.phones.map((p) => p.number),
+    ]);
+    for (const q of QUESTIONS) {
+      for (const now of ALL_TIMES) {
+        const found = text(askWith(q.id, now)).match(/\+\d[\d ]{6,}\d/g) || [];
         for (const n of found) expect(known.has(n), `${q.id}: ${n}`).toBe(true);
       }
     }
