@@ -94,6 +94,25 @@ export const tokenInfo = (token) => {
   }
 };
 
+// ===== מתי מתנתקים ומתי מחדשים את הטוקן (useSessionTimeout ב-App.jsx) =====
+// בלי "השאר אותי מחובר": ניתוק אחרי 15 דקות בלי שימוש, וחידוש כשנשארו פחות מ-10 דקות לטוקן
+export const IDLE_LIMIT = 15 * 60 * 1000;
+export const RENEW_WHEN_LEFT = 10 * 60 * 1000;
+
+// האם צריך לנתק עכשיו. info מ-tokenInfo; online לפי navigator.onLine.
+// עם "השאר אותי מחובר" רק כשהטוקן פג. בלי חיבור לא מנתקים בכלל (ראו App.jsx)
+export const shouldLogOut = (info, { now, lastActivity, online }) => {
+  if (info.remember) return now >= info.exp;
+  if (!online) return false;
+  return now - lastActivity >= IDLE_LIMIT || now >= info.exp;
+};
+
+// האם לבקש מהשרת טוקן חדש: רק בלי "השאר אותי מחובר", עם חיבור, כשהטוקן עוד תקף ונשארו פחות מ-10 דקות
+export const shouldRenew = (info, { now, online }) => {
+  const left = info.exp - now;
+  return !info.remember && online && left > 0 && left <= RENEW_WHEN_LEFT;
+};
+
 // הפעילות האחרונה באתר במכשיר הזה (לניתוק אחרי 15 דקות בלי שימוש, App.jsx).
 // נשמרת כדי שגם סגירה ופתיחה של האפליקציה בלי אינטרנט לא יאפסו את הספירה
 const ACTIVITY_KEY = 'lastActivity';

@@ -18,4 +18,9 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  // הבדיקות (npm test) רצות ב-Node, לא בדפדפן
+  {
+    files: ['**/*.test.js', 'vitest.config.js'],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+  },
 ])
