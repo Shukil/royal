@@ -42,11 +42,13 @@ const Profile = lazy(() => import('./Profile'));
 const AdminFamilies = lazy(() => import('./AdminFamilies'));
 const AdminAnnouncements = lazy(() => import('./AdminAnnouncements'));
 const AdminHelper = lazy(() => import('./AdminHelper'));
+const AdminErrors = lazy(() => import('./AdminErrors'));
 const AdminReadiness = lazy(() => import('./AdminReadiness'));
 const Documents = lazy(() => import('./Documents'));
 // החיפוש טוען את תוכן כל הדפים, אז גם הוא נטען רק כשנכנסים אליו
 const Search = lazy(() => import('./Search'));
 const PrepareOffline = lazy(() => import('./PrepareOffline'));
+const PrintBackup = lazy(() => import('./PrintBackup'));
 
 // עמודים שמוצגים בלי התפריט הצדדי. רק הם פתוחים למי שלא מחובר; כל השאר מעבירים להתחברות
 const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'];
@@ -252,9 +254,11 @@ const AppLayout = () => {
               <Route path="/admin/families" element={<AdminFamilies />} />
               <Route path="/admin/announcements" element={<AdminAnnouncements />} />
               <Route path="/admin/helper" element={<AdminHelper />} />
+              <Route path="/admin/errors" element={<AdminErrors />} />
               <Route path="/admin/readiness" element={<AdminReadiness />} />
               <Route path="/search" element={<Search />} />
               <Route path="/prepare" element={<PrepareOffline />} />
+              <Route path="/print" element={<PrintBackup />} />
             </Routes>
           </Suspense>
         </ErrorBoundary>
