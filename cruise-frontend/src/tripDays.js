@@ -116,9 +116,15 @@ export const clockAt = (now, tz) => {
   return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
 };
 
-// היום בטיול שבו אנחנו נמצאים עכשיו, לפי שעון חצות-עד-חצות של אותו יום
+// היום בטיול שבו אנחנו נמצאים עכשיו, לפי שעון חצות-עד-חצות של אותו יום.
+// בלילה שבו השעון זז שעה אחורה (19.08 ב-‎+03:00 ו-20.08 ב-‎+02:00) נשארת שעה שלא נופלת באף יום
+// (23:00–00:00 בשעון של 20.08). היא עדיין שייכת ליום הקודם
 export const findTripDay = (now) => {
-  const i = tripDays.findIndex((d) => now >= at(d, '00:00') && now < at(d, '00:00') + 24 * HOUR);
+  let i = tripDays.findIndex((d) => now >= at(d, '00:00') && now < at(d, '00:00') + 24 * HOUR);
+  if (i === -1) {
+    const started = tripDays.findLastIndex((d) => now >= at(d, '00:00'));
+    if (started !== -1 && started < tripDays.length - 1) i = started;
+  }
   return i === -1 ? null : { day: tripDays[i], next: tripDays[i + 1] ?? null };
 };
 

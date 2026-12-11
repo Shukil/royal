@@ -1,5 +1,5 @@
 # בדיקות אוטומטיות בכל push ל-main ובכל Pull Request:
-# בדיקות השרת (npm test, מול מסד זמני בזיכרון), ובדיקת קוד ובנייה של האתר.
+# בדיקות השרת (npm test, מול מסד זמני בזיכרון), ובדיקת קוד, בדיקות ובנייה של האתר.
 # אם משהו נכשל, GitHub מסמן את ה-commit ב-❌ ושולח מייל
 name: CI
 
@@ -46,6 +46,7 @@ jobs:
           cache-dependency-path: cruise-frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
 
   # חולשות מוכרות בספריות שרצות בפרודקשן (השרת והאתר). נכשל רק על חומרה High ומעלה;

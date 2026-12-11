@@ -8,7 +8,7 @@ import AnnouncementBanner from './AnnouncementBanner';
 import api from './api';
 import { creditOf, pageTheme, pageTitle } from './pageTheme';
 import {
-  clearSession, getLastActivity, getToken, saveLastActivity, saveToken, saveUser, tokenInfo, useToken, useUser,
+  clearSession, getLastActivity, getToken, saveLastActivity, saveToken, saveUser, shouldLogOut, shouldRenew, tokenInfo, useToken, useUser,
 } from './session';
 
 // כל דף נטען רק כשנכנסים אליו, כדי שהכניסה הראשונה תהיה מהירה גם באינטרנט האיטי של הספינה.
@@ -92,8 +92,6 @@ const useFreshSession = () => {
 // בלי אינטרנט (על הספינה) לא מנתקים בכלל: מי שנעלם לו האינטרנט נשאר עם הלו״ז, שעת החזרה לספינה
 // ומידע החירום השמורים, ואי אפשר להתחבר מחדש בלי שרת. הניתוק מתבצע רק כשיש חיבור,
 // ואז טוקן שפג כבר לא תקף בשרת בכל מקרה
-const IDLE_LIMIT = 15 * 60 * 1000;
-const RENEW_WHEN_LEFT = 10 * 60 * 1000;
 const CHECK_EVERY = 30 * 1000;
 const SAVE_ACTIVITY_EVERY = 15 * 1000;
 const ACTIVITY_EVENTS = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
@@ -108,8 +106,7 @@ const useSessionTimeout = (token) => {
     let renewing = false;
 
     const renewIfNeeded = () => {
-      const left = info.exp - Date.now();
-      if (info.remember || renewing || !navigator.onLine || left <= 0 || left > RENEW_WHEN_LEFT) return;
+      if (renewing || !shouldRenew(info, { now: Date.now(), online: navigator.onLine })) return;
       renewing = true;
       api.post('/auth/refresh')
         .then((res) => res.data.token && saveToken(res.data.token))
@@ -119,16 +116,9 @@ const useSessionTimeout = (token) => {
         });
     };
 
+    // 15 דקות בלי שימוש, או טוקן שפג (שכבר לא יעבוד בשרת): מתנתקים. בלי חיבור לא מנתקים (ראו למעלה)
     const check = () => {
-      const now = Date.now();
-      if (info.remember) {
-        if (now >= info.exp) clearSession();
-        return;
-      }
-      // בלי חיבור לא מנתקים (ראו למעלה)
-      if (!navigator.onLine) return;
-      // 15 דקות בלי שימוש, או טוקן שפג (שכבר לא יעבוד בשרת): מתנתקים
-      if (now - lastActivity >= IDLE_LIMIT || now >= info.exp) clearSession();
+      if (shouldLogOut(info, { now: Date.now(), lastActivity, online: navigator.onLine })) clearSession();
     };
 
     const onActivity = () => {
