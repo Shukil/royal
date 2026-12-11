@@ -1,5 +1,6 @@
 const express = require('express');
 const PushSubscription = require('../models/PushSubscription');
+const User = require('../models/User');
 const auth = require('../middleware/auth');
 const { publicKey, sendTest } = require('../utils/push');
 const { isAllowedPushEndpoint, hasValidKeys, MAX_SUBSCRIPTIONS_PER_USER } = require('../utils/pushEndpoint');
@@ -42,6 +43,27 @@ router.post('/subscribe', async (req, res) => {
 // התראת ניסיון לכל המכשירים של המשתמש המחובר
 router.post('/test', async (req, res) => {
   res.json(await sendTest(req.userId));
+});
+
+// אילו התראות אוטומטיות המשתמש רוצה (utils/eventReminders.js). שדה חסר = מופעל
+const PREF_KEYS = ['reminders', 'morning'];
+const prefsOf = (user) => Object.fromEntries(PREF_KEYS.map((k) => [k, user?.pushPrefs?.[k] !== false]));
+
+router.get('/prefs', async (req, res) => {
+  const me = await User.findById(req.userId).select('pushPrefs').lean();
+  res.json(prefsOf(me));
+});
+
+router.put('/prefs', async (req, res) => {
+  const body = req.body || {};
+  const update = {};
+  for (const k of PREF_KEYS) {
+    if (body[k] === undefined) continue;
+    if (typeof body[k] !== 'boolean') return res.status(400).json({ message: 'ההגדרה אינה תקינה' });
+    update[`pushPrefs.${k}`] = body[k];
+  }
+  const me = await User.findByIdAndUpdate(req.userId, { $set: update }, { new: true }).select('pushPrefs').lean();
+  res.json(prefsOf(me));
 });
 
 // ביטול ההתראות בטלפון/בדפדפן הזה

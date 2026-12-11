@@ -46,8 +46,9 @@ const purgeInvalidSubscriptions = async () => {
 };
 
 // שולח התראה. to: רשימת מזהי משתמשים, או null לכולם. except: מי שגרם לשינוי (לא צריך התראה על עצמו).
+// ttl: כמה שניות שירות ההתראות מנסה למסור לטלפון כבוי (תזכורת לאירוע לא שווה כלום אחרי שהתחיל).
 // לא מחכים לתוצאה ולא מפילים את הבקשה אם השליחה נכשלה
-const notify = ({ to = null, except = null, title, body, url = '/' }) => {
+const notify = ({ to = null, except = null, title, body, url = '/', ttl = 12 * 60 * 60 }) => {
   if (!enabled) return;
   (async () => {
     const filter = {};
@@ -57,7 +58,7 @@ const notify = ({ to = null, except = null, title, body, url = '/' }) => {
     const payload = JSON.stringify({ title, body, url });
     await Promise.all(subs.map(async (s) => {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, payload, { ...SEND_OPTIONS, TTL: 12 * 60 * 60 });
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, payload, { ...SEND_OPTIONS, TTL: ttl });
       } catch (err) {
         // המנוי בוטל או פג (למשל האפליקציה נמחקה מהטלפון)
         if (err.statusCode === 404 || err.statusCode === 410) await PushSubscription.deleteOne({ _id: s._id });

@@ -95,6 +95,21 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+.notify__prefs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+}
+.notify__pref {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+}
+.notify__pref input {
+  margin-top: 0.2rem;
+}
 .notify__error {
   flex-basis: 100%;
   margin: 0;

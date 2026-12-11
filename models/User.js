@@ -18,6 +18,16 @@ const userSchema = new mongoose.Schema({
     default: undefined,
   },
 
+  // אילו התראות אוטומטיות לשלוח (utils/eventReminders.js). שדה חסר = מופעל
+  pushPrefs: {
+    type: {
+      _id: false,
+      reminders: Boolean,
+      morning: Boolean,
+    },
+    default: undefined,
+  },
+
   // שחזור סיסמה
   resetTokenHash: String,
   resetTokenExpires: Date,

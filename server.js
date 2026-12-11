@@ -24,6 +24,8 @@ mongoose.connect(process.env.MONGO_URI)
     // משימות קבועות בימי הטיול, ותזכורות למשימות שמגיע תאריך היעד שלהן
     await require('./routes/tasks').seedSystemTasks();
     require('./utils/taskReminders').startTaskReminders();
+    // תזכורת חצי שעה לפני אירוע שאישרו אליו הגעה, וסיכום בוקר בימי נמל
+    require('./utils/eventReminders').startEventReminders();
     // מנויי התראות עם כתובת לא מורשית (נשמרו לפני שנוספה הבדיקה) נמחקים
     await require('./utils/push').purgeInvalidSubscriptions();
   })
