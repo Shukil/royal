@@ -230,7 +230,7 @@ export const flushEntries = async (entries, client) => {
 let snapshotRaw;
 let snapshot = [];
 const current = () => {
-  let raw = null;
+  let raw;
   try {
     raw = localStorage.getItem(KEY);
   } catch {
