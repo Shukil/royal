@@ -9,7 +9,7 @@ const Login = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  // בלי הסימון: ניתוק אחרי 15 דקות בלי פעילות. עם הסימון: 30 יום
+  // בלי הסימון: ניתוק אחרי 15 דקות בלי פעילות. עם הסימון: 30 יום שמתחדשים כשמשתמשים באתר, ולפני הטיול עד אחרי הטיול
   const [remember, setRemember] = useState(true);
   const navigate = useNavigate();
   // הדף שניסו להיכנס אליו לפני ההתחברות (App.jsx)
