@@ -7,6 +7,7 @@ import { PHASES, getPrepared, prepareForCruise } from './offlinePrep';
 import { entriesOf, syncNow, useOutbox } from './outbox';
 import { useUser } from './session';
 import { embarkDay, fullDate } from './tripSchedule';
+import { reportReadiness } from './readiness';
 
 // דף "להתכונן להפלגה": כפתור אחד ששומר בטלפון את כל מה שצריך בלי אינטרנט (offlinePrep.js).
 // כדאי ללחוץ עליו יום-יומיים לפני העלייה לספינה, עם Wi-Fi טוב, ושוב אם משהו השתנה בלו״ז
@@ -47,6 +48,8 @@ const PrepareOffline = () => {
       await syncNow(userId, api).catch(() => {});
       const result = await prepareForCruise({ user, onProgress: setProgress });
       setLast(result);
+      // דף "מי מוכן לטיול" של המנהלים מתעדכן מיד (readiness.js)
+      reportReadiness(userId);
     } catch (err) {
       setError(err.message === 'offline'
         ? 'צריך חיבור לאינטרנט כדי להתכונן. כדאי לעשות את זה בבית או במלון, עם Wi-Fi.'
