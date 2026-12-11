@@ -18,9 +18,34 @@ const userSchema = new mongoose.Schema({
     default: undefined,
   },
 
+  // אילו התראות אוטומטיות לשלוח (utils/eventReminders.js). שדה חסר = מופעל
+  pushPrefs: {
+    type: {
+      _id: false,
+      reminders: Boolean,
+      morning: Boolean,
+    },
+    default: undefined,
+  },
+
   // שחזור סיסמה
   resetTokenHash: String,
   resetTokenExpires: Date,
+
+  // מה האתר דיווח על ההכנות לטיול (routes/readiness.js), לדף "מי מוכן לטיול" של המנהלים:
+  // האם האתר מותקן כאפליקציה, מתי לחצו "להתכונן להפלגה" ומה נשמר, האם בחרו "השאר אותי מחובר",
+  // ומתי האתר נפתח לאחרונה עם חיבור. התראות נספרות מההרשמות להתראות (PushSubscription)
+  readiness: {
+    type: {
+      _id: false,
+      installed: Boolean,
+      prepAt: Date,
+      prepResult: { type: String, enum: ['full', 'mostly', 'partial'] },
+      longLogin: Boolean,
+      seenAt: Date,
+    },
+    default: undefined,
+  },
 
   // עולה בכל החלפת סיסמה, וכך מנתק את כל המכשירים האחרים (middleware/auth.js)
   tokenVersion: { type: Number, default: 0 },

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Backpack, BedDouble, CalendarDays, ClipboardList, Compass, ConciergeBell, Download, FolderOpen, LifeBuoy, ListChecks,
-  Map as MapIcon, Megaphone, MessageCircleQuestionMark, Ship, Smartphone, Vote, Users, Wrench,
+  Backpack, BedDouble, Bug, CalendarDays, ClipboardCheck, ClipboardList, Compass, ConciergeBell, Download, FolderOpen, LifeBuoy, ListChecks,
+  Map as MapIcon, Megaphone, MessageCircleQuestionMark, Printer, Ship, Smartphone, Users, Vote, Wrench,
 } from 'lucide-react';
 import FamilyMark from './FamilyMark';
 import { clearSession, useUser } from './session';
@@ -42,6 +42,8 @@ const MENU_GROUPS = [
       { path: '/documents', label: 'המסמכים שלי', icon: FolderOpen },
       // שומר בטלפון את כל מה שצריך בלי אינטרנט, לפני העלייה לספינה (PrepareOffline.jsx)
       { path: '/prepare', label: 'להתכונן להפלגה', icon: Download },
+      // דף A4 עם הימים, שעות החזרה לספינה, החדר והטלפונים, למקרה שהטלפון נגמר (PrintBackup.jsx)
+      { path: '/print', label: 'דף לגיבוי בהדפסה', icon: Printer },
     ],
   },
 ];
@@ -60,7 +62,9 @@ const ADMIN_GROUP = {
   items: [
     { path: '/admin/announcements', label: 'הודעה לכולם', icon: Megaphone },
     { path: '/admin/families', label: 'ניהול משפחות', icon: Users },
+    { path: '/admin/readiness', label: 'מי מוכן לטיול', icon: ClipboardCheck },
     { path: '/admin/helper', label: 'פרטים לצ׳אט', icon: MessageCircleQuestionMark },
+    { path: '/admin/errors', label: 'תקלות באתר', icon: Bug },
     { path: '/updates', label: 'עדכוני האתר', icon: Wrench },
   ],
 };

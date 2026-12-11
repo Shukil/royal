@@ -18,6 +18,8 @@ const Notifications = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [testResult, setTestResult] = useState('');
+  // אילו התראות אוטומטיות לשלוח לי (לכל המכשירים שלי)
+  const [prefs, setPrefs] = useState(null);
 
   useEffect(() => {
     let alive = true;
@@ -44,6 +46,28 @@ const Notifications = () => {
       alive = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (state !== 'on') return undefined;
+    let alive = true;
+    api.get('/push/prefs').then(({ data }) => alive && setPrefs(data)).catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [state]);
+
+  const togglePref = async (key) => {
+    const value = !prefs[key];
+    setPrefs({ ...prefs, [key]: value });
+    setError('');
+    try {
+      const { data } = await api.put('/push/prefs', { [key]: value });
+      setPrefs(data);
+    } catch (err) {
+      setPrefs((p) => ({ ...p, [key]: !value }));
+      setError(errorMessage(err, 'לא הצלחנו לשמור. צריך חיבור לאינטרנט.'));
+    }
+  };
 
   const enable = async () => {
     setBusy(true);
@@ -122,6 +146,18 @@ const Notifications = () => {
         <span className="notify__actions">
           <button type="button" className="btn btn--gold btn--sm" onClick={sendTest} disabled={busy}>שלחו לי התראת ניסיון</button>
           <button type="button" className="btn btn--outline btn--sm" onClick={disable} disabled={busy}>כיבוי</button>
+        </span>
+      )}
+      {state === 'on' && prefs && (
+        <span className="notify__prefs">
+          <label className="notify__pref">
+            <input type="checkbox" checked={prefs.reminders} onChange={() => togglePref('reminders')} />
+            תזכורת חצי שעה לפני אירוע שאישרתי אליו הגעה
+          </label>
+          <label className="notify__pref">
+            <input type="checkbox" checked={prefs.morning} onChange={() => togglePref('morning')} />
+            סיכום בוקר בימי נמל: שעת הגעה ועד מתי חוזרים לספינה
+          </label>
         </span>
       )}
       {testResult && <p className="field__hint notify__error" role="status">{testResult}</p>}

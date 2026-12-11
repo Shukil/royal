@@ -10,6 +10,7 @@ import HelperChat from './HelperChat';
 import AnnouncementBanner from './AnnouncementBanner';
 import api, { serverReachable } from './api';
 import useOutboxSync from './useOutboxSync';
+import { useReadinessReport } from './readiness';
 import { creditOf, pageTheme, pageTitle } from './pageTheme';
 import {
   clearSession, confirmLogOut, getLastActivity, getToken, saveLastActivity, saveToken, saveUser, shouldLogOut, shouldRenew, tokenInfo,
@@ -42,10 +43,13 @@ const Profile = lazy(() => import('./Profile'));
 const AdminFamilies = lazy(() => import('./AdminFamilies'));
 const AdminAnnouncements = lazy(() => import('./AdminAnnouncements'));
 const AdminHelper = lazy(() => import('./AdminHelper'));
+const AdminErrors = lazy(() => import('./AdminErrors'));
+const AdminReadiness = lazy(() => import('./AdminReadiness'));
 const Documents = lazy(() => import('./Documents'));
 // החיפוש טוען את תוכן כל הדפים, אז גם הוא נטען רק כשנכנסים אליו
 const Search = lazy(() => import('./Search'));
 const PrepareOffline = lazy(() => import('./PrepareOffline'));
+const PrintBackup = lazy(() => import('./PrintBackup'));
 
 // עמודים שמוצגים בלי התפריט הצדדי. רק הם פתוחים למי שלא מחובר; כל השאר מעבירים להתחברות
 const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'];
@@ -183,6 +187,8 @@ const AppLayout = () => {
   const loggedIn = Boolean(user && token);
   // סימונים שנשמרו בטלפון בלי חיבור נשלחים לשרת כשהחיבור חוזר (outbox.js)
   useOutboxSync(loggedIn ? user : null);
+  // ההכנות לטיול (מותקן כאפליקציה, נשמר להפלגה) לדף "מי מוכן לטיול" של המנהלים (readiness.js)
+  useReadinessReport(loggedIn ? user : null);
   const hideSidebar = AUTH_PATHS.includes(location.pathname);
   useEffect(() => {
     document.title = pageTitle(location.pathname);
@@ -250,8 +256,11 @@ const AppLayout = () => {
               <Route path="/admin/families" element={<AdminFamilies />} />
               <Route path="/admin/announcements" element={<AdminAnnouncements />} />
               <Route path="/admin/helper" element={<AdminHelper />} />
+              <Route path="/admin/errors" element={<AdminErrors />} />
+              <Route path="/admin/readiness" element={<AdminReadiness />} />
               <Route path="/search" element={<Search />} />
               <Route path="/prepare" element={<PrepareOffline />} />
+              <Route path="/print" element={<PrintBackup />} />
             </Routes>
           </Suspense>
         </ErrorBoundary>
