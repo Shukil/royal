@@ -10,6 +10,13 @@
 #   gpg --decrypt db.archive.gz.gpg > db.archive.gz
 #   docker run --rm -v "$PWD:/backup" mongo:7 mongorestore --uri "<MONGO_URI>" --archive=/backup/db.archive.gz --gzip --drop
 #   (--drop מחליף את מה שיש במסד במה שבגיבוי)
+#
+# כשגיבוי נכשל (או שהסודות חסרים) הריצה מסומנת ב-❌, ונפתח Issue בשם "הגיבוי הלילי נכשל"
+# (או נוספת תגובה ל-Issue שכבר פתוח), כך ש-GitHub שולח מייל. אחרי גיבוי מוצלח ה-Issue נסגר לבד.
+#
+# GitHub מכבה תזמונים (schedule) במאגר ציבורי אחרי 60 יום בלי פעילות במאגר. כדי שהגיבוי
+# לא ייעצר בשקט, כל ריצה מפעילה מחדש את התזמון של הגיבוי ושל CI דרך ה-API של GitHub,
+# בלי commit ובלי עלות. אפשר לבדוק שהכול פעיל ב-Actions: תזמון מכובה מופיע שם עם הודעה צהובה.
 name: Backup
 
 on:
@@ -17,25 +24,24 @@ on:
     - cron: '0 2 * * *' # כל לילה ב-02:00 UTC
   workflow_dispatch: # אפשר גם להריץ ידנית: Actions → Backup → Run workflow
 
+permissions:
+  contents: read
+
 jobs:
   backup:
     runs-on: ubuntu-latest
     steps:
       - name: בדיקה שהסודות מוגדרים
-        id: check
         env:
           MONGO_URI: ${{ secrets.MONGO_URI }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           if [ -z "$MONGO_URI" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
-            echo "::warning::MONGO_URI or BACKUP_PASSPHRASE is not set in the repository secrets, skipping the backup"
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "::error::MONGO_URI or BACKUP_PASSPHRASE is not set in the repository secrets, so no backup was taken"
+            exit 1
           fi
 
       - name: גיבוי והצפנה
-        if: steps.check.outputs.ready == 'true'
         env:
           MONGO_URI: ${{ secrets.MONGO_URI }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
@@ -43,15 +49,69 @@ jobs:
           set -euo pipefail
           docker run --rm -v "$PWD:/backup" mongo:7 \
             mongodump --uri "$MONGO_URI" --archive=/backup/db.archive.gz --gzip --quiet
+          # קובץ ריק אומר שהגיבוי לא באמת קרה
+          if [ ! -s db.archive.gz ]; then
+            echo "::error::mongodump produced an empty archive"
+            exit 1
+          fi
           gpg --batch --yes --symmetric --cipher-algo AES256 \
             --passphrase "$BACKUP_PASSPHRASE" -o db.archive.gz.gpg db.archive.gz
           rm db.archive.gz
           ls -lh db.archive.gz.gpg
 
       - name: שמירה ב-GitHub ל-30 יום
-        if: steps.check.outputs.ready == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: db-backup-${{ github.run_number }}
           path: db.archive.gz.gpg
           retention-days: 30
+          if-no-files-found: error
+
+  # Issue פתוח כל עוד הגיבוי נכשל, כדי שהכשל לא יעבור בשקט
+  report:
+    needs: backup
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RESULT: ${{ needs.backup.result }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      TITLE: הגיבוי הלילי נכשל
+    steps:
+      - name: פתיחה או סגירה של Issue
+        run: |
+          set -euo pipefail
+          open_issue=$(gh issue list --state open --limit 100 --json number,title \
+            --jq "map(select(.title == \"$TITLE\")) | .[0].number // empty")
+          if [ "$RESULT" = "success" ]; then
+            if [ -n "$open_issue" ]; then
+              gh issue close "$open_issue" --comment "הגיבוי חזר לעבוד: $RUN_URL"
+            fi
+          elif [ -n "$open_issue" ]; then
+            gh issue comment "$open_issue" --body "גם הגיבוי הזה נכשל: $RUN_URL"
+          else
+            gh issue create --title "$TITLE" --body "$(printf '%s\n\n%s\n\n%s' \
+              "הגיבוי של מסד הנתונים לא נשמר הלילה." \
+              "פרטים בריצה: $RUN_URL" \
+              "אם השלב הראשון נכשל, חסרים הסודות MONGO_URI או BACKUP_PASSPHRASE (Settings → Secrets and variables → Actions). ה-Issue ייסגר לבד אחרי הגיבוי המוצלח הבא.")"
+          fi
+
+  # שומר שהתזמונים לא יכובו אחרי 60 יום בלי פעילות במאגר. רץ גם כשהגיבוי נכשל
+  keepalive:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: הפעלה מחדש של התזמונים
+        run: |
+          set -euo pipefail
+          for wf in backup.yml ci.yml; do
+            gh api --method PUT "repos/$GH_REPO/actions/workflows/$wf/enable"
+            echo "$wf: $(gh api "repos/$GH_REPO/actions/workflows/$wf" --jq .state)"
+          done
