@@ -1,0 +1,32 @@
+{
+  "families": [
+    { "key": "alon", "label": "משפחת אלון", "lastNames": ["אלון", "אלוני"] },
+    { "key": "barak", "label": "משפחת ברק", "lastNames": ["ברק", "בן ברק"] }
+  ],
+  "cabins": [
+    { "number": "12001", "type": "interior", "firstNames": ["דנה", "יוני"] },
+    { "number": "12003", "type": "interior", "firstNames": ["מאיה", "רון"] },
+    { "number": "12005", "type": "interior", "firstNames": ["תמר", "אור"] },
+    { "number": "12020", "type": "balcony", "firstNames": ["שירה", "עידו"] }
+  ],
+  "flights": [
+    {
+      "family": "alon",
+      "title": "✈️ טיסה לרומא · XX101",
+      "date": "2027-08-12",
+      "time": "07:00",
+      "endTime": "09:40",
+      "location": "נתב״ג (TLV) → רומא פיומיצ׳ינו (FCO)",
+      "description": "טיסת בוקר לדוגמה. השעות לפי שעון מקומי."
+    },
+    {
+      "family": "barak",
+      "title": "✈️ טיסה לרומא · XX202",
+      "date": "2027-08-12",
+      "time": "17:30",
+      "endTime": "20:10",
+      "location": "נתב״ג (TLV) → רומא פיומיצ׳ינו (FCO)",
+      "description": "טיסת ערב לדוגמה. השעות לפי שעון מקומי."
+    }
+  ]
+}

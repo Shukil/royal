@@ -6,7 +6,7 @@ const planItemSchema = new mongoose.Schema({
   start: { type: String, required: true }, // "HH:MM"
   end: { type: String, default: '' }, // "HH:MM" או ריק
   title: { type: String, required: true },
-  who: { type: String, default: '' }, // מי מצטרף, בטקסט חופשי ("כולם", "משפחת זינגר")
+  who: { type: String, default: '' }, // מי מצטרף, בטקסט חופשי ("כולם", "המשפחה שלנו")
   booked: { type: Boolean, default: false }, // כבר הוזמן / יש כרטיסים
   note: { type: String, default: '' },
   link: { type: String, default: '' }, // קישור להזמנה או לאתר

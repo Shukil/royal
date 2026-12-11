@@ -30,14 +30,17 @@ test('בלי INVITE_CODE בשרת ההרשמה סגורה', async () => {
 });
 
 test('התחברות מחזירה חדר, שותפים ומשפחה מהשרת', async () => {
-  await signUp({ firstName: 'דניאל', lastName: 'בדיקה' });
-  const { user, as } = await signUp({ firstName: 'שוקי', lastName: 'זינגר' });
+  await signUp({ firstName: 'מאיה', lastName: 'בדיקה' });
+  const { user, as } = await signUp({ firstName: 'רון', lastName: 'אלון' });
   // ניחוש ראשוני בהרשמה: חדר לפי השם הפרטי, משפחה לפי שם המשפחה
-  assert.equal(user.cabinNumber, '10545');
-  assert.deepEqual(user.cabinGuests, ['דניאל', 'שוקי']);
-  assert.equal(user.family, 'singer');
-  assert.equal(user.familyLabel, 'משפחת זינגר');
-  assert.deepEqual(user.cabins['10545'], ['דניאל', 'שוקי']);
+  assert.equal(user.cabinNumber, '12003');
+  assert.deepEqual(user.cabinGuests, ['מאיה', 'רון']);
+  assert.equal(user.family, 'alon');
+  assert.equal(user.familyLabel, 'משפחת אלון');
+  assert.deepEqual(user.cabins['12003'], ['מאיה', 'רון']);
+  // סוגי החדרים מגיעים מהמסד
+  assert.equal(user.cabinTypes['12003'], 'interior');
+  assert.equal(user.cabinTypes['12020'], 'balcony');
   assert.equal(user.isAdmin, false);
   // קוד ההרשמה רק למנהלים
   assert.equal(user.inviteCode, null);
@@ -46,12 +49,15 @@ test('התחברות מחזירה חדר, שותפים ומשפחה מהשרת',
   assert.equal(admin.user.inviteCode, 'Odyssey2027');
 
   // נרשם חדש עם אותו שם משפחה מצטרף לאותה משפחה
-  const relative = await signUp({ firstName: 'נועה', lastName: 'זינגר' });
-  assert.equal(relative.user.family, 'singer');
+  const relative = await signUp({ firstName: 'נועה', lastName: 'אלון' });
+  assert.equal(relative.user.family, 'alon');
+  // כתיב אחר של שם המשפחה, מהרשימה שבמסד
+  const cousin = await signUp({ firstName: 'עדי', lastName: 'בן-ברק' });
+  assert.equal(cousin.user.family, 'barak');
 
   const me = await as('get', '/api/auth/me');
   assert.equal(me.status, 200);
-  assert.equal(me.body.user.cabinNumber, '10545');
+  assert.equal(me.body.user.cabinNumber, '12003');
 });
 
 test('החלפת סיסמה מנתקת את המכשירים האחרים', async () => {
@@ -226,17 +232,17 @@ test('אי אפשר להוסיף פריט לתוכנית בתאריך שאינו
 });
 
 test('השותפים לחדר לא כוללים את המשתמש עצמו, גם כששניהם עם אותו שם פרטי', async () => {
-  // גל ויובל משובצים ראשונית לחדר 10543. שני גל: כל אחד רואה את השותף, לא את עצמו
-  const first = await signUp({ firstName: 'גל', lastName: 'ראשון' });
+  // תמר ואור משובצים ראשונית לחדר 12005. שתי תמר: כל אחת רואה את השותפה, לא את עצמה
+  const first = await signUp({ firstName: 'תמר', lastName: 'ראשון' });
   assert.deepEqual(first.user.cabinMates, [], 'לבד בחדר: אין שותפים');
-  const second = await signUp({ firstName: 'גל', lastName: 'שני' });
-  assert.deepEqual(second.user.cabinMates, ['גל']);
+  const second = await signUp({ firstName: 'תמר', lastName: 'שני' });
+  assert.deepEqual(second.user.cabinMates, ['תמר']);
   const again = await first.as('get', '/api/auth/me');
-  assert.deepEqual(again.body.user.cabinMates, ['גל']);
+  assert.deepEqual(again.body.user.cabinMates, ['תמר']);
 
   // שותף עם שם אחר
-  const other = await signUp({ firstName: 'יובל', lastName: 'שלישי' });
-  assert.deepEqual([...other.user.cabinMates].sort(), ['גל', 'גל']);
+  const other = await signUp({ firstName: 'אור', lastName: 'שלישי' });
+  assert.deepEqual([...other.user.cabinMates].sort(), ['תמר', 'תמר']);
   const me = await first.as('get', '/api/auth/me');
-  assert.deepEqual([...me.body.user.cabinMates].sort(), ['גל', 'יובל']);
+  assert.deepEqual([...me.body.user.cabinMates].sort(), ['אור', 'תמר']);
 });

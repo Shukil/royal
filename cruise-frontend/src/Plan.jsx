@@ -70,7 +70,7 @@ const ItemForm = ({ initial, onSave, onCancel, busy }) => {
       </label>
       <label className="field plan-form__wide">
         <span className="field__label">מי מצטרף (לא חובה)</span>
-        <input className="input" value={form.who} onChange={set('who')} maxLength={80} placeholder="כולם / משפחת זינגר / דנה ויוני" />
+        <input className="input" value={form.who} onChange={set('who')} maxLength={80} placeholder="כולם / המשפחה שלנו / דנה ויוני" />
       </label>
       <label className="field plan-form__wide">
         <span className="field__label">הערה (לא חובה)</span>

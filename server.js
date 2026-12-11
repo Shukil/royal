@@ -17,9 +17,13 @@ if ((process.env.JWT_SECRET || '').length < 32) {
 mongoose.connect(process.env.MONGO_URI)
   .then(async () => {
     console.log('Connected to MongoDB');
-    // המשפחות במסד (בפעם הראשונה נוצרות מהרשימה הקבועה), ושיוך משתמשים ותיקים למשפחה
+    // העברה חד-פעמית של הנתונים האישיים שהיו בקוד אל המסד (רק מה שחסר שם). תימחק אחרי הפריסה הבאה
+    const { LEGACY_TRIP_DATA } = require('./utils/legacyTripData');
+    const moved = await require('./utils/tripData').importTripData(LEGACY_TRIP_DATA, { overwrite: false });
+    console.log('Trip data in the database:', moved);
+    // המשפחות במסד (נטענות עם scripts/seed-trip-data.js), ושיוך משתמשים ותיקים למשפחה
     await require('./utils/families').setupFamilies();
-    // האירועים הקבועים בלו"ז: הטיסות של כל משפחה ותחילת ההפלגה
+    // האירועים הקבועים בלו"ז (תחילת ההפלגה). הטיסות של המשפחות כבר שמורות במסד
     await require('./routes/events').seedSystemEvents();
     // משימות קבועות בימי הטיול, ותזכורות למשימות שמגיע תאריך היעד שלהן
     await require('./routes/tasks').seedSystemTasks();
