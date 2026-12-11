@@ -36,7 +36,6 @@ const TITLES = {
   '/schedule': 'לו״ז',
   '/plan': 'תוכנית הטיול',
   '/tasks': 'משימות',
-  '/helper': 'שאלות מהירות',
   '/itinerary': 'המסלול שלנו',
   '/guides': 'מדריכי יעדים',
   '/rome-guide': 'המדריך לרומא',
