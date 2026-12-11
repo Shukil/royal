@@ -1,0 +1,65 @@
+# Dependabot: עדכוני ספריות מגיעים כ-Pull Request מוכן, ו-CI בודק אותם לפני מיזוג.
+# עדכוני אבטחה (כמו החולשה ב-mongoose ב-7 בדצמבר) נפתחים מיד כשמתגלה חולשה,
+# בתנאי שב-GitHub → Settings → Code security מופעלים Dependabot alerts ו-Dependabot security updates.
+# עדכוני גרסה רגילים נבדקים פעם בשבוע ומקובצים, כדי שלא יפתחו PR לכל ספרייה בנפרד.
+version: 2
+
+updates:
+  # השרת (package.json בשורש)
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: sunday
+      time: '08:00'
+      timezone: Asia/Jerusalem
+    # גרסה שיצאה רק עכשיו מחכה כמה ימים לפני שמציעים אותה (לא חל על עדכוני אבטחה)
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 5
+    groups:
+      # כל עדכוני האבטחה של השרת ב-PR אחד
+      server-security:
+        applies-to: security-updates
+        patterns: ['*']
+      # עדכונים קטנים (minor/patch) ב-PR אחד לספריות הפרודקשן ואחד לכלי הפיתוח.
+      # עדכוני major נשארים כל אחד ב-PR משלו, כי הם עלולים לשבור משהו
+      server-production:
+        dependency-type: production
+        update-types: [minor, patch]
+      server-development:
+        dependency-type: development
+        update-types: [minor, patch]
+
+  # האתר (cruise-frontend)
+  - package-ecosystem: npm
+    directory: /cruise-frontend
+    schedule:
+      interval: weekly
+      day: sunday
+      time: '08:00'
+      timezone: Asia/Jerusalem
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 5
+    groups:
+      frontend-security:
+        applies-to: security-updates
+        patterns: ['*']
+      frontend-production:
+        dependency-type: production
+        update-types: [minor, patch]
+      frontend-development:
+        dependency-type: development
+        update-types: [minor, patch]
+
+  # הפעולות שה-workflows משתמשים בהן (actions/checkout, setup-node וכו'), פעם בחודש ב-PR אחד
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      time: '08:00'
+      timezone: Asia/Jerusalem
+    groups:
+      github-actions:
+        patterns: ['*']
