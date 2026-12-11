@@ -7,7 +7,10 @@ const cabinTaskSchema = new mongoose.Schema({
   assignedTo: { type: String, default: '' },   // באחריות מי (אופציונלי)
   isCompleted: { type: Boolean, default: false },
   completedBy: { type: String, default: '' },  // מי סימן וי
-  createdAt: { type: Date, default: Date.now }
+  createdAt: { type: Date, default: Date.now },
+  // מזהה שהטלפון נותן למשימה שנוספה בלי חיבור (cruise-frontend/src/outbox.js).
+  // אם השליחה חוזרת אחרי ניתוק, השרת מזהה שהמשימה כבר נוצרה ולא יוצר אותה פעמיים
+  clientId: { type: String }
 });
 
 cabinTaskSchema.index({ cabinNumber: 1, createdAt: -1 });

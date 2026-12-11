@@ -67,7 +67,8 @@ export default defineConfig({
         runtimeCaching: [
           {
             // נתונים מהשרת (לו״ז, חדר, צ׳ק ליסטים): קודם מהרשת, ואם אין חיבור - העותק האחרון.
-            // רק GET נשמר; שמירת שינויים עדיין דורשת חיבור.
+            // רק GET נשמר. סימונים בצ׳ק ליסטים ובמשימות נשמרים בטלפון ונשלחים כשהחיבור חוזר (src/outbox.js).
+            // הכפתור "להתכונן להפלגה" (src/offlinePrep.js) טוען לכאן מראש את כל מה שהמשתמש צריך.
             // דף עדכוני האתר לא נשמר: שרת רדום ב-Render מתעורר ביותר מ-10 שניות, ואז היה מוצג עותק ישן.
             // גם בדיקת החיים (/api/health) לא נשמרת: היא קיימת רק כדי להעיר את השרת.
             // ודף ניהול המשפחות לא נשמר: מנהל צריך לראות תמיד את המצב העדכני
@@ -82,7 +83,8 @@ export default defineConfig({
               cacheName: 'api',
               // על Wi-Fi של ספינה שמחובר אבל לא עונה, אחרי 4 שניות מוצג העותק השמור (ולא אחרי 10)
               networkTimeoutSeconds: 4,
-              expiration: { maxEntries: 200, maxAgeSeconds: 60 * DAY },
+              // כל אירוע בלו״ז הוא כתובת משלו, ועוד התוכנית ונקודת המפגש לכל יום
+              expiration: { maxEntries: 400, maxAgeSeconds: 60 * DAY },
               cacheableResponse: { statuses: [200] },
             },
           },
@@ -92,7 +94,8 @@ export default defineConfig({
             handler: 'CacheFirst',
             options: {
               cacheName: 'photos',
-              expiration: { maxEntries: 150, maxAgeSeconds: 90 * DAY },
+              // כל תמונה בשני גדלים (960 ו-500, thumb.js)
+              expiration: { maxEntries: 200, maxAgeSeconds: 90 * DAY },
               cacheableResponse: { statuses: [200] },
             },
           },
@@ -108,12 +111,13 @@ export default defineConfig({
             },
           },
           {
-            // אריחי המפה במדריכים (GuideMap.jsx, נטענים ב-CORS). נשמרים רק אזורים שכבר הוצגו
+            // אריחי המפה במדריכים (GuideMap.jsx, נטענים ב-CORS). נשמרים אזורים שכבר הוצגו,
+            // ומה שהכפתור "להתכונן להפלגה" טוען מראש (עד 80 אריחים לכל מפה)
             urlPattern: ({ url }) => url.hostname === 'tile.openstreetmap.org',
             handler: 'CacheFirst',
             options: {
               cacheName: 'map-tiles',
-              expiration: { maxEntries: 500, maxAgeSeconds: 30 * DAY },
+              expiration: { maxEntries: 800, maxAgeSeconds: 30 * DAY },
               cacheableResponse: { statuses: [200] },
             },
           },

@@ -19,6 +19,7 @@ export const TaskRow = ({ task, people, today, onToggle, actions }) => {
           <span>📅 {shortDate(task.due)} · {dueText(task.due, today)}</span>
           <span>👤 {assignee ? assignee.name : 'כולם'}</span>
           {task.done && task.doneBy && <span>✓ {task.doneBy}</span>}
+          {task.pending && <span className="pending-mark">🕓 ממתין לשליחה</span>}
         </p>
         {task.note && <p className="task-row__note">{task.note}</p>}
         {actions}

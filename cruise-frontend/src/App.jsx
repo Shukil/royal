@@ -9,6 +9,7 @@ import ErrorBoundary from './ErrorBoundary';
 import HelperChat from './HelperChat';
 import AnnouncementBanner from './AnnouncementBanner';
 import api, { serverReachable } from './api';
+import useOutboxSync from './useOutboxSync';
 import { creditOf, pageTheme, pageTitle } from './pageTheme';
 import {
   clearSession, confirmLogOut, getLastActivity, getToken, saveLastActivity, saveToken, saveUser, shouldLogOut, shouldRenew, tokenInfo,
@@ -43,6 +44,7 @@ const AdminHelper = lazy(() => import('./AdminHelper'));
 const Documents = lazy(() => import('./Documents'));
 // החיפוש טוען את תוכן כל הדפים, אז גם הוא נטען רק כשנכנסים אליו
 const Search = lazy(() => import('./Search'));
+const PrepareOffline = lazy(() => import('./PrepareOffline'));
 
 // עמודים שמוצגים בלי התפריט הצדדי. רק הם פתוחים למי שלא מחובר; כל השאר מעבירים להתחברות
 const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'];
@@ -178,6 +180,8 @@ const AppLayout = () => {
   const token = useToken();
   useSessionTimeout(token);
   const loggedIn = Boolean(user && token);
+  // סימונים שנשמרו בטלפון בלי חיבור נשלחים לשרת כשהחיבור חוזר (outbox.js)
+  useOutboxSync(loggedIn ? user : null);
   const hideSidebar = AUTH_PATHS.includes(location.pathname);
   useEffect(() => {
     document.title = pageTitle(location.pathname);
@@ -245,6 +249,7 @@ const AppLayout = () => {
               <Route path="/admin/announcements" element={<AdminAnnouncements />} />
               <Route path="/admin/helper" element={<AdminHelper />} />
               <Route path="/search" element={<Search />} />
+              <Route path="/prepare" element={<PrepareOffline />} />
             </Routes>
           </Suspense>
         </ErrorBoundary>

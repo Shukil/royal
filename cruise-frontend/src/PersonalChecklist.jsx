@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { errorMessage } from './api';
-import { getToken } from './session';
+import { SYNCED, entriesOf, sendOrQueue, useOutbox } from './outbox';
+import { getToken, useUser } from './session';
 
 const API = '/personal-checklist';
 
 const newId = () => `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+const plain = (list) => list.map(({ text, done }) => ({ text, done: Boolean(done) }));
 
 const PersonalChecklist = () => {
   const token = getToken();
@@ -16,6 +18,13 @@ const PersonalChecklist = () => {
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState('');
   const saveSeq = useRef(0);
+  // הרשימה כפי שהיא בשרת (מהטעינה או מהשמירה האחרונה), כדי לדעת מה השתנה כשאין חיבור (outbox.js)
+  const serverItems = useRef([]);
+  const user = useUser();
+  const userId = user?.id ? String(user.id) : null;
+  // שינויים שנשמרו בטלפון בלי חיבור ועוד לא נשלחו: הם מה שמוצג
+  const pending = entriesOf(useOutbox(), userId).find((e) => e.kind === 'personal');
+  const shown = pending ? pending.items : items;
 
   const handleAuthError = (err) => {
     if (err.response?.status === 401) {
@@ -29,6 +38,7 @@ const PersonalChecklist = () => {
     if (!token) return;
     api.get(API)
       .then((res) => {
+        serverItems.current = plain(res.data.items);
         setItems(res.data.items);
         setStatus('ready');
       })
@@ -43,13 +53,26 @@ const PersonalChecklist = () => {
 
   useEffect(load, [load]);
 
-  // עדכון מיידי במסך ושמירה ברקע. אם השמירה נכשלת, טוענים מחדש מהשרת
+  // כשהשינויים שחיכו בטלפון נשלחו, מציגים את הרשימה מהשרת
+  useEffect(() => {
+    const onSynced = (e) => e.detail?.kinds?.includes('personal') && load();
+    window.addEventListener(SYNCED, onSynced);
+    return () => window.removeEventListener(SYNCED, onSynced);
+  }, [load]);
+
+  // עדכון מיידי במסך ושמירה ברקע. בלי חיבור השינוי נשמר בטלפון ונשלח כשהחיבור חוזר.
+  // אם השרת דחה את השמירה, טוענים מחדש מהשרת
   const save = async (next) => {
     setItems(next);
     setError('');
     const seq = ++saveSeq.current;
     try {
-      await api.put(API, { items: next.map(({ text, done }) => ({ text, done })) });
+      const result = await sendOrQueue({
+        area: 'personal',
+        entry: { kind: 'personal', userId, base: serverItems.current, items: next.map(({ id, text, done }) => ({ id, text, done })) },
+        send: (opts) => api.put(API, { items: plain(next) }, opts),
+      });
+      if (result.response) serverItems.current = plain(result.response.data.items);
     } catch (err) {
       if (handleAuthError(err) || seq !== saveSeq.current) return;
       setError(errorMessage(err, 'השמירה נכשלה. נסה שוב.'));
@@ -57,13 +80,13 @@ const PersonalChecklist = () => {
     }
   };
 
-  const toggle = (id) => save(items.map((i) => (i.id === id ? { ...i, done: !i.done } : i)));
+  const toggle = (id) => save(shown.map((i) => (i.id === id ? { ...i, done: !i.done } : i)));
 
   const addItem = (e) => {
     e.preventDefault();
     const text = newText.trim();
     if (!text) return;
-    save([...items, { id: newId(), text, done: false }]);
+    save([...shown, { id: newId(), text, done: false }]);
     setNewText('');
   };
 
@@ -81,19 +104,25 @@ const PersonalChecklist = () => {
     e.preventDefault();
     const text = editText.trim();
     if (!text) return;
-    save(items.map((i) => (i.id === editingId ? { ...i, text } : i)));
+    save(shown.map((i) => (i.id === editingId ? { ...i, text } : i)));
     cancelEdit();
   };
 
   const removeItem = (item) => {
     if (!window.confirm(`למחוק את "${item.text}"?`)) return;
-    save(items.filter((i) => i.id !== item.id));
+    save(shown.filter((i) => i.id !== item.id));
   };
 
   const resetList = async () => {
+    // איפוס מוחק את הרשימה בשרת, ולכן רק עם חיבור ואחרי שהשינויים מהטלפון נשלחו
+    if (pending || !navigator.onLine) {
+      setError('אפשר לחזור לרשימה המקורית רק עם חיבור לאינטרנט, אחרי שהשינויים מהטלפון נשלחו.');
+      return;
+    }
     if (!window.confirm('לחזור לרשימה המקורית? כל השינויים והסימונים שלך יימחקו.')) return;
     try {
       const res = await api.delete(API);
+      serverItems.current = plain(res.data.items);
       setItems(res.data.items);
       cancelEdit();
     } catch (err) {
@@ -112,7 +141,7 @@ const PersonalChecklist = () => {
     );
   }
 
-  const doneCount = items.filter((i) => i.done).length;
+  const doneCount = shown.filter((i) => i.done).length;
 
   return (
     <div className="page">
@@ -124,6 +153,11 @@ const PersonalChecklist = () => {
 
         <div className="card__body">
           {error && <p className="alert alert--error" role="alert">{error}</p>}
+          {pending && (
+            <p className="alert alert--info" role="status">
+              🕓 השינויים נשמרו בטלפון ויישלחו לבד כשיהיה חיבור לאינטרנט.
+            </p>
+          )}
 
           <form onSubmit={addItem} className="task-form task-form--single">
             <div className="field">
@@ -144,29 +178,29 @@ const PersonalChecklist = () => {
 
           {status === 'loading' ? (
             <p className="empty" role="status">טוען…</p>
-          ) : items.length === 0 ? (
+          ) : shown.length === 0 ? (
             <p className="empty">הרשימה ריקה. הוסף פריט ראשון למעלה.</p>
           ) : (
             <>
               <div className="progress">
                 <div className="progress__text">
                   <span id="personal-progress-label">מוכנות לאריזה</span>
-                  <span>{doneCount} מתוך {items.length}</span>
+                  <span>{doneCount} מתוך {shown.length}</span>
                 </div>
                 <div
                   className="progress__bar"
                   role="progressbar"
                   aria-labelledby="personal-progress-label"
                   aria-valuemin={0}
-                  aria-valuemax={items.length}
+                  aria-valuemax={shown.length}
                   aria-valuenow={doneCount}
                 >
-                  <div className="progress__fill" style={{ width: `${(doneCount / items.length) * 100}%` }} />
+                  <div className="progress__fill" style={{ width: `${(doneCount / shown.length) * 100}%` }} />
                 </div>
               </div>
 
               <ul className="tasks">
-                {items.map((item) =>
+                {shown.map((item) =>
                   editingId === item.id ? (
                     <li key={item.id} className="task">
                       <form className="task__edit" onSubmit={commitEdit}>

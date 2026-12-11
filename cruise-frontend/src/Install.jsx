@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { detectPlatform, isStandalone, promptInstall, useCanInstall } from './installPrompt';
 import Notifications from './Notifications';
 
@@ -116,8 +117,8 @@ const Install = () => {
             <h2 className="section__title">אחרי ההתקנה</h2>
             <ul className="prose">
               <li><strong>מתחברים שוב בתוך האפליקציה.</strong> באייפון האפליקציה נפרדת מ-Safari, ולכן צריך להתחבר בה עם אותו אימייל וסיסמה.</li>
-              <li><strong>לפני ההפלגה, עם אינטרנט:</strong> עוברים פעם אחת על הלו״ז, פרטי החדר, כל מדריכי היעדים (כולל המפות) ודף החירום. כך הכול נשמר לשימוש בלי חיבור.</li>
-              <li>כשאין חיבור מופיע למעלה פס צהוב. אפשר לקרוא הכול, אבל לאשר הגעה, לסמן בצ׳ק ליסט או להגיב אפשר רק כשיש חיבור.</li>
+              <li><strong>לפני ההפלגה, עם אינטרנט:</strong> לוחצים פעם אחת על <Link to="/prepare">״להתכונן להפלגה״</Link> (גם בתפריט, תחת ״שלי״). זה שומר בטלפון את הלו״ז, התוכניות, הצ׳ק ליסטים, המפות והתמונות לשימוש בלי חיבור.</li>
+              <li>כשאין חיבור מופיע למעלה פס צהוב. אפשר לקרוא הכול ולסמן בצ׳ק ליסטים ובמשימות (הסימון נשמר בטלפון ונשלח כשהחיבור חוזר). לאשר הגעה או להגיב אפשר רק כשיש חיבור.</li>
             </ul>
           </section>
         </div>
