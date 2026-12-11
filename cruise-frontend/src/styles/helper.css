@@ -1,4 +1,19 @@
 /* שאלות מהירות (TripHelper.jsx) */
+.helper__group + .helper__group {
+  margin-top: 1.6rem;
+}
+.helper__group-title {
+  margin: 0 0 0.6rem;
+  font-size: 1.05rem;
+  color: var(--heading);
+}
+/* קבוצת החירום: מסגרת אדומה, כמו המספר 112 בדף החירום */
+.helper__group--sos .helper__question {
+  border-color: var(--danger);
+}
+.helper__group--sos .helper__group-title {
+  color: var(--danger);
+}
 .helper__questions {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
@@ -51,8 +66,4 @@
   display: inline-block;
   margin-top: 0.7rem;
   font-weight: 700;
-}
-.helper__empty {
-  margin: 0;
-  color: var(--muted);
 }
