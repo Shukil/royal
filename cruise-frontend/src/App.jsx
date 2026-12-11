@@ -21,6 +21,7 @@ import {
 // את כל הדפים (vite.config.js), כך שגם בלי אינטרנט הם נפתחים
 const Schedule = lazy(() => import('./Schedule'));
 const EventPage = lazy(() => import('./EventPage'));
+const Polls = lazy(() => import('./Polls'));
 const Register = lazy(() => import('./Register'));
 const CabinDetails = lazy(() => import('./CabinDetails'));
 const PersonalChecklist = lazy(() => import('./PersonalChecklist'));
@@ -242,6 +243,7 @@ const AppLayout = () => {
               <Route path="/install" element={<Install />} />
               <Route path="/plan" element={<Plan />} />
               <Route path="/tasks" element={<Tasks />} />
+              <Route path="/polls" element={<Polls />} />
               <Route path="/updates" element={<Updates />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/documents" element={<Documents />} />
