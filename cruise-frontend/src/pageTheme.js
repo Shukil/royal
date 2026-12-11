@@ -51,6 +51,7 @@ const TITLES = {
   '/prepare': 'להתכונן להפלגה',
   '/updates': 'עדכוני האתר',
   '/admin/families': 'ניהול משפחות',
+  '/admin/readiness': 'מי מוכן לטיול',
   '/admin/announcements': 'הודעה לכולם',
   '/login': 'התחברות',
   '/register': 'הרשמה',
