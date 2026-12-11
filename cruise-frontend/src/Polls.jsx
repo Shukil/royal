@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { errorMessage } from './api';
 import { getToken, useUser } from './session';
@@ -162,19 +162,16 @@ const Polls = () => {
   const [error, setError] = useState('');
   const [adding, setAdding] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      const { data } = await api.get('/polls');
-      setPolls(data.polls);
-      setError('');
-    } catch (err) {
-      setError(errorMessage(err, 'לא הצלחנו לטעון את הסקרים. צריך חיבור לאינטרנט.'));
-    }
-  }, []);
-
   useEffect(() => {
-    if (getToken()) load();
-  }, [load]);
+    if (!getToken()) return undefined;
+    let alive = true;
+    api.get('/polls')
+      .then(({ data }) => alive && setPolls(data.polls))
+      .catch((err) => alive && setError(errorMessage(err, 'לא הצלחנו לטעון את הסקרים. צריך חיבור לאינטרנט.')));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   if (!getToken()) {
     return (

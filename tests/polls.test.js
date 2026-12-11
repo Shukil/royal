@@ -76,7 +76,7 @@ test('only the person who opened it can close or delete it, and a closed poll ta
 
 test('bad polls are refused', async () => {
   const me = await inFamily('alon');
-  const noFamily = await signUp();
+  const noFamily = await inFamily(null);
   const send = (u, body) => u.as('post', '/api/polls').send(body);
 
   assert.equal((await send(me, { question: '', options: ['א', 'ב'] })).status, 400);
