@@ -47,4 +47,8 @@ const helperQuestionLimits = [
   limiter({ minutes: 60, limit: 200, key: ipOf, message: TRY_LATER(60) }),
 ];
 
-module.exports = { loginLimits, forgotPasswordLimits, registerLimits, changePasswordLimits, helperQuestionLimits };
+// דיווח על תקלות באתר (routes/clientErrors.js): נשלח גם בלי התחברות, אז ההגבלה לפי IP.
+// על הספינה כולם גולשים מאותה כתובת, ולכן המגבלה נדיבה
+const clientErrorLimits = [limiter({ minutes: 60, limit: 60, key: ipOf, message: TRY_LATER(60) })];
+
+module.exports = { loginLimits, forgotPasswordLimits, registerLimits, changePasswordLimits, helperQuestionLimits, clientErrorLimits };

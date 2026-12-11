@@ -53,6 +53,7 @@ const TITLES = {
   '/updates': 'עדכוני האתר',
   '/admin/families': 'ניהול משפחות',
   '/admin/announcements': 'הודעה לכולם',
+  '/admin/errors': 'תקלות באתר',
   '/login': 'התחברות',
   '/register': 'הרשמה',
   '/forgot-password': 'שחזור סיסמה',

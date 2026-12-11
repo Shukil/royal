@@ -59,6 +59,9 @@ app.use('/api/push', require('./routes/push'));
 app.use('/api/plan', require('./routes/plan'));
 app.use('/api/tasks', require('./routes/tasks'));
 app.use('/api/updates', require('./routes/updates'));
+// דיווח על תקלות באתר, ורשימת התקלות למנהלים (תחת /api/admin, שלא נשמר בעותק ללא אינטרנט של האתר)
+app.use('/api/client-errors', require('./routes/clientErrors').report);
+app.use('/api/admin/errors', require('./routes/clientErrors').admin);
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/announcements', require('./routes/announcements'));
 app.use('/api/helper', require('./routes/helper'));
