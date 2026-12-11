@@ -121,6 +121,8 @@ export const apiPaths = ({ user, events = [] }) => {
     '/personal-checklist',
     '/ship-clock',
     '/announcements',
+    // הפרטים שמנהלים מילאו (חירום בספינה, תחנת ההתכנסות, טלפוני המשפחה): לצ׳אט ולדף לגיבוי בהדפסה
+    '/helper/info',
     ...planDays.map((d) => `/plan/${d.date}`),
     ...scheduleDays.filter((d) => d.boardBy).map((d) => `/port-day/${d.date}`),
     ...events.map((e) => e.id).filter(Boolean).map((id) => `/events/${id}`),

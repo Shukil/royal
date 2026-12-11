@@ -45,6 +45,7 @@ const Documents = lazy(() => import('./Documents'));
 // החיפוש טוען את תוכן כל הדפים, אז גם הוא נטען רק כשנכנסים אליו
 const Search = lazy(() => import('./Search'));
 const PrepareOffline = lazy(() => import('./PrepareOffline'));
+const PrintBackup = lazy(() => import('./PrintBackup'));
 
 // עמודים שמוצגים בלי התפריט הצדדי. רק הם פתוחים למי שלא מחובר; כל השאר מעבירים להתחברות
 const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'];
@@ -250,6 +251,7 @@ const AppLayout = () => {
               <Route path="/admin/helper" element={<AdminHelper />} />
               <Route path="/search" element={<Search />} />
               <Route path="/prepare" element={<PrepareOffline />} />
+              <Route path="/print" element={<PrintBackup />} />
             </Routes>
           </Suspense>
         </ErrorBoundary>
