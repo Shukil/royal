@@ -1,10 +1,12 @@
 import { Component } from 'react';
 import { errorScreenText, isChunkLoadError, reloadOnceForNewVersion } from './pageErrors';
 import { reloadPage } from './appUpdate';
+import { reportError } from './errorReport';
 
 // מסך שגיאה במקום דף לבן. בלי זה, תקלה באחד הדפים משאירה מסך ריק, ועל הספינה אין דרך לחזור.
 // עוטף את תוכן הדף (App.jsx, מתאפס במעבר לדף אחר) ואת כל האתר (main.jsx).
 // כשדף לא נטען כי עלתה גרסה חדשה (pageErrors.js), טוענים מחדש פעם אחת לבד.
+// כשמסך השגיאה מופיע נשלח דיווח קצר לדף "תקלות באתר" של המנהלים (errorReport.js).
 // הכפתורים הם קישורים וטעינות רגילות ולא ניווט של React, כדי שיעבדו גם אם האתר עצמו נתקע
 class ErrorBoundary extends Component {
   constructor(props) {
@@ -20,7 +22,10 @@ class ErrorBoundary extends Component {
     console.error('תקלה בדף', error, info?.componentStack);
     if (isChunkLoadError(error) && reloadOnceForNewVersion({ reload: reloadPage })) {
       this.setState({ reloading: true });
+      return;
     }
+    // מסך השגיאה מופיע: מדווחים למנהלים (בלי פרטים אישיים, errorReport.js)
+    reportError('screen', error);
   }
 
   render() {
