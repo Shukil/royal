@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { scopedKey } from './tripSelection';
 
 // ===== שינויים שמחכים לחיבור (תור במכשיר) =====
 // על הספינה האינטרנט בתשלום, ולרוב אין חיבור. סימון בצ׳ק ליסט או במשימות לא הולך לאיבוד:
@@ -15,7 +16,9 @@ import { useSyncExternalStore } from 'react';
 // סימון שמישהו אחר כבר עשה לא נשלח שוב, פריט שנמחק בינתיים לא חוזר, ובצ׳ק ליסט האישי
 // שינויים ממכשיר אחר נשמרים (mergeChecklist)
 
+// לכל טיול תור משלו (tripSelection.js), והתור נשלח רק כשהטיול שלו מוצג
 const KEY = 'outbox';
+const key = () => scopedKey(KEY);
 const CHANGE = 'outbox-change';
 export const SYNCED = 'outbox-synced';
 const MAX_AGE = 30 * 24 * 60 * 60 * 1000; // שינוי שלא נשלח חודש כבר לא רלוונטי
@@ -23,7 +26,7 @@ const MAX_AGE = 30 * 24 * 60 * 60 * 1000; // שינוי שלא נשלח חודש
 // ===== אחסון =====
 const readAll = () => {
   try {
-    const list = JSON.parse(localStorage.getItem(KEY) || '[]');
+    const list = JSON.parse(localStorage.getItem(key()) || '[]');
     return Array.isArray(list) ? list : [];
   } catch {
     return [];
@@ -32,8 +35,8 @@ const readAll = () => {
 
 const writeAll = (list) => {
   try {
-    if (list.length) localStorage.setItem(KEY, JSON.stringify(list));
-    else localStorage.removeItem(KEY);
+    if (list.length) localStorage.setItem(key(), JSON.stringify(list));
+    else localStorage.removeItem(key());
   } catch {
     // בלי אחסון השינוי פשוט לא נשמר לשליחה מאוחרת
   }
@@ -232,7 +235,7 @@ let snapshot = [];
 const current = () => {
   let raw;
   try {
-    raw = localStorage.getItem(KEY);
+    raw = localStorage.getItem(key());
   } catch {
     raw = null;
   }

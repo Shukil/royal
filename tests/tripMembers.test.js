@@ -90,6 +90,15 @@ test('מי שיוצר טיול נעשה מנהל הטיול, והטיול מקב
   assert.equal(byId[north].admin, true);
   // ההפלגה נשארת ברירת המחדל
   assert.equal(mine.body.current, cruiseId);
+
+  // הימים של כל טיול, ואיזה מהם הטיול הראשי (האתר שומר כל טיול אחר בנפרד במכשיר)
+  const shownCruise = await boss.as('get', '/api/trip');
+  assert.equal(String(shownCruise.body.trip.id), cruiseId);
+  assert.equal(shownCruise.body.trip.primary, true);
+  const shownNorth = await boss.as('get', `/api/trip?trip=${north}`);
+  assert.equal(String(shownNorth.body.trip.id), north);
+  assert.equal(shownNorth.body.trip.primary, false);
+  assert.equal(shownNorth.body.trip.name, northTrip.name);
 });
 
 test('נתונים של טיול אחד לא מגיעים לטיול אחר, ומי שלא חבר מקבל 403', async () => {

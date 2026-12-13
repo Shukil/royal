@@ -1,0 +1,92 @@
+/* הטיולים שלי, הצטרפות לטיול ומעבר בין טיולים בתפריט (MyTrips.jsx, Join.jsx, TripSwitcher.jsx) */
+.my-trips {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.my-trip {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.my-trip__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.my-trip__name {
+  color: var(--heading);
+}
+.my-trip__dates {
+  color: var(--muted);
+  font-size: 0.9rem;
+  justify-self: start;
+}
+.my-trip__actions,
+.my-trip__invite {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.my-trip__actions:empty {
+  display: none;
+}
+.my-trip__invite {
+  padding-top: 0.4rem;
+  border-top: 1px dashed var(--line);
+  font-size: 0.95rem;
+}
+.my-trips__join {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+.my-trips__join .field {
+  flex: 1 1 14rem;
+  margin: 0;
+}
+.join__actions {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.trip-switcher label {
+  display: grid;
+  gap: 0.2rem;
+}
+.trip-switcher__label {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.trip-switcher select {
+  max-width: 14rem;
+  padding: 0.3rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface, transparent);
+  color: var(--heading);
+  font: inherit;
+  font-size: 0.9rem;
+}
+.trip-switcher__error {
+  margin: 0.25rem 0 0;
+  color: var(--danger);
+  font-size: 0.85rem;
+}
+.trip-switcher--topbar {
+  margin-top: 0.25rem;
+}
+.sidebar__footer .trip-switcher {
+  margin-top: 0.6rem;
+}
+.sidebar__footer .trip-switcher select {
+  max-width: 100%;
+  width: 100%;
+}

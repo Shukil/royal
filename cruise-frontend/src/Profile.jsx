@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { errorMessage } from './api';
 import { clearSession, saveToken, useUser } from './session';
+import { inviteLink, shownTrip } from './tripSelection';
 
 // הפרטים שלי והחלפת סיסמה. את השם לא משנים כאן, כי השם הפרטי קובע את החדר ושם המשפחה את המשפחה
 const Profile = () => {
@@ -14,9 +15,9 @@ const Profile = () => {
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // קישור הרשמה שהקוד כבר בתוכו (Register.jsx ממלא אותו מהכתובת)
+  // קישור הזמנה לטיול שמוצג: מי שעוד לא רשום עובר להרשמה עם הקוד, ומי שכבר רשום מצטרף לטיול (Join.jsx)
   const copyInviteLink = async () => {
-    const link = `${window.location.origin}/register?code=${encodeURIComponent(user.inviteCode)}`;
+    const link = inviteLink(user.inviteCode);
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);
@@ -105,11 +106,11 @@ const Profile = () => {
               </div>
               {user.inviteCode && (
                 <div className="fact fact--wide">
-                  <dt>קוד הרשמה לבני משפחה</dt>
+                  <dt>{shownTrip(user) ? `קוד הזמנה ל${shownTrip(user).name}` : 'קוד הרשמה לבני משפחה'}</dt>
                   <dd className="fact__row">
                     <span className="fact__ltr" dir="ltr">{user.inviteCode}</span>
                     <button type="button" className="btn btn--outline btn--sm" onClick={copyInviteLink}>
-                      {copied ? '✓ הקישור הועתק' : '🔗 העתקת קישור הרשמה'}
+                      {copied ? '✓ הקישור הועתק' : '🔗 העתקת קישור הזמנה'}
                     </button>
                   </dd>
                 </div>

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Backpack, BedDouble, Bug, CalendarDays, Camera, ClipboardCheck, ClipboardList, Compass, ConciergeBell, Download, FolderOpen, LifeBuoy, ListChecks, Luggage,
+  Backpack, BedDouble, Bug, CalendarDays, Camera, ClipboardCheck, ClipboardList, Compass, ConciergeBell, Download, FolderOpen, Globe, LifeBuoy, ListChecks, Luggage,
   Map as MapIcon, Megaphone, MessageCircleQuestionMark, Printer, Ship, ShoppingBag, Smartphone, Users, Vote, Wrench,
 } from 'lucide-react';
 import FamilyMark from './FamilyMark';
+import TripSwitcher from './TripSwitcher';
 import { clearSession, useUser } from './session';
 import { isStandalone } from './installPrompt';
 
@@ -39,6 +40,8 @@ const MENU_GROUPS = [
     id: 'mine',
     title: 'שלי',
     items: [
+      // כל הטיולים שלי, מעבר ביניהם, הצטרפות לטיול נוסף והטיולים שהסתיימו (MyTrips.jsx)
+      { path: '/trips', label: 'הטיולים שלי', icon: Globe },
       { path: '/personal-checklist', label: 'צ\'ק ליסט אישי', icon: Backpack },
       { path: '/shopping', label: 'מזכרות וקניות', icon: ShoppingBag },
       { path: '/documents', label: 'המסמכים שלי', icon: FolderOpen },
@@ -223,6 +226,7 @@ const Sidebar = () => {
                 {user.name}
               </Link>
               <button type="button" className="topbar__logout" onClick={handleLogout}>התנתקות</button>
+              <TripSwitcher className="trip-switcher--topbar" />
             </div>
           )}
           <button
@@ -267,6 +271,7 @@ const Sidebar = () => {
             <>
               <strong>{user.name}</strong>
               {user.cabinNumber && <span>חדר {user.cabinNumber}</span>}
+              <TripSwitcher />
               <div className="sidebar__actions">
                 <Link
                   to="/profile"

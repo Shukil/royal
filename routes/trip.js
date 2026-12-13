@@ -12,6 +12,8 @@ router.get('/', auth, (req, res) => {
     trip: {
       id: trip._id,
       slug: trip.slug,
+      // האם זה הטיול הראשי (ההפלגה). האתר שומר כל טיול אחר בנפרד במכשיר (tripSelection.js באתר)
+      primary: currentTrip.isPrimary(trip._id),
       name: trip.name,
       kind: trip.kind,
       ship: trip.ship,

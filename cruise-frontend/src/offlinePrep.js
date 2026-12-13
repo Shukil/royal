@@ -2,6 +2,7 @@ import api, { API_BASE } from './api';
 import { RATES_URL } from './CurrencyRates';
 import { allTiles, apiPaths, mapSize, photoUrls } from './offlinePlan';
 import { WARNINGS_URL } from './TravelWarning';
+import { scopedKey, withTripParam } from './tripSelection';
 
 // ===== "להתכונן להפלגה": שומר בטלפון את כל מה שצריך בלי אינטרנט =====
 // האתר עצמו (כל הדפים) כבר נשמר מראש (vite.config.js). אבל נתונים מהשרת, מפות ותמונות נשמרים רק
@@ -48,7 +49,8 @@ const fetchFile = async (cacheName, url) => {
 
 const getJson = async (path) => {
   const res = await api.get(path, { timeout: API_TIMEOUT });
-  await ensureCached(API_CACHE, `${API_BASE}${path}`, () =>
+  // אותה כתובת שהבקשה יצאה אליה, עם הטיול שנבחר (api.js), כדי שהעותק יימצא בלי אינטרנט
+  await ensureCached(API_CACHE, withTripParam(`${API_BASE}${path}`), () =>
     new Response(JSON.stringify(res.data), { headers: { 'Content-Type': 'application/json' } }),
   );
   return res.data;
@@ -68,7 +70,8 @@ const waitForServiceWorker = async () => {
   return Promise.race([ready, timeout]);
 };
 
-const PREP_KEY = 'preparedForCruise';
+// לכל טיול הכנה משלו (tripSelection.js)
+const PREP_KEY = scopedKey('preparedForCruise');
 
 export const getPrepared = (userId) => {
   try {

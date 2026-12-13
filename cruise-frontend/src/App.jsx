@@ -54,6 +54,8 @@ const Search = lazy(() => import('./Search'));
 const PrepareOffline = lazy(() => import('./PrepareOffline'));
 const PrintBackup = lazy(() => import('./PrintBackup'));
 const ShoppingList = lazy(() => import('./ShoppingList'));
+const MyTrips = lazy(() => import('./MyTrips'));
+const Join = lazy(() => import('./Join'));
 
 // עמודים שמוצגים בלי התפריט הצדדי. רק הם פתוחים למי שלא מחובר; כל השאר מעבירים להתחברות
 const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'];
@@ -193,7 +195,8 @@ const AppLayout = () => {
   useOutboxSync(loggedIn ? user : null);
   // ההכנות לטיול (מותקן כאפליקציה, נשמר להפלגה) לדף "מי מוכן לטיול" של המנהלים (readiness.js)
   useReadinessReport(loggedIn ? user : null);
-  const hideSidebar = AUTH_PATHS.includes(location.pathname);
+  // קישור הזמנה לטיול (Join.jsx) פתוח גם למי שלא מחובר, כדי שיוכל לבחור בין הרשמה להתחברות
+  const hideSidebar = AUTH_PATHS.includes(location.pathname) || (location.pathname === '/join' && !loggedIn);
   useEffect(() => {
     document.title = pageTitle(location.pathname);
   }, [location.pathname]);
@@ -269,6 +272,8 @@ const AppLayout = () => {
               <Route path="/prepare" element={<PrepareOffline />} />
               <Route path="/print" element={<PrintBackup />} />
               <Route path="/shopping" element={<ShoppingList />} />
+              <Route path="/trips" element={<MyTrips />} />
+              <Route path="/join" element={<Join />} />
             </Routes>
           </Suspense>
         </ErrorBoundary>

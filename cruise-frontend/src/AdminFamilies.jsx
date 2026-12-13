@@ -10,7 +10,7 @@ const NO_FAMILY = '';
 // המפתח של השורה כולל את מספר החדר, כך ששדה החדר מתאפס לערך מהשרת אחרי כל שמירה
 // can: מה מותר למנהל המחובר לעשות בשורה הזו (השרת אוכף את אותם כללים):
 // edit = שם וחדר, manage = משפחה ומנהל (רק מנהל אתר), remove = מחיקה
-const MemberRow = ({ member, families, isMe, can, onSave, onDelete }) => {
+const MemberRow = ({ member, families, isMe, can, tripAdmins, onSave, onDelete }) => {
   const [cabin, setCabin] = useState(member.cabinNumber);
   const [busy, setBusy] = useState(false);
   // תיקון שם: נפתח בלחיצה על ✏️
@@ -36,7 +36,8 @@ const MemberRow = ({ member, families, isMe, can, onSave, onDelete }) => {
     if (value !== member.cabinNumber) save({ cabinNumber: value });
   };
 
-  const adminLocked = member.siteAdmin || !member.family || !can.manage;
+  // מנהל אתר ומנהל טיול מנהלים ממילא את כל המשפחות, אז הסימון של מנהל משפחה לא רלוונטי להם
+  const adminLocked = member.siteAdmin || member.tripAdmin || !member.family || !can.manage;
 
   return (
     <li className={`admin-member${busy ? ' is-busy' : ''}`}>
@@ -135,8 +136,21 @@ const MemberRow = ({ member, families, isMe, can, onSave, onDelete }) => {
           disabled={busy || adminLocked}
           onChange={(e) => save({ isAdmin: e.target.checked })}
         />
-        <span>{member.siteAdmin ? 'מנהל אתר' : 'מנהל משפחה'}</span>
+        <span>{member.siteAdmin ? 'מנהל אתר' : member.tripAdmin ? 'מנהל טיול' : 'מנהל משפחה'}</span>
       </label>
+
+      {/* מנהל הטיול מזמין אנשים לטיול ומנהל את כל המשפחות שלו (רק כשהטיולים שמורים במסד) */}
+      {tripAdmins && can.manage && !member.siteAdmin && (
+        <label className="admin-member__admin">
+          <input
+            type="checkbox"
+            checked={Boolean(member.tripAdmin)}
+            disabled={busy}
+            onChange={(e) => save({ tripAdmin: e.target.checked })}
+          />
+          <span>מנהל הטיול</span>
+        </label>
+      )}
     </li>
   );
 };
@@ -321,8 +335,10 @@ const AdminFamilies = () => {
   const users = data?.users || [];
   const families = data?.families || [];
   // מנהל אתר מנהל הכול; מנהל משפחה משנה ומוחק רק את בני המשפחה שלו (ולא מנהלים אחרים)
+  // מנהל טיול מנהל את כל המשפחות של הטיול, כמו מנהל האתר
+  const manager = Boolean(data?.siteAdmin || data?.tripAdmin);
   const permissionsFor = (m) => {
-    if (data.siteAdmin) return { edit: true, manage: true, remove: true };
+    if (manager) return { edit: true, manage: true, remove: true };
     const mine = Boolean(data.myFamily) && m.family === data.myFamily;
     return { edit: mine, manage: false, remove: mine && !m.isAdmin };
   };
@@ -367,10 +383,10 @@ const AdminFamilies = () => {
 
               {data.siteAdmin && typeof data.backAlerts === 'boolean' && <BackAlertsSwitch initial={data.backAlerts} />}
 
-              {!data.siteAdmin && (
+              {!manager && (
                 <p className="tip">
                   כמנהל משפחה אפשר לתקן שם וחדר ולמחוק בני משפחה{myFamilyLabel ? ` ב${myFamilyLabel}` : ''}. הוספת משפחות,
-                  העברה בין משפחות ומינוי מנהלים נעשים על ידי מנהלי האתר.
+                  העברה בין משפחות ומינוי מנהלים נעשים על ידי מנהלי הטיול.
                 </p>
               )}
 
@@ -386,7 +402,7 @@ const AdminFamilies = () => {
                         family={family}
                         count={members.length}
                         admins={members.filter((m) => m.isAdmin).length}
-                        canManage={data.siteAdmin}
+                        canManage={manager}
                         onRename={renameFamily}
                         onDelete={deleteFamily}
                       />
@@ -408,6 +424,7 @@ const AdminFamilies = () => {
                             families={families}
                             isMe={m.id === data.me}
                             can={permissionsFor(m)}
+                            tripAdmins={Boolean(data.tripAdmins)}
                             onSave={saveMember}
                             onDelete={deleteMember}
                           />
@@ -418,7 +435,7 @@ const AdminFamilies = () => {
                 ),
               )}
 
-              {data.siteAdmin && (
+              {manager && (
                 <form className="admin-add" onSubmit={addFamily}>
                   <div className="field">
                     <label className="field__label" htmlFor="new-family">משפחה חדשה</label>

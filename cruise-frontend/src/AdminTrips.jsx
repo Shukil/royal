@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import api from './api';
-import { useUser } from './session';
+import api, { errorMessage } from './api';
+import { saveUser, useUser } from './session';
 import { fullDate, shortDate, weekdayOf } from './tripSchedule';
 import {
   KINDS, LIMITS, MAX_DAYS, TIME_FIELDS, TZ_OPTIONS, dayCount, dayRole, formProblem, fromTrip, kindLabel, newForm, toPayload, withRange,
@@ -31,6 +31,24 @@ const AdminTrips = () => {
   }, [user?.isSiteAdmin, loadList]);
 
   if (user && !user.isSiteAdmin) return <Navigate to="/" replace />;
+
+  // הצטרפות לטיול (רק למנהלי האתר). אחרי זה הטיול מופיע ב"הטיולים שלי" ובמתג שבתפריט
+  const joinTrip = async (t) => {
+    setErrors([]);
+    setNotice('');
+    setBusy(true);
+    try {
+      await api.post(`/admin/trips/${t.id}/join`);
+      setNotice(`הצטרפת ל"${t.name}". אפשר לעבור אליו מהתפריט או מ"הטיולים שלי".`);
+      await loadList();
+      const me = await api.get('/auth/me').catch(() => null);
+      if (me) saveUser(me.data.user);
+    } catch (err) {
+      setErrors([errorMessage(err, 'ההצטרפות נכשלה. נסה שוב.')]);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const startNew = () => {
     setErrors([]);
@@ -301,6 +319,10 @@ const AdminTrips = () => {
                         <span>{rangeLabel(t)}</span>
                       </span>
                     </div>
+                    {/* מנהל האתר יכול להצטרף לטיול כדי לראות אותו מבפנים ולמנות לו מנהלים */}
+                    {t.joined === false && (
+                      <button type="button" className="btn btn--ghost btn--sm" onClick={() => joinTrip(t)} disabled={busy}>להצטרף</button>
+                    )}
                     <button type="button" className="btn btn--outline btn--sm" onClick={() => startEdit(t.id)} disabled={busy}>עריכה</button>
                   </li>
                 ))}
