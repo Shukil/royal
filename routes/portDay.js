@@ -1,7 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const PortDay = require('../models/PortDay');
-const User = require('../models/User');
+const { tripUsers } = require('../utils/members');
 const auth = require('../middleware/auth');
 const { familyLabels } = require('../utils/families');
 const trip = require('../utils/trip');
@@ -31,7 +31,7 @@ router.param('date', (req, res, next, date) => {
 const dayResponse = async (date, me) => {
   const [doc, users] = await Promise.all([
     PortDay.findOne({ date }).lean(),
-    User.find().select(NAME_FIELDS).sort({ firstName: 1 }).lean(),
+    tripUsers({}, { select: NAME_FIELDS, sort: { firstName: 1 } }),
   ]);
   const aboard = new Map((doc?.aboard || []).map((a) => [String(a.user), { by: a.by, at: a.at }]));
   return {
@@ -78,7 +78,8 @@ router.put('/:date/aboard', async (req, res) => {
   const ids = [...new Set((Array.isArray(req.body.userIds) ? req.body.userIds : []).map(String))]
     .filter((id) => mongoose.Types.ObjectId.isValid(id));
   if (!ids.length) return res.status(400).json({ message: 'לא נבחרו נוסעים' });
-  const users = await User.find({ _id: { $in: ids } }).select('_id').lean();
+  // רק חברי הטיול הנוכחי
+  const users = await tripUsers({ _id: { $in: ids } }, { select: '_id' });
   const userIds = users.map((u) => u._id);
 
   const { date } = req.params;

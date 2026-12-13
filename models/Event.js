@@ -22,7 +22,7 @@ const eventSchema = new mongoose.Schema({
   family: { type: String, default: null },
   // ריק באירועים הקבועים של הטיול (טיסות, תחילת ההפלגה)
   createdBy: { type: ObjectId, ref: 'User', default: null },
-  systemKey: { type: String, unique: true, sparse: true },
+  systemKey: { type: String },
   invitees: [{ type: ObjectId, ref: 'User' }],
   rsvps: [{
     user: { type: ObjectId, ref: 'User', required: true },
@@ -38,6 +38,8 @@ eventSchema.index({ type: 1, family: 1 });
 eventSchema.index({ invitees: 1 });
 
 // שייך לטיול (שדה trip, utils/tripScope.js)
+// ייחודי בתוך כל טיול (האינדקס הישן, בלי הטיול, נמחק בסקריפט המעבר scripts/migrate-members.js)
+eventSchema.index({ trip: 1, systemKey: 1 }, { unique: true, partialFilterExpression: { systemKey: { $type: 'string' } } });
 eventSchema.plugin(tripScope);
 
 module.exports = mongoose.models.Event || mongoose.model('Event', eventSchema);

@@ -23,10 +23,13 @@ mongoose.connect(process.env.MONGO_URI)
     currentTrip.startRefresh();
     // המשפחות במסד (נטענות עם scripts/seed-trip-data.js), ושיוך משתמשים ותיקים למשפחה
     await require('./utils/families').setupFamilies();
-    // האירועים הקבועים בלו"ז (תחילת ההפלגה). הטיסות של המשפחות כבר שמורות במסד
-    await require('./routes/events').seedSystemEvents();
-    // משימות קבועות בימי הטיול, ותזכורות למשימות שמגיע תאריך היעד שלהן
-    await require('./routes/tasks').seedSystemTasks();
+    // האירועים והמשימות הקבועים של כל טיול (utils/tripJobs.js). הטיסות של המשפחות כבר שמורות במסד
+    const { forEachTrip } = require('./utils/tripJobs');
+    await forEachTrip(async () => {
+      await require('./routes/events').seedSystemEvents();
+      await require('./routes/tasks').seedSystemTasks();
+    });
+    // תזכורות למשימות שמגיע תאריך היעד שלהן
     require('./utils/taskReminders').startTaskReminders();
     // תזכורת חצי שעה לפני אירוע שאישרו אליו הגעה, וסיכום בוקר בימי נמל
     require('./utils/eventReminders').startEventReminders();

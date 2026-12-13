@@ -1,5 +1,6 @@
 const Task = require('../models/Task');
 const { notify } = require('./push');
+const { forEachTrip } = require('./tripJobs');
 
 const HOUR = 60 * 60 * 1000;
 
@@ -25,9 +26,9 @@ const sendTaskReminders = async (now = Date.now()) => {
   return tasks.length;
 };
 
-// בודקים כשהשרת עולה ואחר כך כל שעה. אם השרת רדום (למשל ב-Render בחינם), התזכורת נשלחת כשהוא מתעורר
+// בודקים כשהשרת עולה ואחר כך כל שעה, לכל טיול בנפרד (utils/tripJobs.js). אם השרת רדום (למשל ב-Render בחינם), התזכורת נשלחת כשהוא מתעורר
 const startTaskReminders = () => {
-  const run = () => sendTaskReminders().catch((err) => console.error('Task reminders failed', err));
+  const run = () => forEachTrip(() => sendTaskReminders()).catch((err) => console.error('Task reminders failed', err));
   run();
   setInterval(run, HOUR).unref();
 };

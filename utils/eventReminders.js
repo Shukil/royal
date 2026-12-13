@@ -1,5 +1,4 @@
 const Event = require('../models/Event');
-const User = require('../models/User');
 const ReminderLog = require('../models/ReminderLog');
 const PortDay = require('../models/PortDay');
 const ShipClock = require('../models/ShipClock');
@@ -7,6 +6,9 @@ const AppSetting = require('../models/AppSetting');
 const { notify } = require('./push');
 const trip = require('./trip');
 const { isAdminUser } = require('./families');
+const { tripUsers } = require('./members');
+const currentTrip = require('./currentTrip');
+const { forEachTrip } = require('./tripJobs');
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
@@ -28,6 +30,8 @@ const PLACES = {
   naples: 'נאפולי / קאפרי',
 };
 
+const placeOf = (day) => PLACES[day.id] || day.place || day.id;
+
 const tzMinutes = (tz) => {
   const [, sign, h, m] = tz.match(/([+-])(\d{2}):(\d{2})/);
   return (sign === '-' ? -1 : 1) * (Number(h) * 60 + Number(m));
@@ -37,7 +41,10 @@ const tzOf = (date) => trip.TRIP_DAYS.find((d) => d.date === date)?.tz || ISRAEL
 const startOf = (ev) => Date.parse(`${ev.date}T${ev.time}:00${tzOf(ev.date)}`);
 
 // שומר שהתזכורת נשלחה. false אם כבר נשמרה קודם (גם אם שני תהליכים רצים יחד, רק אחד מצליח)
-const claim = async (key) => {
+// בטיול שאינו ההפלגה המפתח מתחיל במזהה הטיול, כדי ששני טיולים באותם תאריכים לא יחסמו זה את זה
+const claim = async (name) => {
+  const id = currentTrip.id();
+  const key = !id || currentTrip.isPrimary(id) ? name : `${id}:${name}`;
   try {
     await ReminderLog.create({ key });
     return true;
@@ -64,7 +71,7 @@ const recipientsOf = async (ev) => {
   const ids = ev.rsvps.filter((r) => r.status === 'yes').map((r) => String(r.user));
   if (ev.type === 'personal' && ev.createdBy) ids.push(String(ev.createdBy));
   if (!ids.length) return [];
-  const users = await User.find({ _id: { $in: [...new Set(ids)] } }).select('family pushPrefs').lean();
+  const users = await tripUsers({ _id: { $in: [...new Set(ids)] } }, { select: 'family pushPrefs' });
   return users.filter((u) => wants(u, 'reminders') && canSee(ev, u)).map((u) => u._id);
 };
 
@@ -105,7 +112,7 @@ const morningText = (day) => {
   const lines = day.embark
     ? [`עולים לספינה עד ${day.boardBy}`, `ההפלגה יוצאת ב-${day.depart}`]
     : [`מגיעים ב-${day.arrive}`, `חוזרים לספינה עד ${day.boardBy}`, `יוצאים ב-${day.depart}`];
-  return { title: `☀️ בוקר טוב! היום: ${PLACES[day.id] || day.id}`, body: lines.join(' · ') };
+  return { title: `☀️ בוקר טוב! היום: ${placeOf(day)}`, body: lines.join(' · ') };
 };
 
 // סיכום בוקר אחד ביום, בימים שצריך בהם לעלות לספינה עד שעה מסוימת
@@ -114,7 +121,7 @@ const sendMorningSummary = async (now = Date.now(), send = notify) => {
   if (!day) return false;
   const { minutes } = localNow(now, day.tz);
   if (minutes < MORNING_FROM || minutes >= MORNING_UNTIL) return false;
-  const users = await User.find({ 'pushPrefs.morning': { $ne: false } }).select('_id').lean();
+  const users = await tripUsers({ 'pushPrefs.morning': { $ne: false } }, { select: '_id' });
   if (!users.length) return false;
   if (!(await claim(`morning:${day.date}`))) return false;
   send({ to: users.map((u) => u._id), ...morningText(day), url: '/', ttl: 4 * 60 * 60 });
@@ -139,7 +146,7 @@ const inWindow = (left, lead) => left > 0 && left <= lead * MINUTE && left > lea
 const localNote = async (date) => ((await ShipClock.exists({ date, shift: { $ne: 0 } })) ? ' לפי השעה המקומית' : '');
 
 const backText = (day, minutes, note) => {
-  const place = PLACES[day.id] || day.id;
+  const place = placeOf(day);
   const title = day.embark
     ? `🚢 עולים לספינה עד ${day.boardBy}${note}`
     : `🚢 עוד ${minutes} דקות חוזרים לספינה (עד ${day.boardBy}${note})`;
@@ -174,7 +181,7 @@ const sendBackReminders = async (now = Date.now(), send = notify) => {
   const lead = backTimesOf(day).remind.find((m) => inWindow(left, m));
   if (!lead) return 0;
   if (!(await backAlertsOn())) return 0;
-  const users = await User.find({ 'pushPrefs.back': { $ne: false } }).select('_id').lean();
+  const users = await tripUsers({ 'pushPrefs.back': { $ne: false } }, { select: '_id' });
   const to = (await notAboard(day.date, users)).map((u) => u._id);
   if (!to.length) return 0;
   if (!(await claim(`back:${day.date}:${lead}`))) return 0;
@@ -193,7 +200,7 @@ const sendLateAlerts = async (now = Date.now(), send = notify) => {
   if (!(await backAlertsOn())) return 0;
   if (!(await claim(`late:${day.date}`))) return 0;
 
-  const people = await User.find({ family: { $nin: [null, ''] } }).select('firstName lastName email family isAdmin pushPrefs').lean();
+  const people = await tripUsers({ family: { $nin: [null, ''] } }, { select: 'firstName lastName email family isAdmin pushPrefs' });
   const missing = new Set((await notAboard(day.date, people)).map((u) => String(u._id)));
   const byFamily = new Map();
   for (const u of people) byFamily.set(u.family, [...(byFamily.get(u.family) || []), u]);
@@ -220,9 +227,10 @@ const sendLateAlerts = async (now = Date.now(), send = notify) => {
   return sent;
 };
 
-// בודקים כשהשרת עולה ואחר כך כל 5 דקות. ההתראות נשלחות מהשרת, ולכן לא נוגעות במצב בלי אינטרנט באתר
+// בודקים כשהשרת עולה ואחר כך כל 5 דקות, לכל טיול בנפרד (utils/tripJobs.js).
+// ההתראות נשלחות מהשרת, ולכן לא נוגעות במצב בלי אינטרנט באתר
 const startEventReminders = () => {
-  const run = () => Promise.all([sendEventReminders(), sendMorningSummary(), sendBackReminders(), sendLateAlerts()])
+  const run = () => forEachTrip(() => Promise.all([sendEventReminders(), sendMorningSummary(), sendBackReminders(), sendLateAlerts()]))
     .catch((err) => console.error('Event reminders failed', err));
   run();
   setInterval(run, EVERY).unref();

@@ -52,6 +52,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', require('./routes/auth'));
 // הטיול שהאתר מציג (הימים, התאריכים ושעות הנמל)
 app.use('/api/trip', require('./routes/trip'));
+app.use('/api/trips', require('./routes/trips'));
 app.use('/api/cabin-tasks', require('./routes/cabinTasks'));
 app.use('/api/personal-checklist', require('./routes/personalChecklist'));
 app.use('/api/shopping-list', require('./routes/shoppingList'));

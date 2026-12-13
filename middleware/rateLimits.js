@@ -40,6 +40,12 @@ const changePasswordLimits = [
   limiter({ minutes: 15, limit: 10, onlyFailures: true, key: (req) => `user|${req.userId}`, message: TRY_LATER(15) }),
 ];
 
+// הצטרפות לטיול עם קוד (routes/trips.js): רק ניסיונות שנכשלו נספרים, נגד ניחוש קודים
+const joinTripLimits = [
+  limiter({ minutes: 15, limit: 10, onlyFailures: true, key: (req) => `user|${req.userId}`, message: TRY_LATER(15) }),
+  limiter({ minutes: 15, limit: 50, onlyFailures: true, key: ipOf, message: TRY_LATER(15) }),
+];
+
 // שאלות שהצ׳אט לא ענה עליהן (routes/helper.js): מספיק בשביל שימוש רגיל, ולא מאפשר להציף את הרשימה.
 // ההגבלה לפי המשתמש נשמרת רק בזיכרון של השרת ולא ליד השאלה, שנשמרת בלי שם
 const helperQuestionLimits = [
@@ -51,4 +57,4 @@ const helperQuestionLimits = [
 // על הספינה כולם גולשים מאותה כתובת, ולכן המגבלה נדיבה
 const clientErrorLimits = [limiter({ minutes: 60, limit: 60, key: ipOf, message: TRY_LATER(60) })];
 
-module.exports = { loginLimits, forgotPasswordLimits, registerLimits, changePasswordLimits, helperQuestionLimits, clientErrorLimits };
+module.exports = { loginLimits, forgotPasswordLimits, registerLimits, changePasswordLimits, joinTripLimits, helperQuestionLimits, clientErrorLimits };

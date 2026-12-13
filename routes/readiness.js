@@ -1,5 +1,5 @@
 const express = require('express');
-const User = require('../models/User');
+const { tripUsers, updateMember } = require('../utils/members');
 const Cabin = require('../models/Cabin');
 const Family = require('../models/Family');
 const PushSubscription = require('../models/PushSubscription');
@@ -30,7 +30,8 @@ report.put('/', async (req, res) => {
     readiness.prepAt = prepAt;
     if (PREP_RESULTS.includes(body.prepResult)) readiness.prepResult = body.prepResult;
   }
-  await User.updateOne({ _id: req.user._id }, { $set: { readiness } });
+  // לכל טיול בנפרד (ההכנה להפלגה שונה מההכנה לטיול אחר)
+  await updateMember(req.user._id, { $set: { readiness } }, '_id');
   res.status(204).end();
 });
 
@@ -41,7 +42,7 @@ const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || 
 
 admin.get('/', async (req, res) => {
   const [users, families, cabins, pushCounts] = await Promise.all([
-    User.find().select('firstName lastName family cabinNumber readiness').sort({ firstName: 1, lastName: 1 }).lean(),
+    tripUsers({}, { select: 'firstName lastName family cabinNumber readiness', sort: { firstName: 1, lastName: 1 } }),
     Family.find().select('key label').sort({ createdAt: 1 }).lean(),
     Cabin.find().select('number firstNames').sort({ number: 1 }).lean(),
     PushSubscription.aggregate([{ $group: { _id: '$user', count: { $sum: 1 } } }]),

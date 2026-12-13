@@ -47,6 +47,8 @@ const plainTrip = (trip) => {
     systemEvents: (t.systemEvents || []).map((e) => ({ ...e })),
     systemTasks: (t.systemTasks || []).map((e) => ({ ...e })),
     updatedAt: t.updatedAt ? new Date(t.updatedAt).toISOString() : null,
+    // לא נשלח לאתר (routes/trip.js בוחר שדות): רק מנהלים רואים אותו
+    inviteCode: t.inviteCode || null,
   };
 };
 

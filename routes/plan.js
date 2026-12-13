@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const PlanItem = require('../models/PlanItem');
 const User = require('../models/User');
+const { tripUsers } = require('../utils/members');
 const auth = require('../middleware/auth');
 const trip = require('../utils/trip');
 const router = express.Router();
@@ -121,7 +122,7 @@ router.put('/:date/:id/join', async (req, res) => {
   const me = req.user;
   let ids = [me._id];
   if (req.body.withFamily && me.family) {
-    ids = (await User.find({ family: me.family }).select('_id').lean()).map((u) => u._id);
+    ids = (await tripUsers({ family: me.family }, { select: '_id' })).map((u) => u._id);
   }
   const change = req.body.join ? { $addToSet: { joiners: { $each: ids } } } : { $pull: { joiners: { $in: ids } } };
   const item = await PlanItem.findOneAndUpdate({ _id: req.params.id, date: req.params.date }, change);

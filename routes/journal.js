@@ -10,13 +10,16 @@ const auth = require('../middleware/auth');
 const { loadAdmin } = require('../middleware/admin');
 const { isSiteAdmin } = require('../utils/families');
 const drive = require('../utils/drive');
-const { days: TRIP_DAYS } = require('../utils/tripSchedule.json');
+const trip = require('../utils/trip');
+const { tripUsers } = require('../utils/members');
+const { keepTrip } = require('../utils/tripContext');
 const router = express.Router();
 
 // יומן זיכרונות: תמונות ושורה אחת לכל יום של הטיול, עם תיוג של מי שמופיע בתמונה (בשמות, לא זיהוי פנים).
 // הקבצים נשמרים ב-Google Drive (utils/drive.js), והמסד שומר רק את הפרטים.
 // האתר מקטין כל תמונה בטלפון לפני ההעלאה, וזה גם מוחק ממנה את המיקום ושאר פרטי המצלמה (Journal.jsx)
-const DATES = new Set(TRIP_DAYS.map((d) => d.date));
+// ימי הטיול הנוכחי (של הבקשה)
+const isTripDate = (date) => Boolean(trip.dayByDate(date));
 const MAX_CAPTION = 200;
 const MAX_NOTE = 280;
 const MAX_TAGS = 30;
@@ -83,7 +86,8 @@ const cleanTags = async (raw) => {
   const list = Array.isArray(raw) ? raw : String(raw || '').split(',');
   const ids = [...new Set(list.map((t) => String(t).trim()).filter((t) => mongoose.isValidObjectId(t)))];
   if (ids.length > MAX_TAGS) return null;
-  const users = await User.find({ _id: { $in: ids } }).select('_id').lean();
+  // רק חברי הטיול הנוכחי
+  const users = await tripUsers({ _id: { $in: ids } }, { select: '_id' });
   return users.map((u) => u._id);
 };
 
@@ -153,7 +157,7 @@ router.use(auth, loadAdmin);
 router.get('/info', async (req, res) => {
   const [connected, users, counts] = await Promise.all([
     drive.isConnected(),
-    User.find().select('firstName lastName').sort({ firstName: 1, lastName: 1 }).lean(),
+    tripUsers({}, { select: 'firstName lastName', sort: { firstName: 1, lastName: 1 } }),
     JournalPhoto.aggregate([{ $group: { _id: '$date', n: { $sum: 1 } } }]),
   ]);
   res.json({
@@ -177,7 +181,7 @@ router.get('/drive/connect', (req, res) => {
 // היום: התמונות לפי סדר ההעלאה, והשורות של כולם
 router.get('/day/:date', async (req, res) => {
   const { date } = req.params;
-  if (!DATES.has(date)) return res.status(404).json({ message: 'היום לא נמצא' });
+  if (!isTripDate(date)) return res.status(404).json({ message: 'היום לא נמצא' });
   const photos = await JournalPhoto.find({ date }).sort({ createdAt: 1 }).lean();
   res.json({ photos: await toPhotos(photos, req), notes: await toNotes(date) });
 });
@@ -189,7 +193,7 @@ router.get('/book', async (req, res) => {
     JournalNote.find().sort({ updatedAt: 1 }).populate('user', 'firstName lastName').lean(),
   ]);
   const all = await toPhotos(photos, req);
-  const days = TRIP_DAYS.map((d) => ({
+  const days = trip.TRIP_DAYS.map((d) => ({
     date: d.date,
     photos: all.filter((p) => p.date === d.date),
     notes: notes.filter((n) => n.date === d.date && n.user).map((n) => ({ user: String(n.user._id), name: fullName(n.user), text: n.text })),
@@ -206,9 +210,9 @@ router.get('/person/:id', async (req, res) => {
 
 // העלאה: גוף הבקשה הוא שתי תמונות JPEG ברצף, הקטנה ואחריה הגדולה, ו-thumbBytes אומר איפה מתחילה הגדולה.
 // כך כל תמונה עולה בבקשה אחת
-router.post('/photos', express.raw({ type: 'image/jpeg', limit: MAX_FULL + MAX_THUMB }), async (req, res) => {
+router.post('/photos', keepTrip(express.raw({ type: 'image/jpeg', limit: MAX_FULL + MAX_THUMB })), async (req, res) => {
   const { date } = req.query;
-  if (!DATES.has(date)) return res.status(400).json({ message: 'צריך לבחור יום של הטיול' });
+  if (!isTripDate(date)) return res.status(400).json({ message: 'צריך לבחור יום של הטיול' });
   const body = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
   const split = Number(req.query.thumbBytes);
   if (!Number.isInteger(split) || split <= 0 || split > MAX_THUMB || split >= body.length) {
@@ -296,7 +300,7 @@ router.delete('/photos/:id', async (req, res) => {
 // השורה שלי ליום. טקסט ריק מוחק אותה
 router.put('/notes/:date', async (req, res) => {
   const { date } = req.params;
-  if (!DATES.has(date)) return res.status(404).json({ message: 'היום לא נמצא' });
+  if (!isTripDate(date)) return res.status(404).json({ message: 'היום לא נמצא' });
   const raw = req.body?.text;
   if (typeof raw !== 'string') return res.status(400).json({ message: 'הנתונים שנשלחו אינם תקינים' });
   const text = raw.trim();

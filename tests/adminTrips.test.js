@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { api, signUp } = require('./helpers');
 const Trip = require('../models/Trip');
-const User = require('../models/User');
+const TripMember = require('../models/TripMember');
 const currentTrip = require('../utils/currentTrip');
 const { migrateToTrips } = require('../utils/tripMigration');
 
@@ -52,7 +52,8 @@ test('ניהול הטיולים סגור לכל מי שאינו מנהל אתר'
 
   // מנהל משפחה הוא מנהל, אבל לא מנהל אתר
   const famAdmin = await signUp();
-  await User.updateOne({ email: famAdmin.email }, { $set: { isAdmin: true, family: 'alon' } });
+  // אחרי המעבר המשפחה וההרשאות שמורות בחברות בטיול (models/TripMember.js)
+  await TripMember.updateOne({ user: famAdmin.user.id }, { $set: { isAdmin: true, family: 'alon' } });
   const res = await famAdmin.as('post', '/api/admin/trips').send(northTrip);
   assert.equal(res.status, 403);
   assert.equal(await Trip.countDocuments(), 1);

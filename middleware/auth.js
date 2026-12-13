@@ -1,6 +1,8 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const trip = require('../utils/trip');
+const { resolveTrip, overlay, fileMode } = require('../utils/members');
+const { runInTrip } = require('../utils/tripContext');
 
 const EXPIRED = { message: 'פג תוקף ההתחברות, יש להתחבר מחדש' };
 
@@ -37,9 +39,21 @@ const signToken = (user, remember, now = Date.now()) =>
 
 // הפרטים הבסיסיים של המשתמש המחובר נטענים כאן פעם אחת לכל בקשה ונשמרים ב-req.user,
 // כדי שהנתיבים לא יפנו שוב למסד בשביל השם, המשפחה או החדר (בלי סיסמה ובלי הרשימה האישית)
-const USER_FIELDS = 'tokenVersion firstName lastName email family isAdmin cabinNumber';
+const USER_FIELDS = 'tokenVersion firstName lastName email family isAdmin cabinNumber createdAt';
 
-// מוודא שנשלח טוקן תקין (Authorization: Bearer <token>) ושומר את מזהה המשתמש ב-req.userId
+// הטיול שהאתר מבקש: ?trip=<id> (כך התשובות של כל טיול נשמרות בנפרד בעותק ללא אינטרנט של האתר),
+// או הכותרת X-Trip. בלי בקשה: הטיול שמוצג כברירת מחדל (utils/members.js)
+const requestedTrip = (req) => {
+  const value = req.get('x-trip') || (typeof req.query?.trip === 'string' ? req.query.trip : '');
+  return String(value || '').trim();
+};
+
+const NO_ACCESS = { message: 'אין לך גישה לטיול הזה', code: 'TRIP_ACCESS' };
+
+// מוודא שנשלח טוקן תקין (Authorization: Bearer <token>) ושומר את מזהה המשתמש ב-req.userId.
+// אחר כך קובע את הטיול של הבקשה: רק טיול שהמשתמש חבר בו. ב-req.user הפרטים שלו בטיול הזה
+// (משפחה, חדר, מנהל), ב-req.trip הטיול וב-req.trips כל הטיולים שלו. כל שאר הבקשה רצה בהקשר
+// של הטיול (utils/tripContext.js), וכל שאילתה על נתוני טיול מסוננת אליו (utils/tripScope.js)
 const auth = async (req, res, next) => {
   const header = req.headers.authorization || '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : null;
@@ -58,10 +72,24 @@ const auth = async (req, res, next) => {
   if (!user || (payload.v || 0) !== (user.tokenVersion || 0)) return res.status(401).json(EXPIRED);
 
   req.userId = payload.userId;
-  req.user = user;
   // טוקנים מלפני שנוספה האפשרות (בלי r) היו של 30 יום, אז הם נחשבים "השאר אותי מחובר"
   req.remember = payload.r !== false;
-  next();
+
+  // בלי טיול במסד: טיול אחד, והפרטים אצל המשתמש (כמו קודם)
+  if (fileMode()) {
+    req.user = user;
+    req.trips = [];
+    return next();
+  }
+
+  const chosen = await resolveTrip(user, requestedTrip(req));
+  if (chosen.error) return res.status(403).json(NO_ACCESS);
+  req.user = overlay(user, chosen.member);
+  req.account = user;
+  req.trip = chosen.trip;
+  req.member = chosen.member;
+  req.trips = chosen.list;
+  return runInTrip(chosen.trip, next);
 };
 
 module.exports = auth;

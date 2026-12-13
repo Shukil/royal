@@ -1,13 +1,20 @@
 const express = require('express');
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
+const mongoose = require('mongoose');
 const User = require('../models/User');
+const Trip = require('../models/Trip');
+const TripMember = require('../models/TripMember');
 const auth = require('../middleware/auth');
 const { signToken } = require('../middleware/auth');
 const { loginLimits, forgotPasswordLimits, registerLimits, changePasswordLimits } = require('../middleware/rateLimits');
 const { sendResetEmail } = require('../utils/mailer');
 const { cabinFor, cabinTypes, UNASSIGNED } = require('../utils/cabins');
-const { familyLabel, familyForNewUser, isAdminUser, isSiteAdmin } = require('../utils/families');
+const { familyLabel, familyForNewUser, isAdminUser, isSiteAdmin, isTripAdmin } = require('../utils/families');
+const {
+  tripUsers, tripForCode, inviteCodeOf, tripSummary, resolveTrip, overlay, fileMode,
+} = require('../utils/members');
+const { runInTrip } = require('../utils/tripContext');
 const router = express.Router();
 
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
@@ -34,30 +41,25 @@ const createToken = () => {
   return { token, hash: hashToken(token) };
 };
 
-// קוד ההזמנה להרשמה נשמר במשתנה הסביבה INVITE_CODE (המאגר ציבורי). בלי המשתנה ההרשמה סגורה.
-// ההשוואה לא תלויה ברישיות וברווחים, ונעשית בזמן קבוע כדי שאי אפשר יהיה לנחש אותה אות אחרי אות
-const normalizeCode = (code) => String(code || '').trim().toLowerCase();
-const isInviteCode = (code) => {
-  const expected = normalizeCode(process.env.INVITE_CODE);
-  if (!expected) return false;
-  const digest = (s) => crypto.createHash('sha256').update(s).digest();
-  return crypto.timingSafeEqual(digest(normalizeCode(code)), digest(expected));
-};
+// קוד ההזמנה להרשמה: לכל טיול קוד משלו (מנהל הטיול מעביר אותו הלאה, routes/trips.js), והקוד הישן
+// של ההפלגה (INVITE_CODE ב-Render) ממשיך לעבוד להפלגה. ההשוואה לא תלויה ברישיות וברווחים (utils/members.js)
+const registrationOpen = async () =>
+  Boolean(process.env.INVITE_CODE) || (!fileMode() && Boolean(await Trip.exists({ inviteCode: { $type: 'string' } })));
 
 // כל החדרים ומי גר בכל אחד (שמות פרטיים), לפי מה שנשמר במסד.
 // מחזיר גם את רשימת המשתמשים עצמה, כדי לדעת מי השותפים לחדר של משתמש מסוים לפי המזהה שלו
 // ולא לפי השם הפרטי (שני שותפים יכולים לשאת את אותו שם פרטי)
 const cabinRoster = async () => {
-  const users = await User.find({ cabinNumber: { $nin: [null, '', UNASSIGNED] } })
-    .select('firstName cabinNumber').sort({ firstName: 1 }).lean();
+  const users = await tripUsers({ cabinNumber: { $nin: [null, '', UNASSIGNED] } }, { select: 'firstName cabinNumber', sort: { firstName: 1 } });
   const byCabin = {};
   for (const u of users) (byCabin[u.cabinNumber] ||= []).push(u.firstName);
   return { byCabin, users };
 };
 
-// פרטי המשתמש שהאתר שומר. החדר, השותפים לחדר, המשפחה וההרשאות נקבעים כאן בלבד
-// (ומשתנים בדף ניהול המשפחות, routes/admin.js)
-const userPayload = async (user) => {
+// פרטי המשתמש שהאתר שומר, בטיול הנוכחי. החדר, השותפים לחדר, המשפחה וההרשאות נקבעים כאן בלבד
+// (ומשתנים בדף ניהול המשפחות, routes/admin.js). user: המשתמש עם הפרטים שלו בטיול (middleware/auth.js).
+// trips: כל הטיולים שלו ([{ member, trip }]), ו-trip הטיול שמוצג עכשיו
+const userPayload = async (user, { trip = null, trips = [] } = {}) => {
   const [{ byCabin: cabins, users: roster }, types] = await Promise.all([cabinRoster(), cabinTypes()]);
   return {
     id: user._id,
@@ -80,43 +82,71 @@ const userPayload = async (user) => {
     isAdmin: isAdminUser(user),
     // מנהל אתר (ADMIN_EMAILS): רק לו מוצגים דפים כמו ניהול הטיולים. השרת חוסם אותם גם בעצמו
     isSiteAdmin: isSiteAdmin(user),
-    // קוד ההרשמה מוצג רק למנהלים (מנהלי האתר ומנהלי המשפחות), כדי שרק הם יעבירו אותו הלאה (דף "הפרופיל שלי")
-    inviteCode: isAdminUser(user) ? process.env.INVITE_CODE || null : null,
+    // מנהל הטיול הנוכחי: מזמין אנשים ומחליף את קוד ההזמנה (דף "הטיולים שלי")
+    isTripAdmin: isTripAdmin(user),
+    // קוד ההרשמה של הטיול מוצג רק למנהלים (מנהלי האתר, הטיול והמשפחות), כדי שרק הם יעבירו אותו הלאה
+    inviteCode: isAdminUser(user) ? inviteCodeOf(trip) : null,
+    // הטיול שמוצג עכשיו וכל הטיולים של המשתמש (להחלפה בתפריט). בלי טיול במסד: ריק
+    tripId: trip?._id ? String(trip._id) : null,
+    trips: trips.map(({ trip: t, member }) => tripSummary(t, member, user)),
   };
 };
 
-// הרשמת נוסע חדש
+// הטיול שמוצג למשתמש שהתחבר עכשיו (ברירת המחדל), עם הפרטים שלו בו
+const payloadFor = async (user, requested = '') => {
+  if (fileMode()) return userPayload(user);
+  const chosen = await resolveTrip(user, requested);
+  const target = chosen.error ? await resolveTrip(user, '') : chosen;
+  return runInTrip(target.trip, () => userPayload(overlay(user, target.member), { trip: target.trip, trips: target.list }));
+};
+
+// הרשמת נוסע חדש, לטיול של קוד ההזמנה
 router.post('/register', registerLimits, async (req, res) => {
   const firstName = String(req.body.firstName || '').trim();
   const lastName = String(req.body.lastName || '').trim();
   const email = normalizeEmail(req.body.email);
   const { password } = req.body;
 
-  if (!process.env.INVITE_CODE) return res.status(403).json({ message: 'ההרשמה סגורה כרגע. כדאי לפנות למארגני הטיול.' });
-  if (!isInviteCode(req.body.inviteCode)) return res.status(403).json({ message: 'קוד ההזמנה שגוי. את הקוד מקבלים ממארגני הטיול.' });
+  if (!(await registrationOpen())) return res.status(403).json({ message: 'ההרשמה סגורה כרגע. כדאי לפנות למארגני הטיול.' });
+  const trip = await tripForCode(req.body.inviteCode);
+  if (!trip) return res.status(403).json({ message: 'קוד ההזמנה שגוי. את הקוד מקבלים ממארגני הטיול.' });
   if (!firstName || !lastName) return res.status(400).json({ message: 'יש למלא שם פרטי ושם משפחה' });
   if (!EMAIL_RE.test(email)) return res.status(400).json({ message: 'כתובת המייל אינה תקינה' });
   if (!isValidPassword(password)) return res.status(400).json({ message: SHORT_PASSWORD });
 
-  const duplicate = { message: 'כבר קיים משתמש עם כתובת המייל הזו' };
+  const duplicate = { message: 'כבר קיים משתמש עם כתובת המייל הזו. אפשר להתחבר ולהצטרף לטיול מהקישור.' };
   if (await User.exists({ email })) return res.status(400).json(duplicate);
 
+  // החדר והמשפחה: ניחוש ראשוני לפי השם, מהחדרים והמשפחות של הטיול; מנהל יכול לשנות בדף ניהול המשפחות
+  const guess = async () => ({ cabinNumber: await cabinFor(firstName), family: await familyForNewUser(lastName) });
+  const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+
+  // בלי טיול במסד: הפרטים נשמרים אצל המשתמש, כמו קודם
+  if (!trip._id) {
+    try {
+      const user = await User.create({ firstName, lastName, email, password: hash, ...(await guess()) });
+      return res.status(201).json({ message: 'נרשמת בהצלחה!', cabin: user.cabinNumber });
+    } catch (error) {
+      // שתי הרשמות באותו רגע עם אותו מייל: האינדקס הייחודי תופס את השנייה
+      if (error.code === 11000) return res.status(400).json(duplicate);
+      throw error;
+    }
+  }
+
+  // החברות בטיול נוצרת לפני המשתמש: משתמש בלי אף חברות נחשב חבר ותיק בהפלגה (utils/members.js),
+  // ואסור שמי שנרשם לטיול אחר ייחשב כך אם משהו נכשל באמצע
+  const userId = new mongoose.Types.ObjectId();
+  const fields = await runInTrip(trip, guess);
+  await TripMember.create({ trip: trip._id, user: userId, ...fields });
   try {
-    const user = await User.create({
-      firstName,
-      lastName,
-      email,
-      password: await bcrypt.hash(password, BCRYPT_ROUNDS),
-      // ניחוש ראשוני; מנהל יכול לשנות בדף ניהול המשפחות
-      cabinNumber: await cabinFor(firstName),
-      family: await familyForNewUser(lastName),
-    });
-    res.status(201).json({ message: 'נרשמת בהצלחה!', cabin: user.cabinNumber });
+    // משפחה וחדר שמורים בחברות. אצל המשתמש null, כדי שההקמה בהפעלת השרת לא תשייך אותו (utils/families.js)
+    await User.create({ _id: userId, firstName, lastName, email, password: hash, family: null });
   } catch (error) {
-    // שתי הרשמות באותו רגע עם אותו מייל: האינדקס הייחודי תופס את השנייה
+    await TripMember.deleteMany({ user: userId });
     if (error.code === 11000) return res.status(400).json(duplicate);
     throw error;
   }
+  res.status(201).json({ message: 'נרשמת בהצלחה!', cabin: fields.cabinNumber, trip: trip.name });
 });
 
 // התחברות
@@ -125,15 +155,13 @@ router.post('/login', loginLimits, async (req, res) => {
   const isMatch = await bcrypt.compare(String(req.body.password || ''), user ? user.password : DUMMY_HASH);
   if (!user || !isMatch) return res.status(400).json({ message: BAD_LOGIN });
 
-  res.json({ token: signToken(user, Boolean(req.body.remember)), user: await userPayload(user) });
+  res.json({ token: signToken(user, Boolean(req.body.remember)), user: await payloadFor(user.toObject(), req.body.trip) });
 });
 
 // הפרטים העדכניים של המשתמש המחובר. האתר קורא לזה בכל טעינה, כך ששינוי בדף ניהול המשפחות
 // (חדר, משפחה, מנהל) מגיע גם למי שכבר מחובר
 router.get('/me', auth, async (req, res) => {
-  const user = await User.findById(req.userId).lean();
-  if (!user) return res.status(401).json({ message: 'יש להתחבר' });
-  res.json({ user: await userPayload(user) });
+  res.json({ user: await userPayload(req.user, { trip: req.trip, trips: req.trips }) });
 });
 
 // חידוש הטוקן בזמן שמשתמשים באתר. בלי "השאר אותי מחובר": עוד 15 דקות מעכשיו.

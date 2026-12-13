@@ -51,12 +51,12 @@ const derive = (trip) => {
   };
 };
 
-// מחשבים פעם אחת לכל גרסה של הטיול
-let cache = { trip: null, value: null };
+// מחשבים פעם אחת לכל גרסה של כל טיול (כל בקשה רצה בטיול שלה, utils/tripContext.js)
+const cache = new WeakMap();
 const derived = () => {
   const trip = currentTrip.get();
-  if (cache.trip !== trip) cache = { trip, value: derive(trip) };
-  return cache.value;
+  if (!cache.has(trip)) cache.set(trip, derive(trip));
+  return cache.get(trip);
 };
 
 const dayById = (id) => {

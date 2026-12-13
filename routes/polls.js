@@ -2,6 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Poll = require('../models/Poll');
 const User = require('../models/User');
+const { tripUsers } = require('../utils/members');
 const auth = require('../middleware/auth');
 const { loadAdmin } = require('../middleware/admin');
 const { notify } = require('../utils/push');
@@ -31,7 +32,7 @@ const canManage = (poll, req) => sameId(poll.createdBy, req.user._id) || req.isA
 // מזהי המשתמשים שרואים את הסקר (להתראות). null = כולם
 const audienceOf = async (poll) => {
   if (poll.audience === 'all') return null;
-  const users = await User.find({ family: poll.family }).select('_id').lean();
+  const users = await tripUsers({ family: poll.family }, { select: '_id' });
   return [...users.map((u) => u._id), poll.createdBy];
 };
 
