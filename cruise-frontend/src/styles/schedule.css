@@ -330,3 +330,25 @@
     min-height: 32px;
   }
 }
+
+/* יומן שמתעדכן לבד (CalendarFeedCard.jsx) */
+.calendar-feed {
+  margin: 0.75rem 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.5rem 0.75rem;
+}
+.calendar-feed__summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.calendar-feed__body {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.calendar-feed__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

@@ -4,6 +4,7 @@ import api, { errorMessage } from './api';
 import { EVENT_TYPES, RSVP_LABELS, categoryIcon, formatDay, formatWhen } from './eventTypes';
 import { getToken } from './session';
 import Notifications from './Notifications';
+import CalendarFeedCard from './CalendarFeedCard';
 import EventForm from './EventForm';
 
 const Schedule = () => {
@@ -116,6 +117,8 @@ const Schedule = () => {
           {error && <p className="alert alert--error" role="alert">{error}</p>}
 
           <Notifications />
+
+          <CalendarFeedCard />
 
           <div className="schedule-toolbar">
             <div className="legend" role="group" aria-label="סינון לפי סוג אירוע">
