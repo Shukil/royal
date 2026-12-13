@@ -130,6 +130,19 @@ test('עריכת טיול: שם חדש ויום נוסף, ושמירה כפול�
   assert.equal((await Trip.findById(northId).lean()).name, 'טיול לגליל');
 });
 
+test('רשימת האריזה הבסיסית לפי סוג הטיול: בטיול בארץ בלי דרכון, ובהפלגה כמו קודם', async () => {
+  const boss = await admin();
+  const north = await boss.as('get', `/api/personal-checklist?trip=${northId}`);
+  assert.equal(north.status, 200);
+  assert.equal(north.body.isDefault, true);
+  assert.ok(north.body.items.some((i) => i.text === 'תעודת זהות'));
+  assert.ok(!north.body.items.some((i) => i.text.includes('דרכון')));
+
+  const cruise = await boss.as('get', '/api/personal-checklist');
+  assert.equal(cruise.body.items[0].text, 'דרכון (בתוקף 6 חודשים לפחות)');
+  assert.ok(cruise.body.items.some((i) => i.text.includes('SetSail Pass')));
+});
+
 test('מספרי חירום לטיול: נשמרים, מגיעים לאתר של הטיול, ומספר לא תקין נדחה', async () => {
   const boss = await admin();
   const trip = (await boss.as('get', `/api/admin/trips/${northId}`)).body.trip;
