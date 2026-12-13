@@ -8,6 +8,7 @@ import UpdatePrompt from './UpdatePrompt';
 import ErrorBoundary from './ErrorBoundary';
 import HelperChat from './HelperChat';
 import AnnouncementBanner from './AnnouncementBanner';
+import WhatsNew from './WhatsNew';
 import api, { serverReachable } from './api';
 import useOutboxSync from './useOutboxSync';
 import { useReadinessReport } from './readiness';
@@ -238,6 +239,7 @@ const AppLayout = () => {
         <OfflineBanner />
         <UpdatePrompt />
         {loggedIn && <AnnouncementBanner compact={location.pathname !== '/'} />}
+        {loggedIn && location.pathname === '/' && <WhatsNew />}
         {/* תקלה בדף מציגה מסך שגיאה עם דרך חזרה, ומעבר לדף אחר מתחיל מחדש */}
         <ErrorBoundary key={location.pathname}>
           <Suspense fallback={<p className="empty" role="status">טוען…</p>}>
