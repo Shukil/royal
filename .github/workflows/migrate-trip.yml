@@ -44,8 +44,15 @@ jobs:
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           set -euo pipefail
-          docker run --rm -v "$PWD:/backup" mongo:7 \
-            mongodump --uri "$MONGO_URI" --archive=/backup/db.archive.gz --gzip --quiet
+          # הקונטיינר רץ כמשתמש של ה-runner, אחרת אין לו הרשאה לכתוב לתיקייה.
+          # בלי --quiet, כדי שסיבת כשל תופיע בלוג. מוצגות רק שורות של שגיאה
+          if ! docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/backup" mongo:7 \
+            mongodump --uri "$MONGO_URI" --archive=/backup/db.archive.gz --gzip 2> dump.log; then
+            grep -i -E 'fail|error' dump.log | tail -5 || true
+            echo "::error::mongodump failed, so the migration did not run"
+            exit 1
+          fi
+          rm -f dump.log
           if [ ! -s db.archive.gz ]; then
             echo "::error::mongodump produced an empty archive, so the migration did not run"
             exit 1
