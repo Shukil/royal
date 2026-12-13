@@ -4,7 +4,8 @@ import { useUser } from './session';
 import { buildSheet } from './printSheet';
 import { firstDay, lastDay, fullDate } from './tripSchedule';
 
-// דף לגיבוי בהדפסה: הימים, שעות החזרה לספינה, החדר שלי, הטיסות של המשפחה ומספרי הטלפון החשובים,
+// דף לגיבוי בהדפסה: הימים, שעות החזרה לספינה (בהפלגה), החדר שלי, הטיסות של המשפחה ומספרי הטלפון החשובים,
+// לכל טיול לפי הסוג שלו (printSheet.js),
 // על דף A4 אחד. מדפיסים, או שומרים כ-PDF בטלפון, למקרה שהטלפון נגמר, נגנב או בלי קליטה.
 // הנתונים מהשרת (הלו״ז והפרטים לצ׳אט) נשמרים גם בלי אינטרנט, אז הדף עובד גם על הספינה
 const PrintBackup = () => {
@@ -34,7 +35,7 @@ const PrintBackup = () => {
       <article className="card print-sheet">
         <header className="card__header">
           <h1 className="card__title">
-            {sheet.ship} · {fullDate(firstDay.date)}–{fullDate(lastDay.date)}
+            {sheet.title} · {fullDate(firstDay.date)}–{fullDate(lastDay.date)}
           </h1>
           <p className="card__lead print-sheet__screen-only">
             כל מה שצריך על דף אחד, למקרה שהטלפון נגמר או אין קליטה. אפשר להדפיס, או לשמור כ-PDF (בחלון ההדפסה בוחרים "שמירה כ-PDF").
@@ -48,7 +49,7 @@ const PrintBackup = () => {
             </button>
             {missing && (
               <p className="field__hint" role="status">
-                חלק מהפרטים לא נטענו (צריך חיבור לאינטרנט, או ללחוץ קודם על "להתכונן להפלגה"). מספרי החירום הקבועים מופיעים בכל מקרה.
+                חלק מהפרטים לא נטענו (צריך חיבור לאינטרנט, או ללחוץ קודם על "{sheet.cruise ? 'להתכונן להפלגה' : 'להתכונן לטיול'}"). מספרי החירום מופיעים בכל מקרה.
               </p>
             )}
           </div>
@@ -61,7 +62,7 @@ const PrintBackup = () => {
                 {sheet.cabin.guests.length > 0 && <> · {sheet.cabin.guests.join(', ')}</>}
               </p>
             )}
-            <p>תחנת התכנסות: {sheet.muster || '________'}</p>
+            {sheet.cruise && <p>תחנת התכנסות: {sheet.muster || '________'}</p>}
           </section>
 
           {sheet.flights.length > 0 && (
@@ -79,15 +80,15 @@ const PrintBackup = () => {
 
           <section>
             <h2 className="print-sheet__title">📅 ימי הטיול</h2>
-            <p className="print-sheet__note">שעות החזרה לספינה לפי שעון הספינה. כדאי לבדוק בתוכנייה היומית.</p>
+            {sheet.cruise && <p className="print-sheet__note">שעות החזרה לספינה לפי שעון הספינה. כדאי לבדוק בתוכנייה היומית.</p>}
             <table className="print-sheet__table">
               <thead>
                 <tr>
                   <th scope="col">יום</th>
                   <th scope="col">איפה</th>
                   <th scope="col">שעות</th>
-                  <th scope="col">לחזור עד</th>
-                  <th scope="col">נקודת מפגש</th>
+                  {sheet.cruise && <th scope="col">לחזור עד</th>}
+                  {sheet.cruise && <th scope="col">נקודת מפגש</th>}
                 </tr>
               </thead>
               <tbody>
@@ -96,8 +97,8 @@ const PrintBackup = () => {
                     <td>{d.weekday} {d.date}</td>
                     <td>{d.place}</td>
                     <td dir="ltr">{d.hours}</td>
-                    <td>{d.boardBy && <><span className="print-sheet__small">{d.boardLabel} </span><strong dir="ltr">{d.boardBy}</strong></>}</td>
-                    <td>{d.meetingLine ? <span className="print-sheet__blank" aria-label="לכתוב ביד" /> : ''}</td>
+                    {sheet.cruise && <td>{d.boardBy && <><span className="print-sheet__small">{d.boardLabel} </span><strong dir="ltr">{d.boardBy}</strong></>}</td>}
+                    {sheet.cruise && <td>{d.meetingLine ? <span className="print-sheet__blank" aria-label="לכתוב ביד" /> : ''}</td>}
                   </tr>
                 ))}
               </tbody>
