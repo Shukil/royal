@@ -8,6 +8,7 @@ import ErrorBoundary from './ErrorBoundary.jsx'
 import { localDate, markUpdateWaiting, reloadPage, setUpdater, shouldCheckForUpdate } from './appUpdate'
 import { reloadOnceForNewVersion } from './pageErrors'
 import { startErrorReporting } from './errorReport'
+import { startTripSync } from './tripSync'
 
 // האתר עובד גם בלי אינטרנט (vite.config.js). כשעולה גרסה חדשה היא מחכה, ומוצגת שאלה אם לעדכן
 // (UpdatePrompt.jsx), במקום שהדף יתרענן לבד באמצע שימוש. בודקים עדכונים גם כשחוזרים לאתר
@@ -38,6 +39,9 @@ window.addEventListener('vite:preloadError', (event) => {
 
 // שגיאות בקוד נשלחות לדף "תקלות באתר" של המנהלים, בלי פרטים אישיים (errorReport.js)
 startErrorReporting()
+
+// הטיול מהשרת (הימים, התאריכים ושעות הנמל) נשמר במכשיר לפתיחה הבאה (tripSync.js)
+startTripSync()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

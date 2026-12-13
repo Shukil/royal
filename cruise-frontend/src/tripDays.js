@@ -4,84 +4,27 @@ import { destinations } from './destinations';
 import { scheduleDays } from './tripSchedule';
 
 // ימי הטיול למסך "היום" בדף הבית: שלושה ימים ברומא ושמונת ימי ההפלגה.
-// התאריכים, אזורי הזמן ושעות הנמל מגיעים מהלוח של השרת (tripSchedule.js). כאן רק מה שמוצג בכל יום, לפי id.
+// הכול מגיע מהטיול (tripSchedule.js): התאריכים, אזורי הזמן ושעות הנמל, ומה שמוצג בכל יום
+// (place, kicker, note וכו'). כאן רק הופכים את שם המדריך (guide) לקישור.
 // All Aboard: לפי Royal Caribbean, חצי שעה לפני ההפלגה מכל נמל
-const guide = (id) => ({ to: `/guide/${id}`, label: `למדריך ל${destinations[id].name}` });
-const ROME_GUIDE = { to: '/rome-guide', label: 'למדריך לרומא' };
+const GUIDES = {
+  rome: { to: '/rome-guide', label: 'למדריך לרומא' },
+  ship: { to: '/odyssey', label: 'מה יש על האודיסי' },
+};
+// יום בלי מדריך משלו מקבל את רשימת המדריכים, כי כל יום מציג קישור למדריך
+const guideLink = (key) => GUIDES[key]
+  || (destinations[key] ? { to: `/guide/${key}`, label: `למדריך ל${destinations[key].name}` } : { to: '/guides', label: 'למדריכים' });
 
-export const dayContent = {
-  'rome-1': {
-    place: 'רומא', emoji: '🏛️', country: 'it',
-    kicker: 'נוחתים ברומא',
-    note: 'יום הטיסה. בלו״ז מופיעות שעות הנחיתה של כל משפחה.',
-    guide: ROME_GUIDE, weather: 'rome',
-  },
-  'rome-2': {
-    place: 'רומא', emoji: '🏛️', country: 'it',
-    kicker: 'יום בעיר הנצחית',
-    guide: ROME_GUIDE, weather: 'rome',
-  },
-  'rome-3': {
-    place: 'רומא', emoji: '🏛️', country: 'it',
-    kicker: 'יום אחרון ברומא',
-    note: 'מחר עולים לספינה. כדאי לארוז הערב ולהכין בתיק היד בגד ים, תרופות ומסמכים.',
-    guide: ROME_GUIDE, weather: 'rome',
-  },
-  embark: {
-    place: 'רומא (צ׳יוויטווקיה)', emoji: '🚢', country: 'it',
-    kicker: 'יום 1 בהפלגה · עולים לספינה',
-    boardByLabel: 'לסגירת הצ׳ק-אין', boardVerb: 'עולים',
-    note: 'הצ׳ק-אין בנמל נסגר כשעה וחצי לפני ההפלגה, אז כדאי להגיע בצהריים. מזוודות גדולות מוסרים לסבלים במסוף.',
-    guide: ROME_GUIDE, weather: 'rome',
-  },
-  'sea-1': {
-    place: 'יום בים', emoji: '🌊',
-    kicker: 'יום 2 בהפלגה',
-    note: 'יום להכיר את הספינה: FlowRider, RipCord, בריכות וספא. את התוכנייה היומית (Cruise Compass) מוצאים באפליקציה של Royal Caribbean.',
-    guide: { to: '/odyssey', label: 'מה יש על האודיסי' },
-  },
-  santorini: {
-    place: 'סנטוריני', emoji: destinations.santorini.emoji, country: 'gr',
-    kicker: 'יום 3 בהפלגה · עגינה בסירות',
-    // מרווח הביטחון בתוכנית (דקות לפני שעת החזרה): התור לרכבל למטה והסירות לוקחים זמן
-    planMargin: 90, planMarginWhy: 'התור לרכבל למטה והסירות',
-    note: 'יורדים בסירות (Tender) עם כרטיס תור שמחלקים בבוקר. בערב התור לרכבל למטה ארוך, והסירה האחרונה יוצאת כחצי שעה לפני ההפלגה.',
-    guide: guide('santorini'), weather: 'santorini',
-  },
-  kusadasi: {
-    place: 'קושאדסי (אפסוס)', emoji: destinations.kusadasi.emoji, country: 'tr',
-    kicker: 'יום 4 בהפלגה',
-    note: 'הספינה קושרת צמוד למרכז העיר. המטבע לירה טורקית, ולאפסוס כדאי לצאת מוקדם לפני החום.',
-    guide: guide('kusadasi'), weather: 'kusadasi',
-  },
-  mykonos: {
-    place: 'מיקונוס', emoji: destinations.mykonos.emoji, country: 'gr',
-    kicker: 'יום 5 בהפלגה',
-    note: 'הספינה קושרת בדרך כלל בנמל החדש בטורלוס, כ-2–3 ק״מ מהעיר. לחורה מגיעים ב-Sea Bus (בתשלום), בשאטל או במונית.',
-    guide: guide('mykonos'), weather: 'mykonos',
-  },
-  'sea-2': {
-    place: 'יום בים', emoji: '🌊',
-    kicker: 'יום 6 בהפלגה',
-    note: 'יום בים אחרון לפני נאפולי. כדאי להזמין מראש מקום במופעים ובמסעדות של הימים האחרונים.',
-    guide: { to: '/odyssey', label: 'מה יש על האודיסי' },
-  },
-  naples: {
-    place: 'נאפולי / קאפרי', emoji: destinations.naples.emoji, country: 'it',
-    kicker: 'יום 7 בהפלגה · הערב אורזים',
-    note: 'הערב מוציאים את המזוודות הגדולות מחוץ לחדר לפי ההנחיות של הספינה. בתיק היד משאירים בגדים למחר ומסמכים.',
-    guide: guide('naples'), weather: 'naples',
-  },
-  disembark: {
-    place: 'רומא (צ׳יוויטווקיה)', emoji: '🏁', country: 'it',
-    kicker: 'יום 8 · יורדים מהספינה',
-    note: 'מפנים את החדר בבוקר. הירידה מהספינה לפי שעות שמקבלים בערב הקודם.',
-    guide: ROME_GUIDE, weather: 'rome',
-  },
+// מה שמוצג ביום (בלי התאריך והשעות). planMargin: מרווח הביטחון בתוכנית, בדקות לפני שעת החזרה
+const CONTENT = ['place', 'emoji', 'country', 'kicker', 'note', 'weather', 'planMargin', 'planMarginWhy', 'boardByLabel', 'boardVerb'];
+const contentOf = (d) => {
+  const content = Object.fromEntries(CONTENT.filter((k) => d[k] !== undefined && d[k] !== null).map((k) => [k, d[k]]));
+  return { ...content, guide: guideLink(d.guide) };
 };
 
-// כל יום: התאריך והשעות מהלוח, ומה שמוצג בו מ-dayContent. יום בלוח בלי תוכן הוא שגיאה (נבדק ב-tripDays.test.js).
-// התוכן אחרון, כי בלוח guide הוא רק שם המדריך, וכאן הוא הקישור עצמו (התוכן לא כותב תאריכים או שעות, וזה נבדק)
+export const dayContent = Object.fromEntries(scheduleDays.map((d) => [d.id, contentOf(d)]));
+
+// כל יום: התאריך והשעות, ומה שמוצג בו. התוכן אחרון, כי ביום guide הוא שם המדריך וכאן הוא הקישור
 export const tripDays = scheduleDays.map((d) => ({ ...d, ...dayContent[d.id] }));
 
 // תזכורות All Aboard ליומן בטלפון (calendar.js): אירוע לכל יום עם שעת חזרה לספינה,
