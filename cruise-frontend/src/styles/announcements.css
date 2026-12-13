@@ -93,3 +93,58 @@
   background: rgba(255, 255, 255, 0.18);
   font-size: 0.85rem;
 }
+
+/* ===== מה חדש מאז הביקור הקודם, בדף הבית (WhatsNew.jsx) ===== */
+.whats-new {
+  position: relative;
+  z-index: 5;
+  max-width: 900px;
+  margin: 0 auto 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--surface, #fff);
+  border: 1px solid rgba(2, 29, 73, 0.12);
+  box-shadow: 0 6px 18px rgba(2, 29, 73, 0.1);
+}
+.whats-new__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+}
+.whats-new__title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.whats-new__since {
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+.whats-new__list {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.6rem 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+.whats-new__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius-sm);
+  color: inherit;
+  text-decoration: none;
+  background: rgba(2, 29, 73, 0.05);
+}
+.whats-new__row:hover,
+.whats-new__row:focus-visible {
+  background: rgba(2, 29, 73, 0.1);
+}
+.whats-new__names {
+  display: block;
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
