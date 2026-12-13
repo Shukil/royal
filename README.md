@@ -16,7 +16,7 @@ The interface is in Hebrew and right-to-left. Sign-up needs an invite code, so t
 - **Family admin:** site admins and family admins manage members, cabins and announcements to everyone.
 - **Installable and offline:** a PWA that caches the site and the last server data, so the schedule and cabin details open without a connection.
 - **Search** across guides, schedule, tasks and the plan.
-- **Memories journal:** photos for each trip day, tagged by name with who is in them, plus one line per person per day. Photos are resized on the phone (which also strips the location) and stored in a Google Drive folder of the journal; uploads made without a connection wait on the phone and go up later.
+- **Memories journal:** photos for each trip day, tagged by name with who is in them, plus one line per person per day. Photos are resized on the phone (which also strips the location) and stored in a Google Drive folder of the journal; uploads made without a connection wait on the phone and go up later. A printable memory book puts every day, photo and line on its own pages, to print or save as a PDF.
 
 ## Tech stack
 

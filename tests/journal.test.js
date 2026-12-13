@@ -191,3 +191,22 @@ test('השורה של היום: אחת לכל משתתף, וטקסט ריק מו
   assert.equal((await me.as('put', `/api/journal/notes/${DAY}`).send({})).status, 400);
   assert.equal((await me.as('get', `/api/journal/day/${DAY}`)).body.notes.length, 1);
 });
+
+test('ספר הזיכרונות מחזיר רק ימים עם תמונות או שורות, לפי סדר הטיול', async () => {
+  const dana = await signUp({ firstName: 'דנה' });
+  const yossi = await signUp({ firstName: 'יוסי' });
+  assert.equal((await upload(dana, { date: DAY, caption: 'שקיעה', tags: [yossi.user.id] })).status, 201);
+  assert.equal((await yossi.as('put', '/api/journal/notes/2027-08-16').send({ text: 'יום ראשון בים' })).status, 200);
+
+  const book = await dana.as('get', '/api/journal/book');
+  assert.equal(book.status, 200);
+  assert.deepEqual(book.body.days.map((d) => d.date), ['2027-08-16', DAY]);
+  assert.equal(book.body.days[0].notes[0].text, 'יום ראשון בים');
+  assert.equal(book.body.days[0].photos.length, 0);
+  const [photo] = book.body.days[1].photos;
+  assert.equal(photo.caption, 'שקיעה');
+  assert.ok(photo.tags[0].name.startsWith('יוסי'));
+  assert.match(photo.full, /^\/journal\/photos\/.+\/full\?exp=\d+&sig=/);
+
+  assert.equal((await api().get('/api/journal/book')).status, 401);
+});

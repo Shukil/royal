@@ -38,6 +38,7 @@ const TITLES = {
   '/tasks': 'משימות',
   '/polls': 'סקרים',
   '/journal': 'יומן זיכרונות',
+  '/journal/book': 'ספר זיכרונות להדפסה',
   '/itinerary': 'המסלול שלנו',
   '/guides': 'מדריכי יעדים',
   '/rome-guide': 'המדריך לרומא',
