@@ -182,6 +182,21 @@ router.get('/day/:date', async (req, res) => {
   res.json({ photos: await toPhotos(photos, req), notes: await toNotes(date) });
 });
 
+// ספר הזיכרונות להדפסה: כל הימים שיש בהם תמונות או שורות, לפי סדר הטיול
+router.get('/book', async (req, res) => {
+  const [photos, notes] = await Promise.all([
+    JournalPhoto.find().sort({ createdAt: 1 }).lean(),
+    JournalNote.find().sort({ updatedAt: 1 }).populate('user', 'firstName lastName').lean(),
+  ]);
+  const all = await toPhotos(photos, req);
+  const days = TRIP_DAYS.map((d) => ({
+    date: d.date,
+    photos: all.filter((p) => p.date === d.date),
+    notes: notes.filter((n) => n.date === d.date && n.user).map((n) => ({ user: String(n.user._id), name: fullName(n.user), text: n.text })),
+  })).filter((d) => d.photos.length > 0 || d.notes.length > 0);
+  res.json({ days });
+});
+
 // כל התמונות שמישהו מתויג בהן, מכל הימים
 router.get('/person/:id', async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ message: 'המשתמש לא נמצא' });

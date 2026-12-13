@@ -12,12 +12,12 @@ The interface is in Hebrew and right-to-left. Sign-up needs an invite code, so t
 - **Tasks and reminders:** a shared task list with owners and due dates, and a daily push reminder for tasks due today or tomorrow.
 - **Cabins and checklists:** each traveller's cabin, a per-cabin checklist and a personal packing checklist.
 - **Souvenirs and shopping:** a personal list of what to buy, for whom and in which port. It is kept on the phone too, so it works ashore without internet, and each port day's items show on the today page.
-- **Destination guides:** sights, food, maps (OpenStreetMap), photos from Wikimedia Commons with credits, weather, exchange rates, official travel warnings and a phrasebook with spoken audio.
+- **Destination guides:** sights, food, maps (OpenStreetMap), photos from Wikimedia Commons with credits, weather (with the sunset time for each trip day, worked out on the phone so it shows offline and on sea days, and where to watch it), exchange rates, official travel warnings and a phrasebook with spoken audio.
 - **My documents:** passport scans, boarding passes and insurance are kept only on the device (IndexedDB) and never uploaded.
 - **Family admin:** site admins and family admins manage members, cabins and announcements to everyone.
 - **Installable and offline:** a PWA that caches the site and the last server data, so the schedule and cabin details open without a connection.
 - **Search** across guides, schedule, tasks and the plan.
-- **Memories journal:** photos for each trip day, tagged by name with who is in them, plus one line per person per day. Photos are resized on the phone (which also strips the location) and stored in a Google Drive folder of the journal; uploads made without a connection wait on the phone and go up later.
+- **Memories journal:** photos for each trip day, tagged by name with who is in them, plus one line per person per day. Photos are resized on the phone (which also strips the location) and stored in a Google Drive folder of the journal; uploads made without a connection wait on the phone and go up later. A printable memory book puts every day, photo and line on its own pages, to print or save as a PDF.
 
 ## Tech stack
 
