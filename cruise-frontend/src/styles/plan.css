@@ -162,3 +162,14 @@
     text-align: start;
   }
 }
+
+/* "אני מצטרף/ת" בפריט בתוכנית */
+.plan-join {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+}
+.plan-join .plan-badge {
+  margin-inline-start: 0;
+}

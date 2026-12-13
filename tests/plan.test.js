@@ -110,3 +110,43 @@ test('עריכה ומחיקה רק של פריט שקיים באותו יום', 
   assert.equal(del.status, 200);
   assert.equal(del.body.items.length, 0);
 });
+
+test('"אני מצטרף": נכנסים ויוצאים, רואים מי בפנים, ואפשר לצרף את כל המשפחה', async () => {
+  const User = require('../models/User');
+  const DAY_F = PLAN_DAYS[5];
+  const dana = await signUp({ firstName: 'דנה', lastName: 'מצטרפת' });
+  const yoni = await signUp({ firstName: 'יוני', lastName: 'מצטרף' });
+  const kid = await signUp({ firstName: 'ילד', lastName: 'מצטרף' });
+  const stranger = await signUp({ firstName: 'זר', lastName: 'אחר' });
+  await User.updateMany({ _id: { $in: [dana.user.id, kid.user.id] } }, { family: 'join-test' });
+  await User.updateMany({ _id: { $in: [yoni.user.id, stranger.user.id] } }, { family: 'join-other' });
+
+  const { body } = await dana.as('post', `/api/plan/${DAY_F}`).send(item({ title: 'שנירקול' }));
+  const id = body.items[0].id;
+  assert.deepEqual(body.items[0].joiners, []);
+  assert.equal(body.items[0].joined, false);
+
+  // דנה מצטרפת עם המשפחה, יוני לבד
+  const withFamily = await dana.as('put', `/api/plan/${DAY_F}/${id}/join`).send({ join: true, withFamily: true });
+  assert.equal(withFamily.status, 200);
+  assert.deepEqual(withFamily.body.items[0].joiners.map((j) => j.name).sort(), ['דנה מצטרפת', 'ילד מצטרף']);
+  assert.equal(withFamily.body.items[0].joined, true);
+
+  const yoniIn = await yoni.as('put', `/api/plan/${DAY_F}/${id}/join`).send({ join: true });
+  assert.equal(yoniIn.body.items[0].joiners.length, 3);
+  assert.equal(yoniIn.body.items[0].joined, true);
+
+  // לחיצה כפולה לא מוסיפה פעמיים, ועריכת הפריט לא מוחקת את המצטרפים
+  await yoni.as('put', `/api/plan/${DAY_F}/${id}/join`).send({ join: true });
+  const edited = await stranger.as('put', `/api/plan/${DAY_F}/${id}`).send(item({ title: 'שנירקול בחוף' }));
+  assert.equal(edited.body.items[0].joiners.length, 3);
+  assert.equal(edited.body.items[0].joined, false);
+
+  const out = await yoni.as('put', `/api/plan/${DAY_F}/${id}/join`).send({ join: false });
+  assert.equal(out.body.items[0].joiners.length, 2);
+  assert.equal(out.body.items[0].joined, false);
+
+  assert.equal((await yoni.as('put', `/api/plan/${DAY_F}/${id}/join`).send({ join: 'yes' })).status, 400);
+  assert.equal((await yoni.as('put', `/api/plan/${DAY_F}/0123456789abcdef01234567/join`).send({ join: true })).status, 404);
+  assert.equal((await api().put(`/api/plan/${DAY_F}/${id}/join`).send({ join: true })).status, 401);
+});
