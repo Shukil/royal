@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import api, { errorMessage } from './api';
 import { mapsUrl } from './eventTypes';
 import { at } from './tripDays';
+import ShipDistance from './ShipDistance';
 
 const MINUTE = 60 * 1000;
 const REFRESH = 60 * 1000; // רענון כל דקה, כדי לראות מי עוד חזר
@@ -172,6 +173,7 @@ const PortDay = ({ day, now, preview }) => {
   return (
     <section className="today__section port-day" aria-label="חזרה לספינה ונקודת מפגש">
       <MeetingPoint meeting={data.meeting} readOnly={preview} onSave={(m) => send('meeting', m)} />
+      <ShipDistance day={day} now={now} />
       <Aboard day={day} now={now} data={data} readOnly={preview} onMark={(userIds, aboard) => send('aboard', { userIds, aboard })} />
       {error && <p className="alert alert--error" role="alert">{error}</p>}
     </section>
