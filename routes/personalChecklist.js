@@ -1,28 +1,18 @@
 const express = require('express');
 const { myMember, updateMember } = require('../utils/members');
 const auth = require('../middleware/auth');
+// הרשימה שכל נוסע מקבל עד שהוא עורך אותה בפעם הראשונה, לפי סוג הטיול
+const { defaultItems } = require('../utils/packingDefaults');
 const router = express.Router();
 
 const MAX_ITEMS = 100;
 const MAX_TEXT = 200;
 
-// הרשימה שכל נוסע מקבל עד שהוא עורך אותה בפעם הראשונה
-const DEFAULT_ITEMS = [
-  'דרכון (בתוקף 6 חודשים לפחות)',
-  'כרטיס עלייה למטוס ולאונייה (SetSail Pass)',
-  'ביטוח נסיעות',
-  'תרופות קבועות + כדורים נגד בחילת ים',
-  'משקפי שמש וקרם הגנה',
-  'בגדי ים וכפכפים',
-  'בגד ערב לארוחות החגיגיות',
-  'מתאם חשמל אירופאי ומטען נייד',
-  'יורו במזומן לטיפים ולרומא',
-];
 
 const toResponse = (user) => ({
   items: user.personalChecklist
     ? user.personalChecklist.map((i) => ({ id: i._id, text: i.text, done: i.done }))
-    : DEFAULT_ITEMS.map((text, idx) => ({ id: `default-${idx}`, text, done: false })),
+    : defaultItems().map((text, idx) => ({ id: `default-${idx}`, text, done: false })),
   isDefault: !user.personalChecklist,
 });
 
