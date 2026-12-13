@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSheet, contactLines, emergencyLines, myCabin, myFlights, portAgentLines, sheetDays } from './printSheet';
+import { buildSheet, contactLines, emergencyLines, myCabin, myFlights, portAgentLines, sheetDays, tripEmergencyLines } from './printSheet';
 import { SHIP_FROM_HOME, SOS_NUMBER } from './emergencyData';
 import { tripDays } from './tripDays';
 
@@ -84,5 +84,39 @@ describe('buildSheet', () => {
     expect(sheet.muster).toBe('B4');
     expect(sheet.flights).toHaveLength(2);
     expect(sheet.days).toHaveLength(tripDays.length);
+  });
+});
+
+describe('דף לכל טיול', () => {
+  const info = { shipEmergency: '911', musterStation: 'B4', family: { insuranceLine: '+972 3 000 0000', phones: [{ name: 'יואב', number: '+972 50 000 0000' }] } };
+  const homeTrip = {
+    _id: 't1', name: 'טיול לצפון', kind: 'land',
+    emergency: { lines: [{ label: 'המדריך', number: '050-1234567', whatsapp: true }], note: '' },
+  };
+  const homeDays = [{ id: 'day-1', date: '2028-04-10', weekday: 'שני', place: 'צפת' }];
+  const home = { cruise: false, main: false };
+
+  it('טיול בארץ: שם הטיול, בלי ספינה, תחנת התכנסות או ביטוח נסיעות', () => {
+    const sheet = buildSheet({ user, info, events: [], f: home, trip: homeTrip, days: homeDays });
+    expect(sheet.title).toBe('טיול לצפון');
+    expect(sheet.cruise).toBe(false);
+    expect(sheet.muster).toBe('');
+    expect(sheet.contacts).toEqual([{ label: 'יואב', number: '+972 50 000 0000' }]);
+    expect(sheet.emergency.map((l) => l.number)).toEqual(['100', '101', '102', '050-1234567']);
+    expect(sheet.emergency.at(-1).label).toBe('המדריך (ווטסאפ)');
+  });
+
+  it('טיסה לחו״ל: 112, משרד החוץ וביטוח הנסיעות', () => {
+    const flightTrip = { ...homeTrip, kind: 'flight', emergency: null };
+    expect(tripEmergencyLines(flightTrip).map((l) => l.number)[0]).toBe('112');
+    const sheet = buildSheet({ user, info, events: [], f: home, trip: flightTrip, days: homeDays });
+    expect(sheet.contacts.map((l) => l.label)).toEqual(['מוקד ביטוח הנסיעות', 'יואב']);
+    expect(sheet.emergency.some((l) => l.label.includes('משרד החוץ'))).toBe(true);
+  });
+
+  it('בהפלגה שלנו נוספים המספרים שמנהלים הוסיפו לטיול', () => {
+    const sheet = buildSheet({ user, info, events, trip: { ...homeTrip, kind: 'cruise' } });
+    expect(sheet.emergency.slice(0, emergencyLines().length)).toEqual(emergencyLines());
+    expect(sheet.emergency.at(-1)).toEqual({ label: 'המדריך (ווטסאפ)', number: '050-1234567' });
   });
 });
