@@ -23,6 +23,7 @@ import {
 const Schedule = lazy(() => import('./Schedule'));
 const EventPage = lazy(() => import('./EventPage'));
 const Polls = lazy(() => import('./Polls'));
+const Journal = lazy(() => import('./Journal'));
 const Register = lazy(() => import('./Register'));
 const CabinDetails = lazy(() => import('./CabinDetails'));
 const PersonalChecklist = lazy(() => import('./PersonalChecklist'));
@@ -250,6 +251,7 @@ const AppLayout = () => {
               <Route path="/plan" element={<Plan />} />
               <Route path="/tasks" element={<Tasks />} />
               <Route path="/polls" element={<Polls />} />
+              <Route path="/journal" element={<Journal />} />
               <Route path="/updates" element={<Updates />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/documents" element={<Documents />} />
