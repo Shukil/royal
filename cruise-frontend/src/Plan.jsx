@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api, { errorMessage } from './api';
 import Flag from './Flag';
-import { getToken } from './session';
+import { getToken, getUser } from './session';
 import { checkItem, dayLabel, planDays } from './planChecks';
 import { findTripDay } from './tripDays';
 import ItemMenu from './ItemMenu';
@@ -29,6 +29,11 @@ export const PlanItemView = ({ item, day, actions }) => {
           <span className={item.booked ? 'plan-badge plan-badge--ok' : 'plan-badge'}>{item.booked ? '✓ הוזמן' : '🎟️ צריך להזמין'}</span>
         </p>
         {item.who && <p className="plan-item__meta">👥 {item.who}</p>}
+        {item.joiners?.length > 0 && (
+          <p className="plan-item__meta plan-item__joiners">
+            🙋 מצטרפים ({item.joiners.length}): {item.joiners.map((j) => j.name).join(', ')}
+          </p>
+        )}
         {item.note && <p className="plan-item__meta">{item.note}</p>}
         {item.link && (
           <p className="plan-item__meta">
@@ -41,6 +46,44 @@ export const PlanItemView = ({ item, day, actions }) => {
         {actions}
       </div>
     </li>
+  );
+};
+
+// "אני מצטרף" לפריט בתוכנית, ולמי שיש משפחה באתר גם "עם כל המשפחה". onItems מקבל את הפריטים של היום מהשרת
+export const JoinButtons = ({ item, onItems }) => {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const hasFamily = Boolean(getUser()?.family);
+
+  const join = async (join, withFamily = false) => {
+    setBusy(true);
+    setError('');
+    try {
+      const res = await api.put(`/plan/${item.date}/${item.id}/join`, { join, withFamily });
+      onItems(res.data.items);
+    } catch (err) {
+      setError(errorMessage(err, 'לא הצלחנו לשמור. צריך חיבור לאינטרנט כדי לעדכן.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <span className="plan-join">
+      {item.joined ? (
+        <>
+          <span className="plan-badge plan-badge--ok">✓ אני מצטרף/ת</span>
+          <button type="button" className="link-btn" onClick={() => join(false)} disabled={busy}>ביטול</button>
+          {hasFamily && <button type="button" className="link-btn" onClick={() => join(false, true)} disabled={busy}>להוציא את כל המשפחה</button>}
+        </>
+      ) : (
+        <>
+          <button type="button" className="btn btn--sm btn--outline" onClick={() => join(true)} disabled={busy}>🙋 אני מצטרף/ת</button>
+          {hasFamily && <button type="button" className="link-btn" onClick={() => join(true, true)} disabled={busy}>עם כל המשפחה</button>}
+        </>
+      )}
+      {error && <span className="plan-issue plan-issue--error" role="alert">{error}</span>}
+    </span>
   );
 };
 
@@ -69,7 +112,7 @@ const ItemForm = ({ initial, onSave, onCancel, busy }) => {
         <input className="input" type="time" value={form.end} onChange={set('end')} />
       </label>
       <label className="field plan-form__wide">
-        <span className="field__label">מי מצטרף (לא חובה)</span>
+        <span className="field__label">מי מצטרף, במילים (לא חובה)</span>
         <input className="input" value={form.who} onChange={set('who')} maxLength={80} placeholder="כולם / המשפחה שלנו / דנה ויוני" />
       </label>
       <label className="field plan-form__wide">
@@ -148,7 +191,7 @@ const Plan = () => {
       <article className="card">
         <header className="card__header">
           <h1 className="card__title">תוכנית הטיול</h1>
-          <p className="card__lead">מה עושים בכל יום, מי מצטרף ומה כבר הוזמן. התוכנית משותפת לכל המשפחות, והיא נבדקת מול שעות הספינה.</p>
+          <p className="card__lead">מה עושים בכל יום, מי מצטרף ומה כבר הוזמן. בכל פריט אפשר ללחוץ "אני מצטרף/ת" ולראות מי עוד בא. התוכנית משותפת לכל המשפחות, והיא נבדקת מול שעות הספינה.</p>
         </header>
 
         <div className="card__body">
@@ -209,6 +252,10 @@ const Plan = () => {
                         day={selected}
                         actions={
                           <div className="item-actions">
+                            <JoinButtons
+                              item={item}
+                              onItems={(list) => setItems((all) => [...all.filter((i) => i.date !== selected.date), ...list])}
+                            />
                             <span className="plan-item__by">עדכן/ה: {item.updatedBy}</span>
                             <ItemMenu
                               label={`פעולות לפריט: ${item.title}`}

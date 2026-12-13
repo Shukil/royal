@@ -1,6 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const PlanItem = require('../models/PlanItem');
+const User = require('../models/User');
 const auth = require('../middleware/auth');
 const { PLAN_DAYS } = require('../utils/trip');
 const router = express.Router();
@@ -12,7 +13,8 @@ const MAX_LINK = 300;
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const NOT_FOUND = { message: 'הפריט לא נמצא' };
 
-const toItem = (i) => ({
+// names: מזהה -> שם מלא, למי שלחץ "אני מצטרף". me: המשתמש המחובר (joined = האם הוא בפנים)
+const toItem = (i, names = new Map(), me = null) => ({
   id: String(i._id),
   date: i.date,
   start: i.start,
@@ -22,6 +24,8 @@ const toItem = (i) => ({
   booked: i.booked,
   note: i.note,
   link: i.link,
+  joiners: (i.joiners || []).map(String).filter((id) => names.has(id)).map((id) => ({ id, name: names.get(id) })),
+  joined: Boolean(me) && (i.joiners || []).some((id) => String(id) === String(me._id)),
   createdBy: i.createdBy,
   updatedBy: i.updatedBy,
   updatedAt: i.updatedAt,
@@ -64,24 +68,37 @@ const readFields = (body) => {
   return { fields };
 };
 
-const dayItems = async (date) =>
-  (await PlanItem.find({ date }).sort({ start: 1, end: 1 }).lean()).map(toItem);
+// השמות של כל מי שהצטרף לפריטים (משתמש שנמחק פשוט לא מופיע)
+const namesFor = async (items) => {
+  const ids = [...new Set(items.flatMap((i) => (i.joiners || []).map(String)))];
+  if (!ids.length) return new Map();
+  const users = await User.find({ _id: { $in: ids } }).select('firstName lastName').sort({ firstName: 1 }).lean();
+  return new Map(users.map((u) => [String(u._id), `${u.firstName} ${u.lastName}`]));
+};
+
+const toItems = async (items, me) => {
+  const names = await namesFor(items);
+  return items.map((i) => toItem(i, names, me));
+};
+
+const dayItems = async (date, me) =>
+  toItems(await PlanItem.find({ date }).sort({ start: 1, end: 1 }).lean(), me);
 
 // כל הפריטים בכל הימים (לסקירה ולחיפוש)
 router.get('/', async (req, res) => {
   const items = await PlanItem.find().sort({ date: 1, start: 1 }).lean();
-  res.json({ days: PLAN_DAYS, items: items.map(toItem) });
+  res.json({ days: PLAN_DAYS, items: await toItems(items, req.user) });
 });
 
 router.get('/:date', async (req, res) => {
-  res.json({ items: await dayItems(req.params.date) });
+  res.json({ items: await dayItems(req.params.date, req.user) });
 });
 
 router.post('/:date', async (req, res) => {
   const { fields, error } = readFields(req.body);
   if (error) return res.status(400).json({ message: error });
   await PlanItem.create({ ...fields, date: req.params.date, createdBy: req.myName, updatedBy: req.myName });
-  res.status(201).json({ items: await dayItems(req.params.date) });
+  res.status(201).json({ items: await dayItems(req.params.date, req.user) });
 });
 
 // התוכנית משותפת, אז כל אחד יכול לעדכן ולמחוק (ורואים מי עדכן אחרון)
@@ -94,13 +111,28 @@ router.put('/:date/:id', async (req, res) => {
     { ...fields, updatedBy: req.myName, updatedAt: new Date() },
   );
   if (!item) return res.status(404).json(NOT_FOUND);
-  res.json({ items: await dayItems(req.params.date) });
+  res.json({ items: await dayItems(req.params.date, req.user) });
+});
+
+// "אני מצטרף" / "לא מצטרף". withFamily: גם כל בני המשפחה הרשומים באתר
+router.put('/:date/:id/join', async (req, res) => {
+  if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(404).json(NOT_FOUND);
+  if (typeof req.body.join !== 'boolean') return res.status(400).json({ message: 'הבקשה אינה תקינה' });
+  const me = req.user;
+  let ids = [me._id];
+  if (req.body.withFamily && me.family) {
+    ids = (await User.find({ family: me.family }).select('_id').lean()).map((u) => u._id);
+  }
+  const change = req.body.join ? { $addToSet: { joiners: { $each: ids } } } : { $pull: { joiners: { $in: ids } } };
+  const item = await PlanItem.findOneAndUpdate({ _id: req.params.id, date: req.params.date }, change);
+  if (!item) return res.status(404).json(NOT_FOUND);
+  res.json({ items: await dayItems(req.params.date, me) });
 });
 
 router.delete('/:date/:id', async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(404).json(NOT_FOUND);
   await PlanItem.deleteOne({ _id: req.params.id, date: req.params.date });
-  res.json({ items: await dayItems(req.params.date) });
+  res.json({ items: await dayItems(req.params.date, req.user) });
 });
 
 module.exports = router;

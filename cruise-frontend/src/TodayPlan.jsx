@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from './api';
-import { PlanItemView } from './Plan';
+import { JoinButtons, PlanItemView } from './Plan';
 import { TaskRow } from './Tasks';
 import { planDays } from './planChecks';
 import { useTasks } from './tasksApi';
@@ -27,7 +27,9 @@ export const TodayPlan = ({ day }) => {
       <h2 id="today-plan" className="today__subtitle">התוכנית להיום</h2>
       {items.length ? (
         <ol className="plan-list">
-          {items.map((item) => <PlanItemView key={item.id} item={item} day={day} />)}
+          {items.map((item) => (
+            <PlanItemView key={item.id} item={item} day={day} actions={<JoinButtons item={item} onItems={setItems} />} />
+          ))}
         </ol>
       ) : (
         <p className="today__empty">אין תוכנית להיום.</p>
