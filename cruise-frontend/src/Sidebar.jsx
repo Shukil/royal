@@ -8,6 +8,8 @@ import FamilyMark from './FamilyMark';
 import TripSwitcher from './TripSwitcher';
 import { clearSession, useUser } from './session';
 import { isStandalone } from './installPrompt';
+import { features } from './tripSchedule';
+import { pathAllowed, tripWord } from './tripFeatures';
 
 // הניווט של האתר: סרגל עליון. במחשב הקבוצות נפתחות כתפריטים מהסרגל;
 // בטלפון כפתור התפריט פותח מגירה מהצד עם אותן קבוצות.
@@ -78,10 +80,22 @@ const ADMIN_GROUP = {
 
 const isActivePath = (pathname, path) => pathname === path || pathname.startsWith(`${path}/`);
 
+// התפריט לפי הטיול שמוצג (tripFeatures.js): בטיול שאינו ההפלגה שלנו אין את הדפים שנכתבו לה
+// (האודיסי, המדריכים והמסלול), ובטיול שאינו הפלגה הקבוצה נקראת "החדר" והמילה "הפלגה" מתחלפת ב"טיול"
+const forTrip = (groups) => groups
+  .map((g) => ({
+    ...g,
+    title: g.id === 'ship' && !features.cruise ? 'החדר' : g.title,
+    items: g.items
+      .filter((item) => pathAllowed(item.path, features))
+      .map((item) => (item.path === '/prepare' ? { ...item, label: `להתכונן ל${tripWord(features)}` } : item)),
+  }))
+  .filter((g) => g.items.length);
+
 const menuGroups = (user) => {
-  const groups = isStandalone()
+  const groups = forTrip(isStandalone()
     ? MENU_GROUPS
-    : MENU_GROUPS.map((g) => (g.id === 'mine' ? { ...g, items: [...g.items, INSTALL_ITEM] } : g));
+    : MENU_GROUPS.map((g) => (g.id === 'mine' ? { ...g, items: [...g.items, INSTALL_ITEM] } : g)));
   if (!user?.isAdmin) return groups;
   return [...groups, { ...ADMIN_GROUP, items: ADMIN_GROUP.items.filter((item) => !item.siteAdminOnly || user.isSiteAdmin) }];
 };

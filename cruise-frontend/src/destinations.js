@@ -1,10 +1,12 @@
 // מדריכי היעדים במסלול ההפלגה. המבנה זהה למדריך לרומא (RomeGuide.jsx).
 // המלצות על מסעדות וחנויות מבוססות על מקומות ותיקים ומוכרים, אבל כדאי לבדוק שהם עדיין פתוחים.
-import { cruiseDayNumber, portHours, scheduleDay, shortDate } from './tripSchedule';
+import { cruiseDayNumber, portHours, scheduleDays, shortDate } from './tripSchedule';
 
-// "יום 3 · שלישי 17.08 · 09:00–23:00", מלוח הטיול
+// "יום 3 · שלישי 17.08 · 09:00–23:00", מלוח הטיול. בטיול אחר אין את הימים האלה, ואז ריק
+// (המדריכים לא מוצגים שם, tripFeatures.js), כדי שהקובץ ייטען בלי להפיל את האתר
 const dayLabel = (id) => {
-  const d = scheduleDay(id);
+  const d = scheduleDays.find((x) => x.id === id);
+  if (!d) return '';
   return `יום ${cruiseDayNumber(id)} · ${d.weekday} ${shortDate(d.date)} · ${portHours(d)}`;
 };
 

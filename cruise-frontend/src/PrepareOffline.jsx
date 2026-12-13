@@ -6,7 +6,8 @@ import { prepSummary } from './offlinePlan';
 import { PHASES, getPrepared, prepareForCruise } from './offlinePrep';
 import { entriesOf, syncNow, useOutbox } from './outbox';
 import { useUser } from './session';
-import { embarkDay, fullDate } from './tripSchedule';
+import { embarkDay, features, fullDate } from './tripSchedule';
+import { tripWord } from './tripFeatures';
 import { reportReadiness } from './readiness';
 
 // דף "להתכונן להפלגה": כפתור אחד ששומר בטלפון את כל מה שצריך בלי אינטרנט (offlinePrep.js).
@@ -67,15 +68,16 @@ const PrepareOffline = () => {
     <div className="page">
       <article className="card">
         <header className="card__header">
-          <h1 className="card__title">להתכונן להפלגה</h1>
+          <h1 className="card__title">להתכונן ל{tripWord(features)}</h1>
           <p className="card__lead">
-            על הספינה האינטרנט בתשלום ולרוב לא זמין. לחיצה אחת כאן שומרת בטלפון את כל מה שצריך בלי אינטרנט
+            {features.cruise ? 'על הספינה האינטרנט בתשלום ולרוב לא זמין. ' : 'בטיול לא תמיד יש אינטרנט. '}
+            לחיצה אחת כאן שומרת בטלפון את כל מה שצריך בלי אינטרנט
           </p>
         </header>
 
         <div className="card__body prepare">
           <p>
-            כדאי ללחוץ יום או יומיים לפני העלייה לספינה ({fullDate(embarkDay.date)}), עם Wi-Fi טוב, ושוב אם משהו השתנה
+            כדאי ללחוץ יום או יומיים לפני {features.cruise ? 'העלייה לספינה' : 'היום הראשון של הטיול'} ({fullDate(embarkDay.date)}), עם Wi-Fi טוב, ושוב אם משהו השתנה
             בלו״ז. נשמרים: הלו״ז שלך וכל אירוע בו, התוכנית לכל יום, המשימות, הצ׳ק ליסט האישי והצ׳ק ליסט של החדר שלך,
             נקודות המפגש בימי הנמל, שעון הספינה, המפות במדריכים, התמונות, שערי המטבע ואזהרות המסע.
           </p>

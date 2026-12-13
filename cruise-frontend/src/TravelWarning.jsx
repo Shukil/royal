@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 // ולפני הטעינה הראשונה - תמונת המצב מ-29.09.2026 שלמטה
 const RESOURCE = '2a01d234-b2b0-4d46-baa0-cec05c401e7d';
 const COUNTRIES = { it: 'איטליה', gr: 'יוון', tr: 'תורכיה' };
-const NSC_PAGE = 'https://www.gov.il/he/departments/dynamiccollectors/travel-warnings-nsc';
+export const NSC_PAGE = 'https://www.gov.il/he/departments/dynamiccollectors/travel-warnings-nsc';
 
 const SNAPSHOT_DATE = '29.09.2026';
 const SNAPSHOT = {

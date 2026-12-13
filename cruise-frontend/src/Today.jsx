@@ -10,7 +10,7 @@ import { TodayShopping } from './ShoppingList';
 import { RSVP_LABELS, formatWhen, categoryIcon } from './eventTypes';
 import { getToken } from './session';
 import { at, clockAt, tzMinutes } from './tripDays';
-import { embarkDay } from './tripSchedule';
+import { embarkDay, features } from './tripSchedule';
 import { openHelperChat } from './helperChatOpen';
 
 const MINUTE = 60 * 1000;
@@ -107,7 +107,8 @@ const Clocks = ({ day, next, now, preview }) => {
   const { days, save, error } = useShipClock();
   const [editing, setEditing] = useState(false);
 
-  const onShip = day.date >= CRUISE_START;
+  // שעון הספינה רק בהפלגה, מיום העלייה לספינה
+  const onShip = features.cruise && day.date >= CRUISE_START;
   const ship = onShip ? days[day.date] : null;
   const shipShift = ship?.shift || 0;
   const local = clockAt(now, day.tz);
@@ -299,9 +300,9 @@ const Today = ({ day, next, now, preview }) => {
       </section>
 
       <nav className="today__links" aria-label="קיצורי דרך להיום">
-        <Link to={day.guide.to} className="btn btn--gold">{day.guide.label}</Link>
+        {day.guide && <Link to={day.guide.to} className="btn btn--gold">{day.guide.label}</Link>}
         <Link to="/schedule" className="btn btn--outline">📅 הלו״ז המלא</Link>
-        <Link to="/itinerary" className="btn btn--outline">🗺️ המסלול</Link>
+        {features.main && <Link to="/itinerary" className="btn btn--outline">🗺️ המסלול</Link>}
         <button type="button" className="btn btn--outline" onClick={openHelperChat}>💬 שאלות מהירות</button>
       </nav>
 

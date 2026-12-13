@@ -307,3 +307,30 @@
   gap: 0.75rem;
   margin-top: 1.25rem;
 }
+
+/* מספרי חירום של טיול (AdminTrips.jsx) */
+.trip-admin__lines {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+.trip-admin__line {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  align-items: end;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.trip-admin__line .field {
+  margin: 0;
+}
+.trip-admin__check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+}

@@ -18,7 +18,8 @@ const MAX_LENGTH = 200;
 const byId = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));
 const groupOf = Object.fromEntries(GROUPS.flatMap((g) => g.questions.map((q) => [q.id, g])));
 // כשלא מצאנו תשובה ואין משהו קרוב: השאלות הנפוצות
-const POPULAR = ['today', 'boardBy', 'nextEvent', 'sos'];
+// (רק שאלות שיש בטיול הזה: בטיול שאינו הפלגה אין "מתי חוזרים לספינה")
+const POPULAR = ['today', 'boardBy', 'nextEvent', 'sos'].filter((id) => byId[id]);
 
 // שאלה בלי תשובה נשלחת לשרת, רק הטקסט. בלי אינטרנט היא פשוט לא נשלחת
 const reportUnanswered = (text) => {

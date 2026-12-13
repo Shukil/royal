@@ -1,7 +1,8 @@
-import { scheduleDay } from './tripSchedule';
+import { scheduleDays } from './tripSchedule';
 
 // התאריכים של כל יעד, לפי ימי לוח הטיול
-const datesOf = (...ids) => ids.map((id) => scheduleDay(id).date);
+// בטיול אחר אין את הימים האלה, ואז אין תאריכים (ולא נופלים בטעינה)
+const datesOf = (...ids) => ids.map((id) => scheduleDays.find((d) => d.id === id)?.date).filter(Boolean);
 
 // מזג האוויר הצפוי בכל יעד בתאריכי הטיול.
 // climate: ממוצע של 12–22 באוגוסט ב-2016–2025, מנתוני הארכיון של Open-Meteo (ERA5).
