@@ -261,9 +261,13 @@ const Journal = () => {
 
   useEffect(() => {
     if (!info?.connected) return undefined;
-    drain();
+    // מתחילים אחרי הציור, ולא באמצע ה-effect
+    const start = setTimeout(drain, 0);
     window.addEventListener('online', drain);
-    return () => window.removeEventListener('online', drain);
+    return () => {
+      clearTimeout(start);
+      window.removeEventListener('online', drain);
+    };
   }, [info?.connected, drain]);
 
   if (!getToken()) {
