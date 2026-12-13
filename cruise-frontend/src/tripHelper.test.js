@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { at, tripDays } from './tripDays';
 import { firstDay, lastDay } from './tripSchedule';
-import { GROUPS, QUESTIONS, answerQuestion, formatLeft, portDayDate, tripPhase } from './tripHelper';
+import { GROUPS, QUESTIONS, answerQuestion, formatLeft, groupsFor, portDayDate, tripPhase } from './tripHelper';
 import { GREECE_POLICE, MFA_SITUATION_ROOM, SHIP_FROM_HOME, SOS_NUMBER, missions } from './emergencyData';
 
 const MINUTE = 60 * 1000;
@@ -416,5 +416,27 @@ describe('פרטים מדף "פרטים לצ׳אט"', () => {
         for (const n of found) expect(known.has(n), `${q.id}: ${n}`).toBe(true);
       }
     }
+  });
+});
+
+describe('השאלות לפי סוג הטיול', () => {
+  const idsFor = (f) => groupsFor(f).flatMap((g) => g.questions.map((q) => q.id));
+
+  it('בהפלגה שלנו מופיעות כל השאלות', () => {
+    expect(idsFor({ cruise: true, main: true })).toEqual(QUESTIONS.map((q) => q.id));
+  });
+
+  it('בטיסה או בטיול בארץ: בלי ספינה, נמל ומדריכי ההפלגה', () => {
+    const groups = groupsFor({ cruise: false, main: false });
+    expect(groups.map((g) => g.id)).not.toContain('port');
+    const ids = idsFor({ cruise: false, main: false });
+    for (const id of ['shipClock', 'boardBy', 'muster', 'missedShip', 'weather', 'callShip']) expect(ids).not.toContain(id);
+    for (const id of ['today', 'tomorrow', 'nextEvent', 'tasks', 'sos', 'lost', 'passport', 'medical']) expect(ids).toContain(id);
+  });
+
+  it('בהפלגה אחרת: שעות החזרה לספינה ונקודת המפגש, בלי המדריכים של ההפלגה שלנו', () => {
+    const ids = idsFor({ cruise: true, main: false });
+    for (const id of ['shipClock', 'boardBy', 'meeting', 'aboard']) expect(ids).toContain(id);
+    for (const id of ['weather', 'sights', 'muster', 'missedShip']) expect(ids).not.toContain(id);
   });
 });

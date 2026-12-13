@@ -6,6 +6,7 @@
 import bundled from '../../utils/tripSchedule.json';
 import { TRIP_KEY, pickTrip } from './tripSource';
 import { scopedKey } from './tripSelection';
+import { featuresFor } from './tripFeatures';
 
 // לכל טיול עותק משלו במכשיר (tripSelection.js)
 const readSaved = () => {
@@ -18,6 +19,9 @@ const readSaved = () => {
 
 // הטיול שמוצג: name, kind, ship ו-days
 export const trip = pickTrip(readSaved(), bundled);
+
+// אילו חלקים של האתר שייכים לטיול הזה (tripFeatures.js): cruise, main ו-kind
+export const features = featuresFor(trip, bundled.slug);
 
 // "2027-08-17" -> "שלישי"
 export const weekdayOf = (date) =>
@@ -45,7 +49,9 @@ export const scheduleDay = (id) => {
 
 export const firstDay = scheduleDays[0];
 export const lastDay = scheduleDays.at(-1);
-export const embarkDay = scheduleDays.find((d) => d.embark);
+// יום העלייה לספינה. בטיול שאינו הפלגה (או בהפלגה בלי יום עלייה מסומן) זה היום הראשון, כמו בשרת (utils/trip.js),
+// כדי שכל מה שסופר ממנו (ספירה לאחור, "לפני ההפלגה") יעבוד ולא יפיל את האתר
+export const embarkDay = scheduleDays.find((d) => d.embark) || scheduleDays[0];
 
 // הימים לפני ההפלגה (ברומא), עד יום העלייה לספינה כולל
 export const beforeCruiseDays = scheduleDays.slice(0, scheduleDays.indexOf(embarkDay) + 1);

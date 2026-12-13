@@ -5,7 +5,8 @@ import { findTripDay, useTripClock } from './tripDays';
 import OdysseyInfo from './OdysseyInfo';
 import { destinations, guideOrder } from './destinations';
 import { photos } from './photos';
-import { beforeCruiseDays, dateRangeLabel, embarkDay } from './tripSchedule';
+import { beforeCruiseDays, dateRangeLabel, embarkDay, features } from './tripSchedule';
+import TripHome from './TripHome';
 
 // מסך "היום" מוצג רק בימי הטיול עצמם, אז הוא (ואיתו התוכנית, המשימות ומזג האוויר) נטען רק אז
 // ולא מכביד על הכניסה לאתר בשאר השנה
@@ -244,4 +245,7 @@ const Home = () => {
   );
 };
 
-export default Home;
+// דף הבית עם הסצנות מספר על ההפלגה שלנו. בכל טיול אחר מוצג דף בית פשוט של הטיול (TripHome.jsx)
+const HomePage = () => (features.main ? <Home /> : <TripHome />);
+
+export default HomePage;

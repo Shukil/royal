@@ -77,6 +77,7 @@ app.use('/api/polls', require('./routes/polls'));
 app.use('/api/helper', require('./routes/helper'));
 // יומן זיכרונות: תמונות ב-Google Drive ושורה לכל יום
 app.use('/api/journal', require('./routes/journal'));
+app.use('/api/whats-new', require('./routes/whatsNew'));
 
 // שגיאות מכל הנתיבים
 app.use(require('./middleware/errors'));

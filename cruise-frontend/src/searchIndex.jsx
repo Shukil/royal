@@ -9,6 +9,8 @@ import DestinationGuide from './DestinationGuide';
 import OdysseyInfo from './OdysseyInfo';
 import Emergency from './Emergency';
 import Itinerary from './Itinerary';
+import { features } from './tripSchedule';
+import { pathAllowed } from './tripFeatures';
 
 // החיפוש עובר על התוכן של הדפים עצמם: כל דף מרונדר ל-HTML (בלי להציג אותו) ומפורק לקטעים.
 // כך כל תוכן שנוסף לדפים נכנס לחיפוש לבד, בלי רשימה נפרדת לתחזק
@@ -18,7 +20,8 @@ const PAGES = [
   { path: '/itinerary', element: <Itinerary /> },
   { path: '/odyssey', element: <OdysseyInfo /> },
   { path: '/emergency', element: <Emergency /> },
-];
+  // בטיול שאינו ההפלגה שלנו לא מחפשים בדפים שנכתבו לה (tripFeatures.js)
+].filter((p) => pathAllowed(p.path, features));
 
 // הקטעים שמחפשים בהם. לוקחים רק את החיצוני (פריט ברשימה, ולא הפסקה שבתוכו)
 const BLOCKS = 'details, li, tr, .fact, .phrase, p, h3';

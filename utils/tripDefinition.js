@@ -46,6 +46,11 @@ const plainTrip = (trip) => {
     days: (t.days || []).map((d) => ({ ...d })),
     systemEvents: (t.systemEvents || []).map((e) => ({ ...e })),
     systemTasks: (t.systemTasks || []).map((e) => ({ ...e })),
+    // מספרי החירום שמנהלי האתר הוסיפו לטיול (routes/trip.js שולח אותם לאתר)
+    emergency: {
+      lines: (t.emergency?.lines || []).map((l) => ({ label: l.label, number: l.number, whatsapp: Boolean(l.whatsapp) })),
+      note: t.emergency?.note || '',
+    },
     updatedAt: t.updatedAt ? new Date(t.updatedAt).toISOString() : null,
     // לא נשלח לאתר (routes/trip.js בוחר שדות): רק מנהלים רואים אותו
     inviteCode: t.inviteCode || null,
