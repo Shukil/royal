@@ -93,7 +93,7 @@ describe('הקבוצות', () => {
     expect(GROUPS.map((g) => g.title)).toEqual(['היום והשעון', 'הספינה והנמל', 'שלי', 'חירום']);
     const ids = QUESTIONS.map((q) => q.id);
     expect(new Set(ids).size).toBe(ids.length);
-    const known = ['events', 'shipClock', 'plan', 'tasks', 'checklist', 'cabinTasks', 'portDay', 'helperInfo'];
+    const known = ['events', 'shipClock', 'plan', 'tasks', 'checklist', 'cabinTasks', 'portDay', 'helperInfo', 'forecast'];
     for (const q of QUESTIONS) {
       expect(q.label, q.id).toBeTruthy();
       expect(q.needs.every((n) => known.includes(n)), q.id).toBe(true);
