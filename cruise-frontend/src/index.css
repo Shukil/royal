@@ -37,4 +37,5 @@
 @import './styles/helper.css'; /* שאלות מהירות (TripHelper.jsx) */
 @import './styles/prepare.css'; /* להתכונן להפלגה (PrepareOffline.jsx) */
 @import './styles/polls.css'; /* סקרים (Polls.jsx) */
+@import './styles/journal.css'; /* יומן זיכרונות (Journal.jsx) */
 @import './styles/print.css'; /* דף לגיבוי בהדפסה (PrintBackup.jsx) */

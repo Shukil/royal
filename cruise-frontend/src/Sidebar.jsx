@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Backpack, BedDouble, Bug, CalendarDays, ClipboardCheck, ClipboardList, Compass, ConciergeBell, Download, FolderOpen, LifeBuoy, ListChecks,
+  Backpack, BedDouble, Bug, CalendarDays, Camera, ClipboardCheck, ClipboardList, Compass, ConciergeBell, Download, FolderOpen, LifeBuoy, ListChecks,
   Map as MapIcon, Megaphone, MessageCircleQuestionMark, Printer, Ship, Smartphone, Users, Vote, Wrench,
 } from 'lucide-react';
 import FamilyMark from './FamilyMark';
@@ -21,6 +21,7 @@ const MENU_GROUPS = [
       { path: '/plan', label: 'תוכנית הטיול', icon: ClipboardList },
       { path: '/tasks', label: 'משימות', icon: ListChecks },
       { path: '/polls', label: 'סקרים', icon: Vote },
+      { path: '/journal', label: 'יומן זיכרונות', icon: Camera },
       { path: '/itinerary', label: 'המסלול שלנו', icon: MapIcon },
       { path: '/guides', label: 'מדריכי יעדים', icon: Compass },
     ],

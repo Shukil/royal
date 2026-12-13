@@ -69,6 +69,8 @@ app.use('/api/admin', require('./routes/admin'));
 app.use('/api/announcements', require('./routes/announcements'));
 app.use('/api/polls', require('./routes/polls'));
 app.use('/api/helper', require('./routes/helper'));
+// יומן זיכרונות: תמונות ב-Google Drive ושורה לכל יום
+app.use('/api/journal', require('./routes/journal'));
 
 // שגיאות מכל הנתיבים
 app.use(require('./middleware/errors'));
