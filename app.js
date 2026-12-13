@@ -54,6 +54,7 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/trip', require('./routes/trip'));
 app.use('/api/cabin-tasks', require('./routes/cabinTasks'));
 app.use('/api/personal-checklist', require('./routes/personalChecklist'));
+app.use('/api/shopping-list', require('./routes/shoppingList'));
 app.use('/api/events', require('./routes/events'));
 app.use('/api/ship-clock', require('./routes/shipClock'));
 app.use('/api/port-day', require('./routes/portDay'));

@@ -6,6 +6,7 @@ import Weather from './Weather';
 import TravelWarning from './TravelWarning';
 import PortDay from './PortDay';
 import { TodayPlan, TodayTasks } from './TodayPlan';
+import { TodayShopping } from './ShoppingList';
 import { RSVP_LABELS, formatWhen, categoryIcon } from './eventTypes';
 import { getToken } from './session';
 import { at, clockAt, tzMinutes } from './tripDays';
@@ -236,7 +237,7 @@ const Today = ({ day, next, now, preview }) => {
             <span dir="ltr" className="today__nowrap">{day.arrive && day.depart ? times : day.depart || day.arrive}</span>
           </p>
         )}
-        {day.weather && <Weather id={day.weather} date={day.date} compact />}
+        <Weather id={day.weather} date={day.date} day={day} compact />
       </header>
 
       <Clocks day={day} next={next} now={now} preview={preview} />
@@ -256,6 +257,7 @@ const Today = ({ day, next, now, preview }) => {
 
       {getToken() && <TodayPlan day={day} />}
       {getToken() && <TodayTasks day={day} preview={preview} />}
+      {getToken() && <TodayShopping day={day} preview={preview} />}
 
       <section className="today__section" aria-labelledby="today-events">
         <h2 id="today-events" className="today__subtitle">מה בלו״ז היום</h2>
