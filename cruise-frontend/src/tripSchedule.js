@@ -1,8 +1,21 @@
-// לוח ימי הטיול מהשרת (utils/tripSchedule.json): המקור היחיד לתאריכים, לאזורי הזמן ולשעות הנמל.
-// השרת והאתר קוראים את אותו קובץ. כאן הוא נכנס לאתר בזמן הבנייה, כך שהוא זמין מיד,
-// גם בלי אינטרנט על הספינה וגם כשהשרת ב-Render עוד מתעורר.
-// כל שאר הקבצים באתר לוקחים מכאן תאריכים ושעות, ולא כותבים אותם בעצמם
-import schedule from '../../utils/tripSchedule.json';
+// לוח ימי הטיול: המקור היחיד באתר לתאריכים, לאזורי הזמן ולשעות הנמל, ולמה שמוצג בכל יום.
+// הטיול מגיע מהשרת (/api/trip, שנשמר במכשיר ב-tripSync.js), ועד שיש כזה מהעותק שנבנה עם האתר
+// (utils/tripSchedule.json, אותו קובץ שהשרת עובד איתו כשאין טיול במסד). כך הוא זמין מיד,
+// גם בלי אינטרנט על הספינה וגם כשהשרת ב-Render עוד מתעורר. הוא נקבע פעם אחת בפתיחת האתר,
+// ושינוי מהשרת נכנס בפתיחה הבאה. כל שאר הקבצים באתר לוקחים מכאן תאריכים ושעות, ולא כותבים אותם בעצמם
+import bundled from '../../utils/tripSchedule.json';
+import { TRIP_KEY, pickTrip } from './tripSource';
+
+const readSaved = () => {
+  try {
+    return localStorage.getItem(TRIP_KEY);
+  } catch {
+    return null;
+  }
+};
+
+// הטיול שמוצג: name, kind, ship ו-days
+export const trip = pickTrip(readSaved(), bundled);
 
 // "2027-08-17" -> "שלישי"
 export const weekdayOf = (date) =>
@@ -18,8 +31,9 @@ export const fullDate = (date) => date.split('-').reverse().join('.');
 export const dateRangeLabel = (from, to) =>
   from.slice(0, 7) === to.slice(0, 7) ? `${from.slice(8)}–${shortDate(to)}` : `${shortDate(from)}–${shortDate(to)}`;
 
-// כל יום: id, date, tz, ולפי הצורך embark, sea, arrive, depart, boardBy. בנוסף weekday בעברית
-export const scheduleDays = schedule.days.map((d) => ({ ...d, weekday: weekdayOf(d.date) }));
+// כל יום: id, date, tz, ולפי הצורך embark, sea, arrive, depart, boardBy, ומה שמוצג בו (place, kicker, note...).
+// בנוסף weekday בעברית
+export const scheduleDays = trip.days.map((d) => ({ ...d, weekday: weekdayOf(d.date) }));
 
 export const scheduleDay = (id) => {
   const day = scheduleDays.find((d) => d.id === id);

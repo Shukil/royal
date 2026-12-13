@@ -80,6 +80,8 @@ const subscribe = (onChange) => {
     window.removeEventListener('storage', onChange);
   };
 };
+// לקוד שלא ב-React (למשל tripSync.js): נקרא בכל שינוי בהתחברות
+export const subscribeSession = subscribe;
 export const useUser = () => useSyncExternalStore(subscribe, getUser, () => null);
 export const useToken = () => useSyncExternalStore(subscribe, getToken, () => null);
 
