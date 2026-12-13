@@ -1,5 +1,5 @@
 import { destinations } from './destinations';
-import { TRIP_NAME } from './brand';
+import { TRIP_DATE, TRIP_NAME } from './brand';
 import { photos } from './photos';
 
 // המראה של כותרת הדף לפי הכתובת: צבע לפי הקבוצה בתפריט (styles/tokens.css),
@@ -73,5 +73,5 @@ export const pageTitle = (pathname) => {
   let name = TITLES[pathname];
   if (guide && destinations[guide[1]]) name = `המדריך ל${destinations[guide[1]].name}`;
   else if (pathname.startsWith('/schedule/')) name = 'אירוע';
-  return name && pathname !== '/' ? `${name} · ${TRIP_NAME}` : `${TRIP_NAME} · אוגוסט 2027`;
+  return name && pathname !== '/' ? `${name} · ${TRIP_NAME}` : `${TRIP_NAME} · ${TRIP_DATE}`;
 };

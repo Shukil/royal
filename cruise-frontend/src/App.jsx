@@ -12,6 +12,8 @@ import api, { serverReachable } from './api';
 import useOutboxSync from './useOutboxSync';
 import { useReadinessReport } from './readiness';
 import { creditOf, pageTheme, pageTitle } from './pageTheme';
+import { features } from './tripSchedule';
+import { pathAllowed } from './tripFeatures';
 import {
   clearSession, confirmLogOut, getLastActivity, getToken, saveLastActivity, saveToken, saveUser, shouldLogOut, shouldRenew, tokenInfo,
   useToken, useUser,
@@ -183,6 +185,9 @@ const useSessionTimeout = (token) => {
   }, [token]);
 };
 
+// דפים שנכתבו להפלגה שלנו לא נפתחים בטיול אחר (tripFeatures.js), גם מקישור ישן: עוברים לדף הבית
+const onlyFor = (path, element) => (pathAllowed(path, features) ? element : <Navigate to="/" replace />);
+
 const AppLayout = () => {
   const location = useLocation();
   useScrollToTopOnNavigate();
@@ -246,11 +251,11 @@ const AppLayout = () => {
               <Route path="/reset-password" element={<ResetPassword />} />
               <Route path="/cabin" element={<CabinDetails />} />
               <Route path="/personal-checklist" element={<PersonalChecklist />} />
-              <Route path="/rome-guide" element={<RomeGuide />} />
-              <Route path="/odyssey" element={<OdysseyInfo />} />
-              <Route path="/itinerary" element={<Itinerary />} />
-              <Route path="/guides" element={<Guides />} />
-              <Route path="/guide/:id" element={<DestinationGuide />} />
+              <Route path="/rome-guide" element={onlyFor('/rome-guide', <RomeGuide />)} />
+              <Route path="/odyssey" element={onlyFor('/odyssey', <OdysseyInfo />)} />
+              <Route path="/itinerary" element={onlyFor('/itinerary', <Itinerary />)} />
+              <Route path="/guides" element={onlyFor('/guides', <Guides />)} />
+              <Route path="/guide/:id" element={onlyFor('/guide', <DestinationGuide />)} />
               <Route path="/cabin-checklist" element={<CabinChecklist />} />
               <Route path="/emergency" element={<Emergency />} />
               <Route path="/install" element={<Install />} />
