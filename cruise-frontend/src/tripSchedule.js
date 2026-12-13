@@ -5,10 +5,12 @@
 // ושינוי מהשרת נכנס בפתיחה הבאה. כל שאר הקבצים באתר לוקחים מכאן תאריכים ושעות, ולא כותבים אותם בעצמם
 import bundled from '../../utils/tripSchedule.json';
 import { TRIP_KEY, pickTrip } from './tripSource';
+import { scopedKey } from './tripSelection';
 
+// לכל טיול עותק משלו במכשיר (tripSelection.js)
 const readSaved = () => {
   try {
-    return localStorage.getItem(TRIP_KEY);
+    return localStorage.getItem(scopedKey(TRIP_KEY));
   } catch {
     return null;
   }

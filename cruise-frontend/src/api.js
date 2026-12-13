@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { clearSession, getToken } from './session';
+import { TRIP_PARAM, currentTripId, writeSelection } from './tripSelection';
 
 // כתובת השרת. אפשר לשנות בלי לגעת בקוד דרך VITE_API_URL בקובץ .env של הפרונטנד
 export const API_BASE = import.meta.env.VITE_API_URL || 'https://royal-q8gn.onrender.com/api';
@@ -40,6 +41,9 @@ export const isServerSlow = () => slow;
 api.interceptors.request.use((config) => {
   const token = getToken();
   if (token) config.headers.Authorization = `Bearer ${token}`;
+  // הטיול שנבחר במכשיר (tripSelection.js). בקשה שכבר מציינת טיול (למשל לפני מעבר לטיול) נשארת כמו שהיא
+  const trip = currentTripId();
+  if (trip && config.params?.[TRIP_PARAM] === undefined) config.params = { ...config.params, [TRIP_PARAM]: trip };
   started();
   return config;
 });
@@ -54,6 +58,13 @@ api.interceptors.response.use(
     // ההתחברות פגה או בוטלה (למשל אחרי 15 דקות בלי פעילות, או החלפת סיסמה במכשיר אחר): מתנתקים,
     // והאתר מעביר לדף ההתחברות (App.jsx)
     if (error.response?.status === 401 && getToken()) clearSession();
+    // הטיול שנבחר במכשיר כבר לא שלו (למשל הוסר ממנו): חוזרים לטיול שהשרת בוחר
+    const trip = currentTripId();
+    if (error.response?.status === 403 && error.response.data?.code === 'TRIP_ACCESS' && trip
+      && error.config?.params?.[TRIP_PARAM] === trip) {
+      writeSelection(null);
+      if (typeof window !== 'undefined') window.location.reload();
+    }
     return Promise.reject(error);
   },
 );

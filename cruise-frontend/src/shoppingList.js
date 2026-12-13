@@ -2,11 +2,13 @@ import { useCallback, useEffect, useSyncExternalStore } from 'react';
 import api from './api';
 import { tripDays } from './tripDays';
 import { dayLabel } from './planChecks';
+import { scopedKey } from './tripSelection';
 
 // רשימת מזכרות וקניות: הרשימה נשמרת בטלפון (localStorage) ובשרת.
 // כל שינוי נשמר קודם בטלפון, ונשלח לשרת כשיש חיבור. כך הרשימה עובדת גם בנמל בלי אינטרנט.
 // רשימה אישית של משתמש אחד, אז כשיש שני עותקים, האחרון שנשמר הוא שקובע
-const KEY = 'royal-shopping-list';
+// לכל טיול רשימה משלו (tripSelection.js)
+const KEY = scopedKey('royal-shopping-list');
 const CHANGE = 'royal-shopping-change';
 
 // הימים שאפשר לקנות בהם: כל הימים חוץ מהימים בים

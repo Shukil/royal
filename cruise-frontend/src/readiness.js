@@ -3,11 +3,13 @@ import api from './api';
 import { isStandalone } from './installPrompt';
 import { getPrepared } from './offlinePrep';
 import { readinessPayload, shouldReport } from './readinessRules';
+import { scopedKey } from './tripSelection';
 
 // האתר מדווח לשרת על ההכנות לטיול של המשתמש (routes/readiness.js), לדף "מי מוכן לטיול" של המנהלים:
 // האם האתר מותקן כאפליקציה, ומתי לחצו "להתכונן להפלגה" ומה נשמר. רק כשיש חיבור,
 // ולכל היותר פעם ב-12 שעות (readinessRules.js), אלא אם משהו השתנה (למשל אחרי הכנה חדשה)
-const LAST_KEY = 'readiness-reported';
+// הדיווח שייך לטיול שמוצג (tripSelection.js)
+const LAST_KEY = scopedKey('readiness-reported');
 
 const readLast = () => {
   try {

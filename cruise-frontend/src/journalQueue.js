@@ -1,3 +1,5 @@
+import { currentTripId } from './tripSelection';
+
 // תמונות ליומן שעוד לא עלו (אין אינטרנט, או ש-Drive לא ענה) נשמרות בטלפון, ב-IndexedDB,
 // ועולות כשהחיבור חוזר. כל פריט שמור עם מזהה המשתמש, כך שמי שמתחבר באותו מכשיר מעלה רק את שלו
 const DB_NAME = 'royal-journal';
@@ -40,12 +42,15 @@ export const queueUpload = (user, item) =>
     ...item,
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     user,
+    // התמונה שייכת ליומן של הטיול שמוצג עכשיו, ועולה רק כשהטיול הזה מוצג שוב
+    trip: currentTripId(),
     addedAt: Date.now(),
   }));
 
 export const listQueued = async (user) => {
   const items = (await run('readonly', (store) => store.index('user').getAll(user))) || [];
-  return items.sort((a, b) => a.addedAt - b.addedAt);
+  const trip = currentTripId();
+  return items.filter((item) => (item.trip || null) === trip).sort((a, b) => a.addedAt - b.addedAt);
 };
 
 export const removeQueued = (id) => run('readwrite', (store) => store.delete(id));
