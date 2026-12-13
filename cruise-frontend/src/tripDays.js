@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { destinations } from './destinations';
-import { scheduleDays } from './tripSchedule';
+import { features, scheduleDays } from './tripSchedule';
 
 // ימי הטיול למסך "היום" בדף הבית: שלושה ימים ברומא ושמונת ימי ההפלגה.
 // הכול מגיע מהטיול (tripSchedule.js): התאריכים, אזורי הזמן ושעות הנמל, ומה שמוצג בכל יום
@@ -19,7 +19,8 @@ const guideLink = (key) => GUIDES[key]
 const CONTENT = ['place', 'emoji', 'country', 'kicker', 'note', 'weather', 'planMargin', 'planMarginWhy', 'boardByLabel', 'boardVerb'];
 const contentOf = (d) => {
   const content = Object.fromEntries(CONTENT.filter((k) => d[k] !== undefined && d[k] !== null).map((k) => [k, d[k]]));
-  return { ...content, guide: guideLink(d.guide) };
+  // המדריכים נכתבו להפלגה שלנו, ובטיול אחר אין קישור למדריך (tripFeatures.js)
+  return { ...content, guide: features.main ? guideLink(d.guide) : null };
 };
 
 export const dayContent = Object.fromEntries(scheduleDays.map((d) => [d.id, contentOf(d)]));
