@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import api from './api';
+import { monthText, passportMark } from './passportText';
 import { useUser } from './session';
 
 const NO_NET = 'לא הצלחנו לטעון. צריך חיבור לאינטרנט.';
@@ -39,6 +40,7 @@ const AdminReadiness = () => {
   if (user && !user.isAdmin) return <Navigate to="/" replace />;
 
   const t = data?.totals;
+  const passportNeeded = Boolean(data?.passport?.needed);
 
   return (
     <div className="page">
@@ -57,6 +59,7 @@ const AdminReadiness = () => {
           {t && (
             <p className="admin-summary">
               {t.people} רשומים · {t.push} עם התראות · {t.installed} התקינו · {t.prepared} שמרו להפלגה · {t.longLogin} בחרו &quot;השאר אותי מחובר&quot;
+              {passportNeeded && ` · ${t.passportOk} דרכונים בתוקף · ${t.passportRenew} צריכים לחדש`}
             </p>
           )}
 
@@ -64,6 +67,7 @@ const AdminReadiness = () => {
             <p className="field__hint">
               הנתונים מתעדכנים כשכל אחד פותח את האתר עם חיבור. כדי להזכיר לכולם, אפשר לשלוח <Link to="/admin/announcements">הודעה לכולם</Link>.
               &quot;השאר אותי מחובר&quot; חשוב כדי שלא יתבקשו להתחבר שוב באמצע הטיול, כשאין אינטרנט.
+              {passportNeeded && ` דרכון צריך להיות בתוקף עד ${monthText(data.passport.neededMonth)} לפחות. כל אחד ממלא רק חודש ושנה בצ'ק ליסט האישי.`}
             </p>
           )}
 
@@ -97,6 +101,7 @@ const AdminReadiness = () => {
                         {p.prepAt ? `${PREP_TEXT[p.prepResult] || 'נשמר'} ב-${dateOf(p.prepAt)}` : 'שמר להפלגה'}
                       </Mark>
                       <Mark ok={p.longLogin}>השאר אותי מחובר</Mark>
+                      {passportNeeded && passportMark(p) && <Mark ok={passportMark(p).ok}>{passportMark(p).text}</Mark>}
                     </div>
                     <span className="field__hint">
                       {p.seenAt ? `פתח/ה את האתר לאחרונה ב-${dateOf(p.seenAt)}` : 'עוד לא פתח/ה את האתר מאז שהדף נוסף'}
