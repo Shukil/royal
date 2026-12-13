@@ -126,7 +126,38 @@
   border-radius: var(--radius-md);
   background: var(--surface);
 }
+.ship-distance {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.ship-distance p {
+  margin: 0;
+}
+.ship-distance .btn {
+  justify-self: start;
+}
+.ship-distance__main {
+  font-size: 1.05rem;
+}
+.ship-distance__hint {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+.ship-distance__status {
+  font-weight: 600;
+}
+.ship-distance__status--warn {
+  color: var(--warn);
+}
+.ship-distance__status--late {
+  color: var(--danger);
+}
 .meeting__title,
+.ship-distance__title,
 .aboard__title {
   margin: 0;
   font-size: 1.05rem;
