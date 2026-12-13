@@ -14,7 +14,10 @@ const { validateTrip } = require('./tripDefinition');
 const KINDS = ['cruise', 'flight', 'land'];
 const KIND_LABELS = { cruise: 'הפלגה', flight: 'טיסה', land: 'טיול בארץ' };
 const MAX_DAYS = 60;
-const LIMITS = { name: 80, ship: 60, place: 60, emoji: 8, kicker: 80, note: 400 };
+const LIMITS = { name: 80, ship: 60, place: 60, emoji: 8, kicker: 80, note: 400, emergencyLabel: 60, emergencyNote: 600 };
+const MAX_EMERGENCY_LINES = 12;
+// מספר טלפון: ספרות, רווחים, מקפים וסוגריים, עם + בהתחלה אם צריך
+const PHONE_RE = /^\+?[\d\s()-]{2,24}$/;
 const TEXT_LABELS = { place: 'המקום', emoji: 'האימוג׳י', kicker: 'הכותרת', note: 'ההערה' };
 const TIME_KEYS = ['arrive', 'depart', 'boardBy'];
 const TIME_LABELS = { arrive: 'שעת ההגעה', depart: 'שעת ההפלגה', boardBy: 'שעת החזרה לספינה' };
@@ -59,6 +62,28 @@ const makeSlug = (kind, startDate) => {
 
 // body: מה שנשלח. existing: הטיול כפי שהוא במסד (אובייקט רגיל), או null לטיול חדש.
 // מחזיר { trip: { name, kind, ship, days }, errors: [] }
+// מספרי החירום של הטיול: { lines: [{ label, number, whatsapp }], note }. שורה ריקה לגמרי מדלגים עליה
+const normalizeEmergency = (input, errors) => {
+  const raw = input && typeof input === 'object' ? input : {};
+  const sent = Array.isArray(raw.lines) ? raw.lines : [];
+  if (sent.length > MAX_EMERGENCY_LINES) errors.push(`אפשר להוסיף עד ${MAX_EMERGENCY_LINES} מספרי חירום`);
+  const lines = [];
+  sent.slice(0, MAX_EMERGENCY_LINES).forEach((l, i) => {
+    const line = l && typeof l === 'object' ? l : {};
+    const label = clean(line.label);
+    const number = clean(line.number);
+    if (!label && !number) return;
+    const name = `מספר חירום ${i + 1}`;
+    if (!label) errors.push(`${name}: יש לכתוב למה המספר (למשל משטרה)`);
+    else if (label.length > LIMITS.emergencyLabel) errors.push(`${name}: התיאור יכול להכיל עד ${LIMITS.emergencyLabel} תווים`);
+    if (!PHONE_RE.test(number) || !/\d{2}/.test(number.replace(/\D/g, ''))) errors.push(`${name}: מספר הטלפון לא תקין`);
+    lines.push({ label, number, whatsapp: line.whatsapp === true });
+  });
+  const note = cleanNote(raw.note);
+  if (note.length > LIMITS.emergencyNote) errors.push(`ההערה למידע החירום יכולה להכיל עד ${LIMITS.emergencyNote} תווים`);
+  return { lines, note };
+};
+
 const normalizeTripInput = (body, existing = null) => {
   const errors = [];
   const input = body && typeof body === 'object' ? body : {};
@@ -164,7 +189,12 @@ const normalizeTripInput = (body, existing = null) => {
     }
   }
 
-  const trip = { name, kind, ship, days };
+  // בלי emergency בבקשה (למשל מסך ישן) מה שכבר שמור נשאר כמו שהוא
+  const emergency = input.emergency === undefined && existing
+    ? { lines: existing.emergency?.lines || [], note: existing.emergency?.note || '' }
+    : normalizeEmergency(input.emergency, errors);
+
+  const trip = { name, kind, ship, days, emergency };
   if (!errors.length) {
     // בדיקה אחרונה, אותה בדיקה שהשרת עושה לפני שהוא עובד עם טיול (utils/currentTrip.js)
     const finalErrors = validateTrip({ ...trip, systemEvents: existing?.systemEvents, systemTasks: existing?.systemTasks });
@@ -173,4 +203,4 @@ const normalizeTripInput = (body, existing = null) => {
   return { trip, errors: [...new Set(errors)] };
 };
 
-module.exports = { normalizeTripInput, makeSlug, KINDS, KIND_LABELS, LIMITS, MAX_DAYS };
+module.exports = { normalizeTripInput, makeSlug, KINDS, KIND_LABELS, LIMITS, MAX_DAYS, MAX_EMERGENCY_LINES };

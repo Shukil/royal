@@ -10,7 +10,8 @@ export const kindLabel = (kind) => KINDS.find((k) => k.value === kind)?.label ||
 
 // כמו בשרת
 export const MAX_DAYS = 60;
-export const LIMITS = { name: 80, ship: 60, place: 60, emoji: 8, kicker: 80, note: 400 };
+export const LIMITS = { name: 80, ship: 60, place: 60, emoji: 8, kicker: 80, note: 400, emergencyLabel: 60, emergencyNumber: 24, emergencyNote: 600 };
+export const MAX_EMERGENCY_LINES = 12;
 
 // אזורי זמן: ההפרש מ-UTC. ליד המוכרים כתוב איפה, כדי שלא צריך לחשב
 const TZ_HINTS = {
@@ -55,8 +56,12 @@ const blankDay = (date, tz) => ({
   key: newKey(), id: null, date, tz, type: 'land', place: '', emoji: '', kicker: '', note: '', arrive: '', depart: '', boardBy: '',
 });
 
+// מספר חירום בטופס (תיאור, מספר, והאם זה ווטסאפ)
+export const blankLine = () => ({ key: newKey(), label: '', number: '', whatsapp: false });
+
 export const newForm = () => ({
   id: null, name: '', kind: 'land', ship: '', primary: false, version: null, start: '', end: '', tz: DEFAULT_TZ, days: [],
+  emergencyLines: [], emergencyNote: '',
 });
 
 // טיול מהשרת לטופס
@@ -84,6 +89,8 @@ export const fromTrip = (trip) => ({
     depart: d.depart || '',
     boardBy: d.boardBy || '',
   })),
+  emergencyLines: (trip.emergency?.lines || []).map((l) => ({ key: newKey(), label: l.label, number: l.number, whatsapp: Boolean(l.whatsapp) })),
+  emergencyNote: trip.emergency?.note || '',
 });
 
 // שינוי התאריכים: הימים נשארים לפי הסדר (מה שכבר נכתב בהם נשאר), ומקבלים את התאריכים החדשים.
@@ -136,6 +143,12 @@ export const toPayload = (form) => ({
       ...times,
     };
   }),
+  emergency: {
+    lines: (form.emergencyLines || [])
+      .filter((l) => l.label.trim() || l.number.trim())
+      .map((l) => ({ label: l.label, number: l.number, whatsapp: Boolean(l.whatsapp) })),
+    note: form.emergencyNote || '',
+  },
 });
 
 // בדיקה מהירה לפני השליחה (השרת בודק הכול, וזה רק כדי לא לשלוח טופס ריק)
