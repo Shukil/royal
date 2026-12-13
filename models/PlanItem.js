@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tripScope } = require('../utils/tripScope');
 
 // פריט בתוכנית של יום בטיול (משותף לכל המשפחות): מה עושים, מתי, מי מצטרף ומה כבר הוזמן
 const planItemSchema = new mongoose.Schema({
@@ -16,5 +17,8 @@ const planItemSchema = new mongoose.Schema({
   updatedBy: { type: String, default: '' },
   updatedAt: { type: Date, default: Date.now },
 });
+
+// שייך לטיול (שדה trip, utils/tripScope.js)
+planItemSchema.plugin(tripScope);
 
 module.exports = mongoose.models.PlanItem || mongoose.model('PlanItem', planItemSchema);

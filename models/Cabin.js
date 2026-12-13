@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tripScope } = require('../utils/tripScope');
 
 // חדר של הקבוצה בספינה. type הוא סוג החדר (interior, balcony...), והאתר מציג לפיו את הפרטים
 // (cruise-frontend/src/cabins.js). firstNames: שמות פרטיים שמשובצים לחדר הזה כניחוש ראשוני בהרשמה.
@@ -10,5 +11,8 @@ const cabinSchema = new mongoose.Schema({
   firstNames: [{ type: String, trim: true }],
   musterStation: { type: String, default: '', trim: true },
 });
+
+// שייך לטיול (שדה trip, utils/tripScope.js)
+cabinSchema.plugin(tripScope);
 
 module.exports = mongoose.models.Cabin || mongoose.model('Cabin', cabinSchema);

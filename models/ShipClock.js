@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tripScope } = require('../utils/tripScope');
 
 // שעון הספינה ביום מסוים בהפלגה, ביחס לשעה המקומית בנמל.
 // משותף לכל המשפחות: מי שרואה בתוכנייה היומית שהספינה בשעה אחרת מעדכן, וכולם רואים
@@ -8,5 +9,8 @@ const shipClockSchema = new mongoose.Schema({
   updatedBy: { type: String, default: '' },
   updatedAt: { type: Date, default: Date.now },
 });
+
+// שייך לטיול (שדה trip, utils/tripScope.js)
+shipClockSchema.plugin(tripScope);
 
 module.exports = mongoose.models.ShipClock || mongoose.model('ShipClock', shipClockSchema);

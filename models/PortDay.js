@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tripScope } = require('../utils/tripScope');
 
 // יום נמל, משותף לכל המשפחות: נקודת המפגש, ומי כבר חזר לספינה
 const portDaySchema = new mongoose.Schema({
@@ -15,5 +16,8 @@ const portDaySchema = new mongoose.Schema({
     at: { type: Date, default: Date.now },
   }],
 });
+
+// שייך לטיול (שדה trip, utils/tripScope.js)
+portDaySchema.plugin(tripScope);
 
 module.exports = mongoose.models.PortDay || mongoose.model('PortDay', portDaySchema);

@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
-const { TRIP_DAYS } = require('../utils/trip');
+const trip = require('../utils/trip');
 
 const EXPIRED = { message: 'פג תוקף ההתחברות, יש להתחבר מחדש' };
 
@@ -14,14 +14,16 @@ const SESSION_TTL = '15m';
 
 // על הספינה כמעט אין אינטרנט, ואי אפשר לחדש את הטוקן או להתחבר מחדש. לכן טוקן ארוך שנוצר מ-45 יום
 // לפני היום הראשון של הטיול ועד סופו תקף לפחות עד 3 ימים אחרי הירידה מהספינה. כך מי שפתח את האתר
-// עם אינטרנט בחודש וחצי שלפני הטיול לא יתנתק באמצע. התאריכים מ-utils/tripSchedule.json
-const COVER_FROM = Date.parse(`${TRIP_DAYS[0].date}T00:00:00Z`) - 45 * DAY_MS;
-const COVER_UNTIL = Date.parse(`${TRIP_DAYS.at(-1).date}T00:00:00Z`) + 3 * DAY_MS;
+// עם אינטרנט בחודש וחצי שלפני הטיול לא יתנתק באמצע
+// (התאריכים מהטיול הנוכחי ב-utils/trip.js, ולכן מחושבים בכל פעם מחדש)
+const coverFrom = () => Date.parse(`${trip.TRIP_DAYS[0].date}T00:00:00Z`) - 45 * DAY_MS;
+const coverUntil = () => Date.parse(`${trip.TRIP_DAYS.at(-1).date}T00:00:00Z`) + 3 * DAY_MS;
 
 // מתי פג טוקן של "השאר אותי מחובר" שנוצר עכשיו (במילישניות)
 const rememberExpiry = (now = Date.now()) => {
   const normal = now + REMEMBER_MS;
-  if (now >= COVER_FROM && now < COVER_UNTIL) return Math.max(normal, COVER_UNTIL);
+  const until = coverUntil();
+  if (now >= coverFrom() && now < until) return Math.max(normal, until);
   return normal;
 };
 
@@ -65,4 +67,4 @@ const auth = async (req, res, next) => {
 module.exports = auth;
 module.exports.signToken = signToken;
 module.exports.rememberExpiry = rememberExpiry;
-module.exports.COVER_UNTIL = COVER_UNTIL;
+Object.defineProperty(module.exports, 'COVER_UNTIL', { enumerable: true, get: coverUntil });

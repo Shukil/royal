@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tripScope } = require('../utils/tripScope');
 
 // הודעה של מנהל לכל המשתתפים ("נפגשים בלובי ב-8:00"). מוצגת בראש האתר עד שעת התפוגה,
 // או עד שמנהל מוחק אותה
@@ -11,5 +12,8 @@ const announcementSchema = new mongoose.Schema({
 });
 
 announcementSchema.index({ until: -1 });
+
+// שייך לטיול (שדה trip, utils/tripScope.js)
+announcementSchema.plugin(tripScope);
 
 module.exports = mongoose.models.Announcement || mongoose.model('Announcement', announcementSchema);

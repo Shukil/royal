@@ -2,7 +2,7 @@ const express = require('express');
 const ShipClock = require('../models/ShipClock');
 const auth = require('../middleware/auth');
 const { notify } = require('../utils/push');
-const { CRUISE_RANGE: CRUISE } = require('../utils/trip');
+const trip = require('../utils/trip');
 const router = express.Router();
 
 const MAX_SHIFT = 2;
@@ -21,7 +21,7 @@ router.get('/', async (req, res) => {
 // עדכון שעון הספינה ליום אחד. shift=0 מחזיר את היום לשעה המקומית
 router.put('/:date', async (req, res) => {
   const { date } = req.params;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < CRUISE.min || date > CRUISE.max) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < trip.CRUISE_RANGE.min || date > trip.CRUISE_RANGE.max) {
     return res.status(400).json({ message: 'אפשר לעדכן את שעון הספינה רק בימי ההפלגה' });
   }
   const shift = Number(req.body.shift);

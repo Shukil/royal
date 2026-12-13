@@ -4,7 +4,7 @@ const PortDay = require('../models/PortDay');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
 const { familyLabels } = require('../utils/families');
-const { PORT_DAYS } = require('../utils/trip');
+const trip = require('../utils/trip');
 const { notify } = require('../utils/push');
 const router = express.Router();
 
@@ -23,7 +23,7 @@ router.use((req, res, next) => {
 
 // רק ימים שבהם יש שעת חזרה לספינה
 router.param('date', (req, res, next, date) => {
-  if (!PORT_DAYS.includes(date)) return res.status(404).json({ message: 'זה לא יום נמל' });
+  if (!trip.PORT_DAYS.includes(date)) return res.status(404).json({ message: 'זה לא יום נמל' });
   next();
 });
 

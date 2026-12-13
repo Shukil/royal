@@ -17,6 +17,10 @@ if ((process.env.JWT_SECRET || '').length < 32) {
 mongoose.connect(process.env.MONGO_URI)
   .then(async () => {
     console.log('Connected to MongoDB');
+    // הטיול מהמסד (אם כבר הורץ סקריפט המעבר), ורענון מדי פעם. בלי טיול במסד עובדים עם utils/tripSchedule.json
+    const currentTrip = require('./utils/currentTrip');
+    await currentTrip.load().catch((err) => console.error('Loading the trip failed, using utils/tripSchedule.json', err.message));
+    currentTrip.startRefresh();
     // המשפחות במסד (נטענות עם scripts/seed-trip-data.js), ושיוך משתמשים ותיקים למשפחה
     await require('./utils/families').setupFamilies();
     // האירועים הקבועים בלו"ז (תחילת ההפלגה). הטיסות של המשפחות כבר שמורות במסד

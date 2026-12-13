@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tripScope } = require('../utils/tripScope');
 
 const { ObjectId } = mongoose.Schema.Types;
 
@@ -35,5 +36,8 @@ const eventSchema = new mongoose.Schema({
 eventSchema.index({ date: 1 });
 eventSchema.index({ type: 1, family: 1 });
 eventSchema.index({ invitees: 1 });
+
+// שייך לטיול (שדה trip, utils/tripScope.js)
+eventSchema.plugin(tripScope);
 
 module.exports = mongoose.models.Event || mongoose.model('Event', eventSchema);

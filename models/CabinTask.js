@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tripScope } = require('../utils/tripScope');
 
 const cabinTaskSchema = new mongoose.Schema({
   cabinNumber: { type: String, required: true },
@@ -14,5 +15,8 @@ const cabinTaskSchema = new mongoose.Schema({
 });
 
 cabinTaskSchema.index({ cabinNumber: 1, createdAt: -1 });
+
+// שייך לטיול (שדה trip, utils/tripScope.js)
+cabinTaskSchema.plugin(tripScope);
 
 module.exports = mongoose.models.CabinTask || mongoose.model('CabinTask', cabinTaskSchema);
