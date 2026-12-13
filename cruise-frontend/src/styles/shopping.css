@@ -1,0 +1,24 @@
+/* ===== מזכרות וקניות (ShoppingList.jsx) ===== */
+.shopping__form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+  margin-bottom: 1.25rem;
+}
+.shopping__count {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+}
+.shopping__group {
+  margin-top: 1rem;
+}
+.shopping__title {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+}
+.shopping__meta {
+  display: block;
+  color: var(--muted);
+  font-size: 0.85rem;
+}

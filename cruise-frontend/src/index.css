@@ -40,3 +40,4 @@
 @import './styles/journal.css'; /* יומן זיכרונות (Journal.jsx) */
 @import './styles/print.css'; /* דף לגיבוי בהדפסה (PrintBackup.jsx) */
 @import './styles/memory-book.css'; /* ספר זיכרונות להדפסה (MemoryBook.jsx) */
+@import './styles/shopping.css'; /* מזכרות וקניות (ShoppingList.jsx) */

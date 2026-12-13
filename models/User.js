@@ -18,6 +18,17 @@ const userSchema = new mongoose.Schema({
     default: undefined,
   },
 
+  // רשימת מזכרות וקניות אישית: מה לקנות, למי, ובאיזה יום של הטיול (ריק = בכל מקום)
+  shoppingList: {
+    type: [{
+      text: { type: String, required: true },
+      forWhom: { type: String, default: '' },
+      day: { type: String, default: '' },
+      bought: { type: Boolean, default: false },
+    }],
+    default: undefined,
+  },
+
   // אילו התראות אוטומטיות לשלוח (utils/eventReminders.js). שדה חסר = מופעל
   pushPrefs: {
     type: {
