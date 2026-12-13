@@ -29,7 +29,11 @@ const summary = (t, mine = new Set()) => ({
   updatedAt: t.updatedAt ? new Date(t.updatedAt).toISOString() : null,
 });
 
-const full = (t) => ({ ...summary(t), days: t.days || [] });
+const full = (t) => ({
+  ...summary(t),
+  days: t.days || [],
+  emergency: { lines: t.emergency?.lines || [], note: t.emergency?.note || '' },
+});
 
 const sendErrors = (res, errors) => res.status(400).json({ message: errors[0], errors });
 
@@ -87,7 +91,7 @@ router.put('/:id', async (req, res) => {
 
   const saved = await Trip.findOneAndUpdate(
     { _id: existing._id, updatedAt: existing.updatedAt },
-    { $set: { name: trip.name, kind: trip.kind, ship: trip.ship, days: trip.days, updatedBy: req.me._id } },
+    { $set: { name: trip.name, kind: trip.kind, ship: trip.ship, days: trip.days, emergency: trip.emergency, updatedBy: req.me._id } },
     { returnDocument: 'after', runValidators: true },
   ).lean();
   if (!saved) return res.status(409).json({ message: 'מישהו אחר שינה את הטיול בינתיים. כדאי לטעון את הדף מחדש ולנסות שוב.' });

@@ -130,6 +130,34 @@ test('עריכת טיול: שם חדש ויום נוסף, ושמירה כפול�
   assert.equal((await Trip.findById(northId).lean()).name, 'טיול לגליל');
 });
 
+test('מספרי חירום לטיול: נשמרים, מגיעים לאתר של הטיול, ומספר לא תקין נדחה', async () => {
+  const boss = await admin();
+  const trip = (await boss.as('get', `/api/admin/trips/${northId}`)).body.trip;
+  assert.deepEqual(trip.emergency, { lines: [], note: '' });
+
+  const body = editable(trip);
+  body.emergency = { lines: [{ label: 'המדריך', number: '050-1234567', whatsapp: true }, { label: '', number: '' }], note: 'נפגשים ליד האוטובוס' };
+  const res = await boss.as('put', `/api/admin/trips/${northId}`).send(body);
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.trip.emergency, { lines: [{ label: 'המדריך', number: '050-1234567', whatsapp: true }], note: 'נפגשים ליד האוטובוס' });
+
+  const shown = (await boss.as('get', `/api/trip?trip=${northId}`)).body.trip;
+  assert.equal(shown.emergency.lines[0].number, '050-1234567');
+
+  // עריכה בלי emergency (מסך ישן) לא מוחקת את המספרים
+  const again = editable(res.body.trip);
+  again.version = res.body.trip.updatedAt;
+  const kept = await boss.as('put', `/api/admin/trips/${northId}`).send(again);
+  assert.equal(kept.status, 200);
+  assert.equal(kept.body.trip.emergency.lines.length, 1);
+
+  const bad = editable(kept.body.trip);
+  bad.emergency = { lines: [{ label: 'משטרה', number: 'abc' }] };
+  const refused = await boss.as('put', `/api/admin/trips/${northId}`).send(bad);
+  assert.equal(refused.status, 400);
+  assert.equal(refused.body.message, 'מספר חירום 1: מספר הטלפון לא תקין');
+});
+
 test('בהפלגה, הטיול שמוצג באתר, שינוי שעה נכנס מיד לאתר והשאר נשאר', async () => {
   const boss = await admin();
   const list = (await boss.as('get', '/api/admin/trips')).body.trips;

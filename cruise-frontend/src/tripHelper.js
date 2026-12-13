@@ -1,5 +1,6 @@
 import { at, clockAt, findTripDay, tripDays, tzMinutes } from './tripDays';
-import { embarkDay, firstDay, lastDay, shortDate } from './tripSchedule';
+import { embarkDay, features, firstDay, lastDay, shortDate, trip as shownTrip } from './tripSchedule';
+import { lineText, tripEmergency } from './tripEmergency';
 import { formatDay } from './eventTypes';
 import { deckOf, findCabin } from './cabins';
 import { destinations } from './destinations';
@@ -20,7 +21,9 @@ import {
 // needs: מה צריך לטעון מהשרת בשביל התשובה (TripHelper.jsx טוען רק כשלוחצים על השאלה):
 // events, shipClock, portDay (נקודת המפגש ומי חזר לספינה, ביום נמל), plan, tasks, checklist, cabinTasks,
 // helperInfo (מספר החירום של הספינה, סוכני הנמל, תחנת ההתכנסות של החדר, והביטוח והטלפונים של המשפחה)
-export const GROUPS = [
+// only: cruise = רק בהפלגה (שעות החזרה לספינה, נקודת המפגש), main = רק בהפלגה שלנו (המדריכים, מזג האוויר
+// והמידע של Royal Caribbean שכתוב באתר). בכל טיול אחר השאלות האלה לא מוצגות ולא מזוהות בצ׳אט
+const ALL_GROUPS = [
   {
     id: 'time',
     title: 'היום והשעון',
@@ -28,22 +31,22 @@ export const GROUPS = [
       { id: 'today', emoji: '📍', label: 'מה היום?', needs: ['events'] },
       { id: 'tomorrow', emoji: '🗓️', label: 'מה מחר?', needs: ['events'] },
       { id: 'countdown', emoji: '⏳', label: 'כמה זמן לטיול?', needs: ['events'] },
-      { id: 'shipClock', emoji: '🕐', label: 'מה השעה בספינה?', needs: ['shipClock'] },
-      { id: 'clockChanges', emoji: '🔁', label: 'מתי מזיזים את השעון?', needs: [] },
-      { id: 'weather', emoji: '☀️', label: 'איזה מזג אוויר צפוי?', needs: [] },
+      { id: 'shipClock', emoji: '🕐', label: 'מה השעה בספינה?', needs: ['shipClock'], only: 'cruise' },
+      { id: 'clockChanges', emoji: '🔁', label: 'מתי מזיזים את השעון?', needs: [], only: 'main' },
+      { id: 'weather', emoji: '☀️', label: 'איזה מזג אוויר צפוי?', needs: [], only: 'main' },
     ],
   },
   {
     id: 'port',
     title: 'הספינה והנמל',
     questions: [
-      { id: 'boardBy', emoji: '⚓', label: 'מתי חוזרים לספינה?', needs: ['shipClock'] },
-      { id: 'meeting', emoji: '📌', label: 'איפה נקודת המפגש?', needs: ['portDay'] },
-      { id: 'aboard', emoji: '🚢', label: 'מי מהמשפחה כבר בספינה?', needs: ['portDay'] },
-      { id: 'getOff', emoji: '🚶', label: 'איך יוצאים מהנמל לעיר?', needs: [] },
-      { id: 'sights', emoji: '🗺️', label: 'מה כדאי לעשות כאן?', needs: [] },
-      { id: 'money', emoji: '💶', label: 'איזה מטבע כאן?', needs: [] },
-      { id: 'phrases', emoji: '💬', label: 'איך אומרים תודה?', needs: [] },
+      { id: 'boardBy', emoji: '⚓', label: 'מתי חוזרים לספינה?', needs: ['shipClock'], only: 'cruise' },
+      { id: 'meeting', emoji: '📌', label: 'איפה נקודת המפגש?', needs: ['portDay'], only: 'cruise' },
+      { id: 'aboard', emoji: '🚢', label: 'מי מהמשפחה כבר בספינה?', needs: ['portDay'], only: 'cruise' },
+      { id: 'getOff', emoji: '🚶', label: 'איך יוצאים מהנמל לעיר?', needs: [], only: 'main' },
+      { id: 'sights', emoji: '🗺️', label: 'מה כדאי לעשות כאן?', needs: [], only: 'main' },
+      { id: 'money', emoji: '💶', label: 'איזה מטבע כאן?', needs: [], only: 'main' },
+      { id: 'phrases', emoji: '💬', label: 'איך אומרים תודה?', needs: [], only: 'main' },
     ],
   },
   {
@@ -66,17 +69,24 @@ export const GROUPS = [
     title: 'חירום',
     questions: [
       { id: 'sos', emoji: '🆘', label: 'מספרי חירום כאן', needs: ['helperInfo'] },
-      { id: 'muster', emoji: '🦺', label: 'איפה תחנת ההתכנסות שלי?', needs: ['helperInfo'] },
-      { id: 'missedShip', emoji: '⏰', label: 'מה עושים אם מאחרים לספינה?', needs: ['helperInfo'] },
+      { id: 'muster', emoji: '🦺', label: 'איפה תחנת ההתכנסות שלי?', needs: ['helperInfo'], only: 'main' },
+      { id: 'missedShip', emoji: '⏰', label: 'מה עושים אם מאחרים לספינה?', needs: ['helperInfo'], only: 'main' },
       { id: 'lost', emoji: '🔎', label: 'מה עושים אם מישהו הלך לאיבוד?', needs: ['portDay'] },
       { id: 'passport', emoji: '🛂', label: 'הדרכון אבד או נגנב', needs: [] },
       { id: 'medical', emoji: '🩺', label: 'בעיה רפואית', needs: ['helperInfo'] },
-      { id: 'callShip', emoji: '☎️', label: 'איך מתקשרים לספינה מהבית?', needs: [] },
-      { id: 'beforeAshore', emoji: '🎫', label: 'מה לקחת כשיורדים לחוף?', needs: ['helperInfo'] },
+      { id: 'callShip', emoji: '☎️', label: 'איך מתקשרים לספינה מהבית?', needs: [], only: 'main' },
+      { id: 'beforeAshore', emoji: '🎫', label: 'מה לקחת כשיורדים לחוף?', needs: ['helperInfo'], only: 'main' },
     ],
   },
 ];
 
+export const questionFits = (q, f) => !q.only || (q.only === 'cruise' ? Boolean(f.cruise) : Boolean(f.main));
+export const groupsFor = (f) => ALL_GROUPS
+  .map((g) => ({ ...g, questions: g.questions.filter((q) => questionFits(q, f)) }))
+  .filter((g) => g.questions.length);
+
+// השאלות של הטיול שמוצג באתר (מעבר לטיול אחר פותח את האתר מחדש, tripSwitch.js)
+export const GROUPS = groupsFor(features);
 export const QUESTIONS = GROUPS.flatMap((g) => g.questions);
 
 const MINUTE = 60 * 1000;
@@ -780,7 +790,22 @@ const portAgentOf = (ctx, day) => (day ? helperInfo(ctx)?.portAgents?.[day.id] |
 const SHIP_MEDICAL = 'על הספינה יש מרכז רפואי, והטיפול בו בתשלום (ביטוח הנסיעות מכסה אותו בדרך כלל).';
 const emergencyLink = { to: '/emergency', label: 'לכל מידע החירום' };
 
+// בטיול שאינו ההפלגה שלנו: מספרי החירום לפי סוג הטיול והמספרים שמנהלי האתר הוסיפו (tripEmergency.js)
+const tripInfo = () => tripEmergency(shownTrip);
+const tripSos = () => {
+  const info = tripInfo();
+  const lines = info.abroad
+    ? [`${info.sos}: משטרה, אמבולנס וכיבוי אש בכל מדינות האיחוד האירופי ובמדינות רבות נוספות. כדאי לבדוק מראש את המספר המקומי ביעד.`]
+    : info.general.map(lineText);
+  if (shownTrip.kind === 'cruise') lines.push(SHIP_PHONE);
+  lines.push(...info.lines.map(lineText));
+  if (info.mfa) lines.push(`חדר המצב של משרד החוץ, 24/7: ${info.mfa}.`);
+  if (info.note) lines.push(info.note);
+  return { title: `חירום: ${info.sos}`, lines, link: emergencyLink };
+};
+
 const answerSos = (ctx) => {
+  if (!features.main) return tripSos();
   const { now } = ctx;
   const country = countryNow(now, ctx);
   const lines = [`${SOS_NUMBER}: משטרה, אמבולנס וכיבוי אש, בכל היעדים בטיול.`];
@@ -788,6 +813,7 @@ const answerSos = (ctx) => {
   if (cruiseNow(now, ctx)) lines.push(shipPhoneLine(ctx));
   if (country) lines.push(missionLine(missionFor(country)));
   else lines.push(...missions.map(missionLine));
+  lines.push(...tripInfo().lines.map(lineText));
   lines.push(`חדר המצב של משרד החוץ, 24/7: ${MFA_SITUATION_ROOM}.`);
   return { title: country ? `חירום ב${COUNTRY_NAMES[country]}: ${SOS_NUMBER}` : `חירום: ${SOS_NUMBER}`, lines, link: emergencyLink };
 };
@@ -814,6 +840,18 @@ const answerMissedShip = (ctx) => {
 
 const answerLost = (ctx) => {
   const { now, user } = ctx;
+  if (!features.main) {
+    const info = tripInfo();
+    return {
+      title: 'מישהו לא עונה או הלך לאיבוד',
+      lines: [
+        'קובעים מראש נקודת מפגש ושעה לחזור אליה, ושומרים את הטלפונים של כולם.',
+        ...(shownTrip.kind === 'cruise' ? ['על הספינה: פונים לדלפק שירות האורחים.'] : []),
+        `בחירום: ${info.sos}.`,
+      ],
+      link: { to: '/emergency#what-if', label: 'למה עושים אם…' },
+    };
+  }
   const lines = [];
   if (portDayDate(now)) {
     const port = ready(ctx, 'portDay');
@@ -832,6 +870,25 @@ const answerLost = (ctx) => {
 };
 
 const answerPassport = (ctx) => {
+  if (!features.main) {
+    const info = tripInfo();
+    return info.abroad
+      ? {
+        title: 'הדרכון אבד או נגנב',
+        lines: [
+          'מגישים תלונה במשטרה המקומית ושומרים את האישור.',
+          'פונים לנציגות ישראל במדינה (שגרירות או קונסוליה).',
+          ...info.lines.map(lineText),
+          `כשאין מענה: חדר המצב של משרד החוץ, 24/7: ${info.mfa}.`,
+        ],
+        link: emergencyLink,
+      }
+      : {
+        title: 'תעודה מזהה אבדה או נגנבה',
+        lines: ['מגישים תלונה במשטרה (100) ושומרים את האישור.', 'תעודה חדשה מוציאים ברשות האוכלוסין וההגירה.'],
+        link: emergencyLink,
+      };
+  }
   const country = countryNow(ctx.now, ctx);
   const lines = [
     `מגישים תלונה במשטרה המקומית${country === 'gr' ? ` (${GREECE_POLICE})` : ''} ושומרים את האישור.`,
@@ -845,6 +902,19 @@ const answerPassport = (ctx) => {
 
 const answerMedical = (ctx) => {
   const insurance = helperInfo(ctx)?.family?.insuranceLine;
+  if (!features.main) {
+    const info = tripInfo();
+    const lines = [];
+    if (shownTrip.kind === 'cruise') lines.push(SHIP_PHONE);
+    if (info.abroad) {
+      lines.push(insurance
+        ? `כשאפשר, מתקשרים גם למוקד ביטוח הנסיעות של המשפחה (${insurance}), לפני שמשלמים על טיפול.`
+        : 'כשאפשר, מתקשרים גם למוקד 24 השעות של ביטוח הנסיעות, לפני שמשלמים על טיפול.');
+    } else {
+      lines.push('מד״א: 101, אמבולנס ועזרה ראשונה.');
+    }
+    return { title: `בחירום: ${info.sos}`, lines, link: emergencyLink };
+  }
   return {
     title: `בחירום: ${SOS_NUMBER}`,
     lines: [

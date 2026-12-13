@@ -4,7 +4,7 @@ import api, { errorMessage } from './api';
 import { saveUser, useUser } from './session';
 import { fullDate, shortDate, weekdayOf } from './tripSchedule';
 import {
-  KINDS, LIMITS, MAX_DAYS, TIME_FIELDS, TZ_OPTIONS, dayCount, dayRole, formProblem, fromTrip, kindLabel, newForm, toPayload, withRange,
+  KINDS, LIMITS, MAX_DAYS, MAX_EMERGENCY_LINES, TIME_FIELDS, blankLine, TZ_OPTIONS, dayCount, dayRole, formProblem, fromTrip, kindLabel, newForm, toPayload, withRange,
 } from './tripEditor';
 
 const ROLE_LABELS = { before: 'לפני ההפלגה', embark: 'עלייה לספינה', sea: 'יום בים', port: 'יום בנמל' };
@@ -80,6 +80,10 @@ const AdminTrips = () => {
   const setRange = (start, end) => setForm((f) => withRange(f, start, end));
   // שינוי של אזור הזמן "לכל הטיול": כל הימים מקבלים אותו (ואחר כך אפשר לשנות יום מסוים)
   const setAllTz = (tz) => setForm((f) => ({ ...f, tz, days: f.days.map((d) => ({ ...d, tz })) }));
+  // מספרי החירום של הטיול
+  const setLine = (i, patch) => setForm((f) => ({ ...f, emergencyLines: f.emergencyLines.map((l, j) => (j === i ? { ...l, ...patch } : l)) }));
+  const addLine = () => setForm((f) => ({ ...f, emergencyLines: [...f.emergencyLines, blankLine()] }));
+  const removeLine = (i) => setForm((f) => ({ ...f, emergencyLines: f.emergencyLines.filter((_, j) => j !== i) }));
 
   const save = async (e) => {
     e.preventDefault();
@@ -272,6 +276,45 @@ const AdminTrips = () => {
                 </ol>
               </section>
             )}
+
+            <section className="section">
+              <h2 className="section__title">מספרי חירום וטלפונים חשובים</h2>
+              <p className="field__hint">
+                {locked
+                  ? 'בהפלגה שלנו מספרי החירום והנציגויות כבר כתובים בדף החירום. מה שתוסיפו כאן יופיע בנוסף אליהם.'
+                  : 'מופיעים בדף החירום ובצ׳אט של הטיול, ליד מספרי החירום הכלליים. למשל: משטרה מקומית, שגרירות, המדריך או המלון.'}
+              </p>
+              {form.emergencyLines.length > 0 && (
+                <ul className="trip-admin__lines">
+                  {form.emergencyLines.map((l, i) => {
+                    const id = (key) => `line-${l.key}-${key}`;
+                    return (
+                      <li key={l.key} className="trip-admin__line">
+                        <div className="field">
+                          <label className="field__label" htmlFor={id('label')}>למה המספר</label>
+                          <input id={id('label')} className="input" maxLength={LIMITS.emergencyLabel} value={l.label} placeholder="למשל: משטרה" onChange={(e) => setLine(i, { label: e.target.value })} />
+                        </div>
+                        <div className="field">
+                          <label className="field__label" htmlFor={id('number')}>מספר</label>
+                          <input id={id('number')} className="input" dir="ltr" inputMode="tel" maxLength={LIMITS.emergencyNumber} value={l.number} placeholder="+30 210 000 0000" onChange={(e) => setLine(i, { number: e.target.value })} />
+                        </div>
+                        <label className="trip-admin__check">
+                          <input type="checkbox" checked={l.whatsapp} onChange={(e) => setLine(i, { whatsapp: e.target.checked })} /> ווטסאפ בלבד
+                        </label>
+                        <button type="button" className="btn btn--sm btn--ghost" onClick={() => removeLine(i)} aria-label={`הסרת ${l.label || 'המספר'}`}>הסרה</button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {form.emergencyLines.length < MAX_EMERGENCY_LINES && (
+                <button type="button" className="btn btn--sm btn--outline" onClick={addLine}>+ מספר</button>
+              )}
+              <div className="field">
+                <label className="field__label" htmlFor="trip-emergency-note">הערה לחירום (לא חובה)</label>
+                <textarea id="trip-emergency-note" className="input textarea" rows={2} maxLength={LIMITS.emergencyNote} value={form.emergencyNote} onChange={(e) => set({ emergencyNote: e.target.value })} />
+              </div>
+            </section>
 
             {errorBox}
             <div className="trip-admin__actions">

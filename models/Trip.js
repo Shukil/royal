@@ -48,6 +48,14 @@ const systemTaskSchema = new mongoose.Schema({
   note: { type: String, default: '' },
 }, { _id: false });
 
+// מספרי חירום וטלפונים חשובים שמנהלי האתר מוסיפים לטיול (דף החירום והצ׳אט באתר).
+// בהפלגה שלנו המספרים כתובים באתר עצמו, ושם השדה ריק
+const emergencyLineSchema = new mongoose.Schema({
+  label: { type: String, required: true, trim: true },
+  number: { type: String, required: true, trim: true },
+  whatsapp: { type: Boolean, default: false },
+}, { _id: false });
+
 const tripSchema = new mongoose.Schema({
   slug: { type: String, required: true, unique: true, trim: true, match: /^[a-z0-9-]+$/ },
   name: { type: String, required: true, trim: true },
@@ -58,6 +66,10 @@ const tripSchema = new mongoose.Schema({
   days: { type: [daySchema], default: [] },
   systemEvents: { type: [systemEventSchema], default: [] },
   systemTasks: { type: [systemTaskSchema], default: [] },
+  emergency: {
+    lines: { type: [emergencyLineSchema], default: [] },
+    note: { type: String, default: '', trim: true },
+  },
   // מי יצר את הטיול ומי עדכן אותו אחרון (מסך ניהול הטיולים, routes/adminTrips.js)
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
