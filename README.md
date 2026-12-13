@@ -83,7 +83,7 @@ Load the example trip data and start the server:
 
 ```bash
 npm run seed    # uses trip-data.json if it exists, otherwise trip-data.example.json
-npm run dev     # with nodemon, or: npm start
+npm run dev     # restarts on file changes (node --watch), or: npm start
 ```
 
 The API runs on `http://localhost:5000/api`. `GET /api/health` reports whether the database is connected.
