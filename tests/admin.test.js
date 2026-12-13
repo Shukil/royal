@@ -180,3 +180,22 @@ test('תיקון שם ומחיקת משתמש', async () => {
   const list = await boss.as('get', '/api/admin/families');
   assert.ok(!list.body.users.some((u) => u.id === typo.user.id));
 });
+
+test('רק מנהל אתר רואה ומשנה את המתג של התזכורות לחזור לספינה', async () => {
+  const boss = await admin();
+  const familyAdmin = await signUp({ lastName: 'ברק' });
+  await boss.as('patch', `/api/admin/users/${familyAdmin.user.id}`).send({ isAdmin: true });
+
+  assert.equal((await boss.as('get', '/api/admin/families')).body.backAlerts, true);
+  const theirs = await familyAdmin.as('get', '/api/admin/families');
+  assert.equal(theirs.status, 200);
+  assert.equal(theirs.body.backAlerts, undefined);
+  assert.equal((await familyAdmin.as('put', '/api/admin/back-alerts').send({ on: false })).status, 403);
+
+  const off = await boss.as('put', '/api/admin/back-alerts').send({ on: false });
+  assert.equal(off.status, 200);
+  assert.equal(off.body.on, false);
+  assert.equal((await boss.as('get', '/api/admin/families')).body.backAlerts, false);
+  assert.equal((await boss.as('put', '/api/admin/back-alerts').send({ on: 'no' })).status, 400);
+  assert.equal((await boss.as('put', '/api/admin/back-alerts').send({ on: true })).body.on, true);
+});

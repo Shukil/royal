@@ -190,6 +190,44 @@ const FamilyHeader = ({ family, count, admins, canManage, onRename, onDelete }) 
 };
 
 // דף ניהול המשפחות: מי בכל משפחה, מי באיזה חדר, ומי מנהל משפחה. רק למנהלים (השרת בודק)
+// מתג למנהלי האתר בלבד: מכבה (ומדליק שוב) את התזכורות לחזור לספינה בימי נמל ואת ההתראות על מי שמאחר, לכולם
+const BackAlertsSwitch = ({ initial }) => {
+  const [on, setOn] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const toggle = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const { data } = await api.put('/admin/back-alerts', { on: !on });
+      setOn(data.on);
+    } catch (err) {
+      setError(errorMessage(err, 'השינוי לא נשמר. צריך חיבור לאינטרנט.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="admin-switch" aria-label="תזכורות לחזור לספינה">
+      <div>
+        <h2 className="admin-switch__title">🚢 תזכורות לחזור לספינה</h2>
+        <p className="field__hint">
+          {on
+            ? 'פועל: בימי נמל מי שלא סימן שהוא על הספינה מקבל תזכורת, ומנהלי המשפחות מקבלים התראה על מי שמאחר.'
+            : 'כבוי: אף אחד לא מקבל תזכורות לחזור לספינה או התראות על מי שמאחר.'}
+          {' '}רק מנהלי האתר רואים את המתג הזה.
+        </p>
+      </div>
+      <button type="button" className={`btn ${on ? 'btn--outline' : 'btn--gold'}`} onClick={toggle} disabled={busy} aria-pressed={on}>
+        {on ? 'לכבות לכולם' : 'להדליק שוב'}
+      </button>
+      {error && <p className="alert alert--error" role="alert">{error}</p>}
+    </section>
+  );
+};
+
 const AdminFamilies = () => {
   // סוגי החדרים של הקבוצה מגיעים מהשרת עם פרטי המשתמש המחובר
   const me = useUser();
@@ -326,6 +364,8 @@ const AdminFamilies = () => {
               <p className="admin-summary">
                 {users.length} משתתפים · {families.length} משפחות · {cabinList.length} חדרים
               </p>
+
+              {data.siteAdmin && typeof data.backAlerts === 'boolean' && <BackAlertsSwitch initial={data.backAlerts} />}
 
               {!data.siteAdmin && (
                 <p className="tip">

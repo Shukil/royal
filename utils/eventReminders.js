@@ -3,6 +3,7 @@ const User = require('../models/User');
 const ReminderLog = require('../models/ReminderLog');
 const PortDay = require('../models/PortDay');
 const ShipClock = require('../models/ShipClock');
+const AppSetting = require('../models/AppSetting');
 const { notify } = require('./push');
 const { TRIP_DAYS } = require('./trip');
 const { isAdminUser } = require('./families');
@@ -156,12 +157,23 @@ const notAboard = async (date, users) => {
 };
 
 // תזכורת לחזור לספינה, רק למי שעוד לא סומן. send מוחלף בבדיקות
+// מנהל האתר יכול לכבות את התזכורות לחזור לספינה ואת ההתראות על מי שמאחר, לכולם (routes/admin.js).
+// ברירת המחדל: פועל
+const BACK_SWITCH = 'backAlerts';
+const backAlertsOn = async () => (await AppSetting.findOne({ key: BACK_SWITCH }).lean())?.value?.on !== false;
+const setBackAlerts = (on, by) => AppSetting.updateOne(
+  { key: BACK_SWITCH },
+  { value: { on, by: String(by), at: new Date() }, updatedAt: new Date() },
+  { upsert: true },
+);
+
 const sendBackReminders = async (now = Date.now(), send = notify) => {
   const day = TRIP_DAYS.find((d) => d.boardBy && localNow(now, d.tz).date === d.date);
   if (!day) return 0;
   const left = boardByOf(day) - now;
   const lead = backTimesOf(day).remind.find((m) => inWindow(left, m));
   if (!lead) return 0;
+  if (!(await backAlertsOn())) return 0;
   const users = await User.find({ 'pushPrefs.back': { $ne: false } }).select('_id').lean();
   const to = (await notAboard(day.date, users)).map((u) => u._id);
   if (!to.length) return 0;
@@ -178,6 +190,7 @@ const sendLateAlerts = async (now = Date.now(), send = notify) => {
   if (!day) return 0;
   const left = boardByOf(day) - now;
   if (!inWindow(left, backTimesOf(day).late)) return 0;
+  if (!(await backAlertsOn())) return 0;
   if (!(await claim(`late:${day.date}`))) return 0;
 
   const people = await User.find({ family: { $nin: [null, ''] } }).select('firstName lastName email family isAdmin pushPrefs').lean();
@@ -217,4 +230,5 @@ const startEventReminders = () => {
 
 module.exports = {
   sendEventReminders, sendMorningSummary, sendBackReminders, sendLateAlerts, startEventReminders, startOf, LEAD,
+  backAlertsOn, setBackAlerts,
 };

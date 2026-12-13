@@ -6,8 +6,9 @@ const User = require('../models/User');
 const ReminderLog = require('../models/ReminderLog');
 const PortDay = require('../models/PortDay');
 const ShipClock = require('../models/ShipClock');
+const AppSetting = require('../models/AppSetting');
 const {
-  sendEventReminders, sendMorningSummary, sendBackReminders, sendLateAlerts, startOf,
+  sendEventReminders, sendMorningSummary, sendBackReminders, sendLateAlerts, startOf, setBackAlerts,
 } = require('../utils/eventReminders');
 
 // כל הנתונים כאן מומצאים. ההתראות לא נשלחות באמת: send נאסף לרשימה
@@ -23,6 +24,7 @@ beforeEach(async () => {
   await ReminderLog.deleteMany({});
   await PortDay.deleteMany({});
   await ShipClock.deleteMany({});
+  await AppSetting.deleteMany({});
 });
 
 const makeEvent = (fields) => Event.create({
@@ -246,4 +248,24 @@ test('a family without an admin warns the members already aboard', async () => {
   assert.ok(forC);
   assert.deepEqual(forC.to, [a.user.id]);
   assert.match(forC.title, /גל/);
+});
+
+test('when the site admin turns back-to-ship alerts off, no reminders or late alerts go out, and on brings them back', async () => {
+  const me = await signUp({ firstName: 'שוקי' });
+  const kid = await signUp({ firstName: 'נועם' });
+  await User.updateMany({ _id: { $in: [me.user.id, kid.user.id] } }, { family: 'late-d' });
+  await User.updateOne({ _id: me.user.id }, { isAdmin: true });
+  await markAboard('2027-08-19', me);
+
+  await setBackAlerts(false, me.user.id);
+  const off = collect();
+  assert.equal(await sendBackReminders(MYKONOS_BACK - 88 * MINUTE, off.send), 0);
+  await sendLateAlerts(MYKONOS_BACK - 18 * MINUTE, off.send);
+  assert.equal(off.sent.length, 0);
+
+  await setBackAlerts(true, me.user.id);
+  const on = collect();
+  assert.equal(await sendBackReminders(MYKONOS_BACK - 44 * MINUTE, on.send), 1);
+  await sendLateAlerts(MYKONOS_BACK - 18 * MINUTE, on.send);
+  assert.ok(on.sent.some((m) => m.to.includes(me.user.id) && /נועם/.test(m.title)));
 });
