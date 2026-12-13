@@ -406,3 +406,51 @@
   padding-block: 0.6rem;
   font-weight: 700;
 }
+
+/* ===== לפני שיורדים לנמל (PortDay.jsx) ===== */
+.port-checklist {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+.port-checklist__title {
+  margin: 0;
+}
+.port-checklist__ready {
+  margin: 0;
+  font-weight: 600;
+  color: var(--success, #1f7a4d);
+}
+.port-checklist__list {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.port-checklist__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0.35rem 0.2rem;
+  cursor: pointer;
+}
+.port-checklist__item input {
+  width: 1.2rem;
+  height: 1.2rem;
+  margin-top: 0.15rem;
+  flex-shrink: 0;
+}
+.port-checklist__item--done > span:last-child {
+  text-decoration: line-through;
+  opacity: 0.65;
+}
+.port-checklist__hint {
+  display: block;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
