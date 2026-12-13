@@ -2,9 +2,7 @@ import { useEffect, useState } from 'react';
 import { describeWeather, weather } from './weatherData';
 import { tripDays } from './tripDays';
 import { sunsetForDay } from './sunset';
-
-const FORECAST_DAYS = 16; // כמה ימים קדימה Open-Meteo נותן תחזית
-const DAY = 24 * 60 * 60 * 1000;
+import { FORECAST_DAYS, fetchForecast, hasPoint, inForecastRange } from './tripForecast';
 
 const rainText = (pct) => {
   if (pct <= 5) return 'כמעט אף פעם';
@@ -15,11 +13,7 @@ const rainText = (pct) => {
 const shortDate = (iso) => iso.split('-').reverse().slice(0, 2).join('.');
 
 // התאריכים של היעד שכבר נכנסו לטווח התחזית
-const forecastDates = (dates, now) =>
-  dates.filter((d) => {
-    const t = Date.parse(`${d}T12:00:00Z`);
-    return t >= now - DAY && t <= now + (FORECAST_DAYS - 1) * DAY;
-  });
+const forecastDates = (dates, now) => dates.filter((d) => inForecastRange(d, now));
 
 const useForecast = (w, dates) => {
   const [state, setState] = useState(null);
@@ -29,25 +23,8 @@ const useForecast = (w, dates) => {
     if (!key) return undefined;
     const list = key.split(',');
     let alive = true;
-    const params = new URLSearchParams({
-      latitude: w.lat,
-      longitude: w.lon,
-      daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,uv_index_max',
-      timezone: 'auto',
-      start_date: list[0],
-      end_date: list.at(-1),
-    });
-    fetch(`https://api.open-meteo.com/v1/forecast?${params}`)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(res.status))))
-      .then((j) => alive && setState(j.daily.time.map((date, i) => ({
-        date,
-        code: j.daily.weather_code[i],
-        max: Math.round(j.daily.temperature_2m_max[i]),
-        min: Math.round(j.daily.temperature_2m_min[i]),
-        rain: j.daily.precipitation_probability_max[i],
-        wind: Math.round(j.daily.wind_speed_10m_max[i]),
-        uv: Math.round(j.daily.uv_index_max[i]),
-      }))))
+    fetchForecast({ lat: w.lat, lon: w.lon }, list)
+      .then((days) => alive && setState(days))
       .catch(() => alive && setState(null));
     return () => {
       alive = false;
@@ -77,18 +54,30 @@ const SunsetLine = ({ sun }) => (
 
 // מזג האוויר ביעד: תחזית אמיתית כשהתאריך קרוב, ולפני כן הממוצע לתאריכים האלה.
 // השקיעה מחושבת בטלפון לכל יום (sunset.js), אז היא מופיעה גם בלי אינטרנט ובימים בים.
-// compact: שורה אחת למסך "היום", ו-day הוא היום של הטיול, בשביל שעת השקיעה
+// compact: שורה אחת למסך "היום", ו-day הוא היום של הטיול, בשביל שעת השקיעה.
+// ביום בלי מדריך (כל טיול אחר) התחזית לפי המקום שמנהלי האתר בחרו לו בדף "טיולים" (day.lat, day.lon)
 const Weather = ({ id, date, day, compact = false }) => {
   const w = weather[id];
+  const point = w ?? (compact && hasPoint(day) ? { lat: day.lat, lon: day.lon } : null);
   const [now] = useState(Date.now);
   const dates = forecastDates(date ? [date] : w?.dates ?? [], now);
-  const forecast = useForecast(w ?? {}, w ? dates : []);
+  const forecast = useForecast(point ?? {}, point ? dates : []);
   const sun = day ? sunsetForDay(day) : null;
 
   if (compact) {
-    if (!w) return sun ? <SunsetLine sun={sun} /> : null;
-    const c = w.climate;
     const f = forecast?.[0];
+    if (!w) {
+      if (!f) return sun ? <SunsetLine sun={sun} /> : null;
+      return (
+        <>
+          <p className="weather-line">
+            {describeWeather(f.code).icon} {describeWeather(f.code).text} · <span dir="ltr">{f.min}°–{f.max}°</span> · גשם {f.rain}% · רוח {f.wind} קמ״ש
+          </p>
+          {sun && <SunsetLine sun={sun} />}
+        </>
+      );
+    }
+    const c = w.climate;
     return (
       <>
         <p className="weather-line">

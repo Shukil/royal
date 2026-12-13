@@ -63,8 +63,9 @@ const PLACES = {
 const at = (day, time) => Date.parse(`${day.date}T${time}:00${day.tz}`);
 
 // השקיעה ביום של הטיול: השעה המקומית, האם הספינה כבר בים, ואיפה כדאי לראות אותה
+// ביום שאין לו מקום כאן (כל טיול אחר), לפי המקום שמנהלי האתר בחרו לו בדף "טיולים"
 export const sunsetForDay = (day) => {
-  const place = PLACES[day.id];
+  const place = PLACES[day.id] ?? (Number.isFinite(day.lat) && Number.isFinite(day.lon) ? { lat: day.lat, lon: day.lon } : null);
   if (!place) return null;
   const ms = sunsetAt(at(day, '12:00'), place.lat, place.lon);
   if (ms === null) return null;

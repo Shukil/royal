@@ -1,6 +1,7 @@
 import { SHIP_FROM_HOME, SHIP_NAME, GREECE_POLICE, MFA_SITUATION_ROOM, SOS_NUMBER, missions } from './emergencyData';
 import { tripDays } from './tripDays';
-import { fullDate, shortDate } from './tripSchedule';
+import { features, fullDate, shortDate, trip as shownTrip } from './tripSchedule';
+import { tripEmergency } from './tripEmergency';
 
 // הדף לגיבוי בהדפסה (PrintBackup.jsx): כל מה שצריך אם הטלפון נגמר, נגנב או אין בו קליטה, על דף A4 אחד.
 // כאן רק סידור הנתונים, בלי מסך, כדי שאפשר לבדוק אותו (printSheet.test.js).
@@ -42,13 +43,31 @@ export const myCabin = (user) => {
 };
 
 // מספרי טלפון: קודם מה שמנהלים מילאו (ספינה, ביטוח, המשפחה), ואז החירום הקבוע
-export const contactLines = (info) => {
+// בטיול שאינו ההפלגה שלנו אין את הטלפון לספינה מהבית, ובטיול בארץ אין מוקד ביטוח נסיעות
+export const contactLines = (info, f = features, trip = shownTrip) => {
   const lines = [];
-  if (info?.shipEmergency) lines.push({ label: 'חירום בספינה', number: info.shipEmergency });
-  lines.push({ label: `לספינה מהבית (${SHIP_FROM_HOME.cost} לדקה)`, number: SHIP_FROM_HOME.number });
-  if (info?.family?.insuranceLine) lines.push({ label: 'מוקד ביטוח הנסיעות', number: info.family.insuranceLine });
+  if (f.cruise && info?.shipEmergency) lines.push({ label: 'חירום בספינה', number: info.shipEmergency });
+  if (f.main) lines.push({ label: `לספינה מהבית (${SHIP_FROM_HOME.cost} לדקה)`, number: SHIP_FROM_HOME.number });
+  if (trip?.kind !== 'land' && info?.family?.insuranceLine) lines.push({ label: 'מוקד ביטוח הנסיעות', number: info.family.insuranceLine });
   for (const p of info?.family?.phones || []) lines.push({ label: p.name, number: p.number });
   return lines;
+};
+
+// מספרי החירום של הטיול: בהפלגה שלנו הקבועים (emergencyData.js), בכל טיול אחר לפי סוג הטיול (tripEmergency.js).
+// ובשניהם המספרים שמנהלי האתר הוסיפו לטיול בדף "טיולים"
+const addedLines = (trip) => tripEmergency(trip).lines
+  .map((l) => ({ label: l.whatsapp ? `${l.label} (ווטסאפ)` : l.label, number: l.number }));
+
+export const tripEmergencyLines = (trip = shownTrip) => {
+  const info = tripEmergency(trip);
+  const general = info.abroad
+    ? [{ label: 'חירום: משטרה, אמבולנס, כיבוי (איחוד אירופי ומדינות רבות)', number: info.sos }]
+    : info.general;
+  return [
+    ...general,
+    ...(info.mfa ? [{ label: 'חדר המצב של משרד החוץ (24/7)', number: info.mfa }] : []),
+    ...addedLines(trip),
+  ];
 };
 
 export const emergencyLines = () => [
@@ -66,13 +85,18 @@ export const emergencyLines = () => [
 export const portAgentLines = (info, days = tripDays) => Object.entries(info?.portAgents || {})
   .map(([id, number]) => ({ label: `סוכן הנמל, ${days.find((d) => d.id === id)?.place || id}`, number }));
 
-export const buildSheet = ({ user, info, events }) => ({
-  ship: SHIP_NAME,
+// f: סוג הטיול (tripFeatures.js), trip: הטיול שמוצג. בהפלגה שלנו הדף נשאר כמו שהיה, ונוספים לו רק
+// המספרים שמנהלים הוסיפו לטיול. בטיול אחר: שם הטיול בכותרת, בלי ספינה, תחנת התכנסות ושעות חזרה
+export const buildSheet = ({ user, info, events, f = features, trip = shownTrip, days = tripDays }) => ({
+  title: f.main ? SHIP_NAME : (trip?.name || ''),
+  cruise: Boolean(f.cruise),
   name: user ? `${user.firstName || ''} ${user.lastName || ''}`.trim() : '',
   cabin: myCabin(user),
-  muster: info?.musterStation || '',
-  days: sheetDays(),
+  muster: f.cruise ? info?.musterStation || '' : '',
+  days: sheetDays(days),
   flights: myFlights(events, user),
-  contacts: [...contactLines(info), ...portAgentLines(info)],
-  emergency: emergencyLines(),
+  contacts: [...contactLines(info, f, trip), ...(f.cruise ? portAgentLines(info, days) : [])],
+  emergency: f.main
+    ? [...emergencyLines(), ...addedLines(trip)]
+    : tripEmergencyLines(trip),
 });

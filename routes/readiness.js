@@ -7,6 +7,8 @@ const auth = require('../middleware/auth');
 const { loadAdmin, requireAdmin } = require('../middleware/admin');
 const { UNASSIGNED } = require('../utils/cabins');
 const { familyLabel } = require('../utils/families');
+const currentTrip = require('../utils/currentTrip');
+const { needsPassport, neededMonth, passportStatus } = require('../utils/passport');
 
 // "מי מוכן לטיול": לפני אוגוסט המנהלים רואים מי נרשם, מי הפעיל התראות, מי התקין את האתר כאפליקציה,
 // מי שמר את הכול להפלגה ("להתכונן להפלגה") ומי בחר "השאר אותי מחובר", כדי להזכיר למי שעוד לא סיים.
@@ -42,11 +44,12 @@ const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || 
 
 admin.get('/', async (req, res) => {
   const [users, families, cabins, pushCounts] = await Promise.all([
-    tripUsers({}, { select: 'firstName lastName family cabinNumber readiness', sort: { firstName: 1, lastName: 1 } }),
+    tripUsers({}, { select: 'firstName lastName family cabinNumber readiness passportExpiry', sort: { firstName: 1, lastName: 1 } }),
     Family.find().select('key label').sort({ createdAt: 1 }).lean(),
     Cabin.find().select('number firstNames').sort({ number: 1 }).lean(),
     PushSubscription.aggregate([{ $group: { _id: '$user', count: { $sum: 1 } } }]),
   ]);
+  const trip = currentTrip.get();
   const devices = new Map(pushCounts.map((p) => [String(p._id), p.count]));
 
   const person = (u) => {
@@ -62,6 +65,9 @@ admin.get('/', async (req, res) => {
       prepResult: r.prepResult || null,
       longLogin: r.longLogin === true,
       seenAt: r.seenAt || null,
+      // רק החודש שבו הדרכון פג, ומה זה אומר לטיול הזה (utils/passport.js)
+      passportExpiry: u.passportExpiry || null,
+      passport: passportStatus(u.passportExpiry, trip),
     };
   };
 
@@ -86,12 +92,15 @@ admin.get('/', async (req, res) => {
   res.json({
     families: groups.map((g) => ({ ...g, people: g.people.map(({ family, ...p }) => p) })),
     notRegistered,
+    passport: { needed: needsPassport(trip), neededMonth: neededMonth(trip) },
     totals: {
       people: rows.length,
       push: count((r) => r.pushDevices > 0),
       installed: count((r) => r.installed),
       prepared: count((r) => r.prepResult === 'full' || r.prepResult === 'mostly'),
       longLogin: count((r) => r.longLogin),
+      passportOk: count((r) => r.passport === 'ok'),
+      passportRenew: count((r) => r.passport === 'renew'),
     },
   });
 });

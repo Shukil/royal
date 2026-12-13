@@ -16,7 +16,7 @@ const guideLink = (key) => GUIDES[key]
   || (destinations[key] ? { to: `/guide/${key}`, label: `למדריך ל${destinations[key].name}` } : { to: '/guides', label: 'למדריכים' });
 
 // מה שמוצג ביום (בלי התאריך והשעות). planMargin: מרווח הביטחון בתוכנית, בדקות לפני שעת החזרה
-const CONTENT = ['place', 'emoji', 'country', 'kicker', 'note', 'weather', 'planMargin', 'planMarginWhy', 'boardByLabel', 'boardVerb'];
+const CONTENT = ['place', 'emoji', 'country', 'kicker', 'note', 'weather', 'lat', 'lon', 'weatherPlace', 'planMargin', 'planMarginWhy', 'boardByLabel', 'boardVerb'];
 const contentOf = (d) => {
   const content = Object.fromEntries(CONTENT.filter((k) => d[k] !== undefined && d[k] !== null).map((k) => [k, d[k]]));
   // המדריכים נכתבו להפלגה שלנו, ובטיול אחר אין קישור למדריך (tripFeatures.js)

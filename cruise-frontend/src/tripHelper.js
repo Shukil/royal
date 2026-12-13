@@ -4,7 +4,9 @@ import { lineText, tripEmergency } from './tripEmergency';
 import { formatDay } from './eventTypes';
 import { deckOf, findCabin } from './cabins';
 import { destinations } from './destinations';
-import { weather } from './weatherData';
+import { describeWeather, weather } from './weatherData';
+import { sunsetForDay } from './sunset';
+import { FORECAST_DAYS, hasPoint, inForecastRange } from './tripForecast';
 import { languages } from './phrases';
 import { checkItem } from './planChecks';
 import {
@@ -21,7 +23,8 @@ import {
 // needs: מה צריך לטעון מהשרת בשביל התשובה (TripHelper.jsx טוען רק כשלוחצים על השאלה):
 // events, shipClock, portDay (נקודת המפגש ומי חזר לספינה, ביום נמל), plan, tasks, checklist, cabinTasks,
 // helperInfo (מספר החירום של הספינה, סוכני הנמל, תחנת ההתכנסות של החדר, והביטוח והטלפונים של המשפחה)
-// only: cruise = רק בהפלגה (שעות החזרה לספינה, נקודת המפגש), main = רק בהפלגה שלנו (המדריכים, מזג האוויר
+// forecast: התחזית לימים שמנהלי האתר בחרו להם מקום בדף "טיולים" (tripForecast.js), בכל טיול שאינו ההפלגה שלנו.
+// only: cruise = רק בהפלגה (שעות החזרה לספינה, נקודת המפגש), main = רק בהפלגה שלנו (המדריכים, שעון הספינה
 // והמידע של Royal Caribbean שכתוב באתר). בכל טיול אחר השאלות האלה לא מוצגות ולא מזוהות בצ׳אט
 const ALL_GROUPS = [
   {
@@ -33,7 +36,7 @@ const ALL_GROUPS = [
       { id: 'countdown', emoji: '⏳', label: 'כמה זמן לטיול?', needs: ['events'] },
       { id: 'shipClock', emoji: '🕐', label: 'מה השעה בספינה?', needs: ['shipClock'], only: 'cruise' },
       { id: 'clockChanges', emoji: '🔁', label: 'מתי מזיזים את השעון?', needs: [], only: 'main' },
-      { id: 'weather', emoji: '☀️', label: 'איזה מזג אוויר צפוי?', needs: [], only: 'main' },
+      { id: 'weather', emoji: '☀️', label: 'איזה מזג אוויר צפוי?', needs: ['forecast'] },
     ],
   },
   {
@@ -379,7 +382,55 @@ const answerClockChanges = ({ now }) => {
 // כמו בדף מזג האוויר (Weather.jsx): rainyDays הוא אחוז הימים עם גשם
 const rainText = (pct) => (pct <= 5 ? 'כמעט אף פעם' : pct <= 25 ? 'מדי פעם, בעיקר סופות קצרות' : 'אפשרי');
 
+// בכל טיול אחר: התחזית האמיתית לפי המקום שנבחר ליום (tripForecast.js), כשהתאריך קרוב.
+// dayPoint: המקום של יום (בבדיקות אפשר לתת מקומות בלי לשנות את הטיול)
+export const answerForecast = (ctx, dayPoint = (d) => (hasPoint(d) ? d : null)) => {
+  const f = target(ctx, (d) => dayPoint(d));
+  if (!f) {
+    if (tripDays.some((d) => dayPoint(d))) return tripOver;
+    return {
+      title: 'עוד לא נבחר מקום לתחזית',
+      lines: ['מנהלי האתר בוחרים עיר לכל יום בדף "טיולים", ואז התחזית ושעת השקיעה מופיעות כאן ובמסך "היום".'],
+      link: null,
+    };
+  }
+  if (!f.fits) {
+    return { title: `${whenLabel(f)}: אין מקום לתחזית`, lines: ['ליום הזה עוד לא נבחרה עיר לתחזית מזג האוויר.'], link: null };
+  }
+  const point = dayPoint(f.day);
+  const where = point.weatherPlace?.split(',')[0] || f.day.place;
+  const title = where ? `${whenLabel(f)} ב${where}` : whenLabel(f);
+  const sun = sunsetForDay({ ...f.day, lat: point.lat, lon: point.lon });
+  const sunLine = sun ? `שקיעה ב-${sun.time}.` : null;
+  if (!inForecastRange(f.day.date, ctx.now)) {
+    return {
+      title,
+      lines: [`התחזית מופיעה כ-${FORECAST_DAYS} יום לפני התאריך. אז אפשר לשאול שוב, והיא תופיע גם במסך "היום".`, sunLine].filter(Boolean),
+      link: null,
+    };
+  }
+  const all = ready(ctx, 'forecast');
+  if (!all) {
+    if (source(ctx, 'forecast').status === 'loading') return { title: 'רגע, טוען…', lines: ['עוד רגע התחזית תופיע כאן.'], link: null };
+    return notLoaded(ctx, 'forecast', 'התחזית', null);
+  }
+  const day = all[f.day.date];
+  if (!day) return { title, lines: ['לא הצלחנו לטעון את התחזית ליום הזה. אפשר לנסות שוב בעוד רגע.', sunLine].filter(Boolean), link: null };
+  const d = describeWeather(day.code);
+  return {
+    title,
+    lines: [
+      `${d.icon} ${d.text}, ${day.min}°–${day.max}°.`,
+      `גשם ${day.rain}% · רוח עד ${day.wind} קמ״ש · UV ${day.uv}.`,
+      sunLine,
+      'התחזית מ-Open-Meteo.',
+    ].filter(Boolean),
+    link: null,
+  };
+};
+
 const answerWeather = (ctx) => {
+  if (!features.main) return answerForecast(ctx);
   const f = target(ctx, (d) => d.weather && weather[d.weather]);
   if (!f) return tripOver;
   if (!f.fits) {
