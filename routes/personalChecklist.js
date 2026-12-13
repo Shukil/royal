@@ -1,5 +1,5 @@
 const express = require('express');
-const User = require('../models/User');
+const { myMember, updateMember } = require('../utils/members');
 const auth = require('../middleware/auth');
 const router = express.Router();
 
@@ -35,7 +35,7 @@ router.use(auth);
 
 // הרשימה של המשתמש המחובר
 router.get('/', async (req, res) => {
-  respond(res, await User.findById(req.userId).select(FIELD).lean());
+  respond(res, await myMember(req.userId, FIELD));
 });
 
 // שמירת הרשימה כולה (הוספה, עריכה, מחיקה וסימון נשלחים יחד)
@@ -54,17 +54,13 @@ router.put('/', async (req, res) => {
     clean.push({ text, done: Boolean(item.done) });
   }
 
-  const user = await User.findByIdAndUpdate(req.userId, { $set: { [FIELD]: clean } }, { returnDocument: 'after' })
-    .select(FIELD)
-    .lean();
+  const user = await updateMember(req.userId, { $set: { [FIELD]: clean } }, FIELD);
   respond(res, user);
 });
 
 // חזרה לרשימת ברירת המחדל
 router.delete('/', async (req, res) => {
-  const user = await User.findByIdAndUpdate(req.userId, { $unset: { [FIELD]: 1 } }, { returnDocument: 'after' })
-    .select(FIELD)
-    .lean();
+  const user = await updateMember(req.userId, { $unset: { [FIELD]: 1 } }, FIELD);
   respond(res, user);
 });
 

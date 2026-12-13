@@ -1,6 +1,7 @@
 const crypto = require('node:crypto');
 const AppSetting = require('../models/AppSetting');
-const { days: TRIP_DAYS } = require('./tripSchedule.json');
+const currentTrip = require('./currentTrip');
+const trip = require('./trip');
 
 // התמונות של יומן הזיכרונות נשמרות ב-Google Drive של מי שחיבר את היומן (מנהל אתר),
 // דרך ה-API הרשמי של Google, בלי ספרייה נוספת (fetch של Node).
@@ -26,7 +27,20 @@ const PLACES = {
   embark: 'עלייה לספינה', 'sea-1': 'יום בים', santorini: 'סנטוריני', kusadasi: 'קושאדסי',
   mykonos: 'מיקונוס', 'sea-2': 'יום בים', naples: 'נאפולי', disembark: 'ירידה מהספינה',
 };
-const placeOf = (date) => PLACES[TRIP_DAYS.find((d) => d.date === date)?.id] || '';
+const placeOf = (date) => {
+  const day = trip.dayByDate(date);
+  return day ? day.place || PLACES[day.id] || '' : '';
+};
+
+// לכל טיול תיקייה ראשית משלו ב-Drive. ההפלגה (הטיול הראשי) ממשיכה עם התיקיות שכבר נוצרו לה
+const tripKey = (key) => {
+  const id = currentTrip.id();
+  return !id || currentTrip.isPrimary(id) ? key : `${id}:${key}`;
+};
+const rootName = () => {
+  const id = currentTrip.id();
+  return !id || currentTrip.isPrimary(id) ? ROOT_NAME : `יומן ${currentTrip.get().name}`;
+};
 
 // שגיאה שהאתר מציג למשתמש: היומן לא מחובר, או ש-Google לא זמין
 class DriveError extends Error {
@@ -163,7 +177,8 @@ const createFile = async (metadata, buffer) => {
 // תיקייה ראשית, ובתוכה תיקייה לכל יום ("2027-08-17 סנטוריני"). המזהים נשמרים במסד.
 // כמה העלאות במקביל מחכות לאותה יצירה, כדי שלא ייווצרו שתי תיקיות לאותו יום
 const pending = new Map();
-const ensureFolder = (key, make) => {
+const ensureFolder = (name, make) => {
+  const key = tripKey(name);
   if (!pending.has(key)) {
     pending.set(key, (async () => {
       const folders = (await getSetting(FOLDERS_KEY)) || {};
@@ -176,7 +191,7 @@ const ensureFolder = (key, make) => {
   return pending.get(key);
 };
 
-const rootFolder = () => ensureFolder('root', () => createFile({ name: ROOT_NAME, mimeType: FOLDER }));
+const rootFolder = () => ensureFolder('root', () => createFile({ name: rootName(), mimeType: FOLDER }));
 const dayFolder = async (date) => {
   const root = await rootFolder();
   return ensureFolder(date, () => createFile({ name: `${date} ${placeOf(date)}`.trim(), mimeType: FOLDER, parents: [root] }));

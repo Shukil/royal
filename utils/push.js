@@ -45,17 +45,32 @@ const purgeInvalidSubscriptions = async () => {
   return removed;
 };
 
+// בתוך בקשה או עבודה של טיול (utils/tripContext.js): "לכולם" הם חברי הטיול בלבד, והקישור בהתראה
+// פותח את האתר באותו טיול (?trip=, cruise-frontend/src/tripSelection.js). בהפלגה הקישור לא משתנה
+const tripTarget = async () => {
+  const { scopeId } = require('./tripScope');
+  const currentTrip = require('./currentTrip');
+  const id = scopeId();
+  if (!id) return null;
+  const { tripUsers } = require('./members');
+  const members = (await tripUsers({}, { select: '_id' })).map((u) => u._id);
+  return { members, param: currentTrip.isPrimary(id) ? null : String(id) };
+};
+const withTrip = (url, param) => (param ? `${url}${url.includes('?') ? '&' : '?'}trip=${param}` : url);
+
 // שולח התראה. to: רשימת מזהי משתמשים, או null לכולם. except: מי שגרם לשינוי (לא צריך התראה על עצמו).
 // ttl: כמה שניות שירות ההתראות מנסה למסור לטלפון כבוי (תזכורת לאירוע לא שווה כלום אחרי שהתחיל).
 // לא מחכים לתוצאה ולא מפילים את הבקשה אם השליחה נכשלה
 const notify = ({ to = null, except = null, title, body, url = '/', ttl = 12 * 60 * 60 }) => {
   if (!enabled) return;
   (async () => {
+    const target = await tripTarget();
     const filter = {};
     if (to) filter.user = { $in: to };
+    else if (target) filter.user = { $in: target.members };
     if (except) filter.user = { ...filter.user, $ne: except };
     const subs = await onlyAllowed(await PushSubscription.find(filter).lean());
-    const payload = JSON.stringify({ title, body, url });
+    const payload = JSON.stringify({ title, body, url: withTrip(url, target?.param) });
     await Promise.all(subs.map(async (s) => {
       try {
         await webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys }, payload, { ...SEND_OPTIONS, TTL: ttl });

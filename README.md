@@ -15,7 +15,8 @@ The interface is in Hebrew and right-to-left. Sign-up needs an invite code, so t
 - **Destination guides:** sights, food, maps (OpenStreetMap), photos from Wikimedia Commons with credits, weather (with the sunset time for each trip day, worked out on the phone so it shows offline and on sea days, and where to watch it), exchange rates, official travel warnings and a phrasebook with spoken audio.
 - **My documents:** passport scans, boarding passes and insurance are kept only on the device (IndexedDB) and never uploaded.
 - **Family admin:** site admins and family admins manage members, cabins and announcements to everyone.
-- **Trips:** site admins create and edit trips (name, type: cruise, flight or a trip at home, dates, time zones and what happens each day, with port and back-on-board times on cruises) on the **טיולים** page, without touching code. The site still shows the primary trip (the cruise); a new trip doesn't change it. In the primary trip only names, texts and times can change, since the schedule, plans and reminders are stored by its dates and days.
+- **Trips:** site admins create and edit trips (name, type: cruise, flight or a trip at home, dates, time zones and what happens each day, with port and back-on-board times on cruises) on the **טיולים** page, without touching code. In the primary trip only names, texts and times can change, since the schedule, plans and reminders are stored by its dates and days.
+- **Trip members and invites:** each trip has its own members, its own invite code and its own trip admins, and one person can belong to several trips. Whoever creates a trip becomes its admin; trip admins can show and replace the trip's invite code and make other members admins. Someone who already has an account joins another trip with its code. Every request runs in one trip (`?trip=<id>` or the `X-Trip` header, else the person's default trip, the cruise for its members), and the server filters every query to that trip and answers 403 for a trip the person is not a member of. The old `INVITE_CODE` keeps working for the cruise, so links already sent still work.
 - **Installable and offline:** a PWA that caches the site and the last server data, so the schedule and cabin details open without a connection.
 - **Search** across guides, schedule, tasks and the plan.
 - **Memories journal:** photos for each trip day, tagged by name with who is in them, plus one line per person per day. Photos are resized on the phone (which also strips the location) and stored in a Google Drive folder of the journal; uploads made without a connection wait on the phone and go up later. A printable memory book puts every day, photo and line on its own pages, to print or save as a PDF.
@@ -44,7 +45,8 @@ Security notes: rate-limited login and password reset, JWTs that are invalidated
 │   └── tripSchedule.json  # The cruise as the first trip: days, ports, times; also the fallback before migration
 ├── scripts/
 │   ├── seed-trip-data.js  # Loads families, cabins and flights into the database
-│   └── migrate-trip.js    # Creates the trip in the database and links existing data to it
+│   ├── migrate-trip.js    # Creates the trip in the database and links existing data to it
+│   └── migrate-members.js # Makes existing users members of the cruise and switches unique indexes to per trip
 ├── trip-data.example.json # Made-up example trip data (also used by the tests)
 ├── tests/                 # API tests
 ├── .github/workflows/     # CI, a nightly encrypted database backup, and the trip migration
@@ -72,7 +74,7 @@ Create a `.env` file in the project root:
 | --- | --- | --- |
 | `MONGO_URI` | Yes | MongoDB connection string |
 | `JWT_SECRET` | Yes | Random string of at least 32 characters for signing login tokens |
-| `INVITE_CODE` | For sign-up | Code new users enter to register. Without it, sign-up is closed |
+| `INVITE_CODE` | For sign-up | The cruise's original invite code; it keeps working next to each trip's own code. Without it and without trip codes, sign-up is closed |
 | `ADMIN_EMAILS` | Optional | Comma-separated emails of site admins |
 | `CLIENT_URL` | Optional | The site's URL, used for CORS and password-reset links (defaults to `http://localhost:5173`) |
 | `CORS_ORIGINS` | Optional | Comma-separated allowed origins, if different from `CLIENT_URL` |
@@ -132,3 +134,4 @@ A second workflow (`backup.yml`) takes a nightly `mongodump`, encrypts it with a
   The app asks only for the `drive.file` scope, so it sees only the folder it creates (*יומן ההפלגה 2027*), not the rest of the Drive. The refresh token is stored encrypted with a key derived from `JWT_SECRET`, so changing `JWT_SECRET` means connecting again.
 - **Trip data:** run `npm run seed` once against the production database with the real `trip-data.json`. Add `--add-only` to keep records that already exist.
 - **Trip in the database (one time):** in GitHub, open **Actions → Migrate trip → Run workflow**. `dry-run` only reports what would change. `apply` first saves an encrypted backup (kept 90 days under the run's Artifacts) and then creates the cruise as the first trip and links every family, event, task, photo and so on to it. It is safe to run again. Until it runs, the server works from `utils/tripSchedule.json` exactly as before. It uses the same `MONGO_URI` and `BACKUP_PASSPHRASE` secrets as the nightly backup.
+- **Trip members (one time, after the trip migration):** open **Actions → Migrate members → Run workflow**, `dry-run` first and then `apply` (backup first, like the trip migration). It makes every existing user a member of the cruise with their family, cabin, admin flag and personal lists (those stay on the user too), and replaces the old unique indexes (cabin number, system event key, port day date and so on) with per-trip ones. It is safe to run again. Until it runs, users without a membership count as cruise members with the details stored on them, so the cruise keeps working as before.

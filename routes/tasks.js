@@ -1,7 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const Task = require('../models/Task');
-const User = require('../models/User');
+const { tripUsers } = require('../utils/members');
 const auth = require('../middleware/auth');
 const trip = require('../utils/trip');
 const router = express.Router();
@@ -41,7 +41,7 @@ router.use((req, res, next) => {
 const listResponse = async (me) => {
   const [tasks, users] = await Promise.all([
     Task.find().sort({ due: 1, createdAt: 1 }).lean(),
-    User.find().select('firstName lastName family').sort({ firstName: 1 }).lean(),
+    tripUsers({}, { select: 'firstName lastName family', sort: { firstName: 1 } }),
   ]);
   return {
     me: String(me._id),
@@ -62,7 +62,7 @@ const readFields = async (body) => {
   if (fields.title.length > MAX_TITLE || fields.note.length > MAX_NOTE) return { error: 'המשימה ארוכה מדי' };
   if (!isRealDate(fields.due)) return { error: 'יש לבחור תאריך יעד' };
   if (body.assignee) {
-    if (!mongoose.Types.ObjectId.isValid(body.assignee) || !(await User.exists({ _id: body.assignee }))) {
+    if (!mongoose.Types.ObjectId.isValid(body.assignee) || !(await tripUsers({ _id: body.assignee }, { select: '_id' })).length) {
       return { error: 'האחראי/ת לא נמצא/ה' };
     }
     fields.assignee = body.assignee;

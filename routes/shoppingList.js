@@ -1,5 +1,5 @@
 const express = require('express');
-const User = require('../models/User');
+const { myMember, updateMember } = require('../utils/members');
 const auth = require('../middleware/auth');
 const { days: TRIP_DAYS } = require('../utils/tripSchedule.json');
 const router = express.Router();
@@ -22,7 +22,7 @@ const respond = (res, user) => (user ? res.json(toResponse(user)) : res.status(4
 router.use(auth);
 
 router.get('/', async (req, res) => {
-  respond(res, await User.findById(req.userId).select(FIELD).lean());
+  respond(res, await myMember(req.userId, FIELD));
 });
 
 // שמירת הרשימה כולה (הוספה, עריכה, מחיקה וסימון נשלחים יחד)
@@ -43,9 +43,7 @@ router.put('/', async (req, res) => {
     clean.push({ text, forWhom, day, bought: Boolean(item.bought) });
   }
 
-  const user = await User.findByIdAndUpdate(req.userId, { $set: { [FIELD]: clean } }, { returnDocument: 'after' })
-    .select(FIELD)
-    .lean();
+  const user = await updateMember(req.userId, { $set: { [FIELD]: clean } }, FIELD);
   respond(res, user);
 });
 

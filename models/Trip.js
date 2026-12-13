@@ -61,6 +61,11 @@ const tripSchema = new mongoose.Schema({
   // מי יצר את הטיול ומי עדכן אותו אחרון (מסך ניהול הטיולים, routes/adminTrips.js)
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  // קוד ההזמנה לטיול (routes/trips.js). מנהלי הטיול מעבירים אותו הלאה ויכולים להחליף אותו.
+  // להפלגה הקוד הישן (INVITE_CODE ב-Render) ממשיך לעבוד גם בלי קוד כאן (utils/members.js)
+  inviteCode: { type: String, trim: true, lowercase: true },
 }, { timestamps: true });
+
+tripSchema.index({ inviteCode: 1 }, { unique: true, partialFilterExpression: { inviteCode: { $type: 'string' } } });
 
 module.exports = mongoose.models.Trip || mongoose.model('Trip', tripSchema);

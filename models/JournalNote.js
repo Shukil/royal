@@ -11,7 +11,8 @@ const journalNoteSchema = new mongoose.Schema({
   updatedAt: { type: Date, default: Date.now },
 });
 
-journalNoteSchema.index({ date: 1, user: 1 }, { unique: true });
+// שורה אחת לכל אדם בכל יום, בתוך כל טיול (האינדקס הישן, בלי הטיול, נמחק בסקריפט המעבר)
+journalNoteSchema.index({ trip: 1, date: 1, user: 1 }, { unique: true });
 
 // שייך לטיול (שדה trip, utils/tripScope.js)
 journalNoteSchema.plugin(tripScope);

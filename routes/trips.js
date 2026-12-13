@@ -1,0 +1,68 @@
+const express = require('express');
+const Trip = require('../models/Trip');
+const auth = require('../middleware/auth');
+const { joinTripLimits } = require('../middleware/rateLimits');
+const { isTripAdmin, familyForNewUser } = require('../utils/families');
+const { cabinFor } = require('../utils/cabins');
+const {
+  tripSummary, tripForCode, addMember, newInviteCode, inviteCodeOf, fileMode,
+} = require('../utils/members');
+const currentTrip = require('../utils/currentTrip');
+const { runInTrip } = require('../utils/tripContext');
+const router = express.Router();
+
+// "הטיולים שלי": כל הטיולים שהמשתמש חבר בהם, הצטרפות לטיול נוסף עם קוד הזמנה,
+// והחלפת קוד ההזמנה של טיול (למנהלי הטיול). מי חבר באיזה טיול: models/TripMember.js
+router.use(auth);
+
+const NO_TRIPS = { message: 'אפשר להצטרף לטיולים נוספים רק אחרי שהטיול נשמר במסד' };
+
+// כל הטיולים שלי, מהקרוב לרחוק, והטיולים שהסתיימו בסוף (הארכיון)
+router.get('/', async (req, res) => {
+  if (fileMode()) return res.json({ trips: [], current: null });
+  const list = (req.trips || []).map(({ trip, member }) => ({
+    ...tripSummary(trip, member, req.account),
+    // קוד ההזמנה מוצג רק למי שמנהל את הטיול
+    inviteCode: member?.role === 'admin' || isTripAdmin(req.account) ? inviteCodeOf(trip) : null,
+  }));
+  list.sort((a, b) => Number(a.archived) - Number(b.archived)
+    || (a.archived ? String(b.start).localeCompare(String(a.start)) : String(a.start).localeCompare(String(b.start))));
+  res.json({ trips: list, current: req.trip?._id ? String(req.trip._id) : null });
+});
+
+// הצטרפות לטיול נוסף עם קוד ההזמנה שלו. מי שכבר חבר בטיול מקבל אותו בחזרה בלי שינוי
+router.post('/join', joinTripLimits, async (req, res) => {
+  if (fileMode()) return res.status(400).json(NO_TRIPS);
+  const trip = await tripForCode(req.body?.code);
+  if (!trip?._id) return res.status(404).json({ message: 'קוד ההזמנה לא נמצא. כדאי לבדוק אותו מול מי ששלח אותו.' });
+
+  // משפחה וחדר: ניחוש ראשוני לפי השם, מהמשפחות והחדרים של הטיול (כמו בהרשמה)
+  const account = req.account || req.user;
+  const fields = await runInTrip(trip, async () => ({
+    cabinNumber: await cabinFor(account.firstName),
+    family: await familyForNewUser(account.lastName),
+  }));
+  const { added } = await addMember(account._id, trip._id, fields);
+  res.status(added ? 201 : 200).json({ trip: tripSummary(trip, null, account), added });
+});
+
+// קוד הזמנה חדש לטיול הנוכחי (למשל אם הקוד הגיע למי שלא צריך). הקוד הקודם מפסיק לעבוד.
+// הקוד הישן של ההפלגה (INVITE_CODE ב-Render) נשאר בשליטת מי שמנהל את השרת
+router.post('/invite', async (req, res) => {
+  if (fileMode()) return res.status(400).json(NO_TRIPS);
+  if (!isTripAdmin(req.user)) return res.status(403).json({ message: 'רק מנהלי הטיול יכולים להחליף את קוד ההזמנה' });
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const code = newInviteCode();
+    try {
+      await Trip.updateOne({ _id: req.trip._id }, { $set: { inviteCode: code } });
+      currentTrip.forget(req.trip._id);
+      if (currentTrip.isPrimary(req.trip._id)) await currentTrip.load();
+      return res.json({ inviteCode: code });
+    } catch (err) {
+      if (err?.code !== 11000) throw err;
+    }
+  }
+  return res.status(500).json({ message: 'לא הצלחנו ליצור קוד חדש. אפשר לנסות שוב.' });
+});
+
+module.exports = router;

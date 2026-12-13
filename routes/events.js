@@ -2,9 +2,9 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Event = require('../models/Event');
 const EventComment = require('../models/EventComment');
-const User = require('../models/User');
 const auth = require('../middleware/auth');
 const { familyLabels, familyLabel } = require('../utils/families');
+const { tripUsers, withTripFamilies } = require('../utils/members');
 const trip = require('../utils/trip');
 const { formatDate } = trip;
 const { notify } = require('../utils/push');
@@ -57,9 +57,9 @@ const audienceOf = async (event) => {
   if (event.type === 'personal') return event.createdBy ? [event.createdBy] : [];
   if (event.type === 'custom') {
     const ids = [event.createdBy?._id, ...event.invitees.map((i) => i._id || i)].filter(Boolean);
-    return User.find({ _id: { $in: ids } }).select(NAME_FIELDS).lean();
+    return tripUsers({ _id: { $in: ids } }, { select: NAME_FIELDS });
   }
-  const users = await User.find().select(NAME_FIELDS).lean();
+  const users = await tripUsers({}, { select: NAME_FIELDS });
   return event.type === 'family' ? users.filter((u) => u.family === event.family) : users;
 };
 
@@ -165,14 +165,14 @@ router.post('/availability', async (req, res) => {
     time: allDay ? '' : time,
     endTime: allDay || !TIME_RE.test(endTime || '') ? '' : endTime,
   };
-  const users = await User.find({ _id: { $in: idList(req.body.userIds) } }).select(NAME_FIELDS).lean();
+  const users = await tripUsers({ _id: { $in: idList(req.body.userIds) } }, { select: NAME_FIELDS });
   const exceptId = isId(req.body.exceptId) ? req.body.exceptId : null;
   res.json({ busy: await busyInvitees(users, slot, exceptId) });
 });
 
 // בני משפחה ומשתמשים (לבחירת מוזמנים), וטווח התאריכים המותר
 router.get('/people', async (req, res) => {
-  const users = await User.find().select(NAME_FIELDS).sort({ firstName: 1 }).lean();
+  const users = await tripUsers({}, { select: NAME_FIELDS, sort: { firstName: 1 } });
   res.json({ range: trip.TRIP_RANGE, me: person(req.me), families: familyLabels(), people: users.map(person) });
 });
 
@@ -182,6 +182,9 @@ router.get('/', async (req, res) => {
   if (req.myFamily) or.push({ type: 'family', family: req.myFamily });
 
   const events = await Event.find({ $or: or }).populate('createdBy', NAME_FIELDS).lean();
+  // המשפחה של מי שיצר כל אירוע, בטיול הזה
+  const creators = await withTripFamilies(events.map((e) => e.createdBy));
+  events.forEach((e, i) => { e.createdBy = creators[i]; });
   events.sort(byDateTime);
   res.json({ events: events.map((e) => summary(e, req.me)), myFamily: req.myFamily, range: trip.TRIP_RANGE });
 });
@@ -246,7 +249,8 @@ const prepareEvent = async (req, res, exceptId = null) => {
       res.status(400).json({ message: 'יש לבחור לפחות מוזמן אחד' });
       return null;
     }
-    const users = await User.find({ _id: { $in: ids } }).select(NAME_FIELDS).lean();
+    // רק חברי הטיול הנוכחי
+    const users = await tripUsers({ _id: { $in: ids } }, { select: NAME_FIELDS });
     if (users.length !== ids.length) {
       res.status(400).json({ message: 'חלק מהמוזמנים לא נמצאו' });
       return null;
@@ -303,10 +307,12 @@ router.get('/:id', async (req, res) => {
   const event = await loadEvent(req, res);
   if (!event) return;
 
-  const [audience, comments] = await Promise.all([
+  const [audience, loaded] = await Promise.all([
     audienceOf(event),
     EventComment.find({ event: event._id }).sort({ createdAt: 1 }).populate('author', NAME_FIELDS).lean(),
   ]);
+  const authors = await withTripFamilies(loaded.map((c) => c.author));
+  const comments = loaded.map((c, i) => ({ ...c, author: authors[i] }));
   const rsvpByUser = Object.fromEntries(event.rsvps.map((r) => [String(r.user), r.status]));
 
   res.json({

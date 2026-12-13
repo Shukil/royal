@@ -1,0 +1,99 @@
+# המעבר לחברות בטיולים (scripts/migrate-members.js), מ-GitHub בלי מחשב: Actions → Migrate members → Run workflow.
+# כל המשתמשים הקיימים נעשים חברים בהפלגה, והאינדקסים הייחודיים הישנים מוחלפים באינדקסים לכל טיול.
+# בחירה "dry-run" רק מדווחת מה היה קורה. "apply" שומר קודם גיבוי מוצפן של המסד (כמו הגיבוי הלילי,
+# ל-90 יום, תחת Artifacts של הריצה), ורק אם הגיבוי הצליח מריץ את המעבר.
+# צריך שהמעבר לטיול (Migrate trip) כבר רץ. אפשר להריץ שוב: מי שכבר חבר לא משתנה.
+# צריך את אותם סודות כמו הגיבוי הלילי: MONGO_URI ו-BACKUP_PASSPHRASE.
+# שחזור מהגיבוי: ההוראות בראש backup.yml
+name: Migrate members
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'dry-run = רק לבדוק, apply = גיבוי ואז מעבר'
+        type: choice
+        options: [dry-run, apply]
+        default: dry-run
+
+permissions:
+  contents: read
+
+# לא מריצים שני מעברים בבת אחת
+concurrency:
+  group: migrate-members
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: בדיקה שהסודות מוגדרים
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$MONGO_URI" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::MONGO_URI or BACKUP_PASSPHRASE is not set in the repository secrets"
+            exit 1
+          fi
+
+      - name: גיבוי והצפנה לפני המעבר
+        if: inputs.mode == 'apply'
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          # הקונטיינר רץ כמשתמש של ה-runner, אחרת אין לו הרשאה לכתוב לתיקייה.
+          # בלי --quiet, כדי שסיבת כשל תופיע בלוג. מוצגות רק שורות של שגיאה
+          if ! docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/backup" mongo:7 \
+            mongodump --uri "$MONGO_URI" --archive=/backup/db.archive.gz --gzip 2> dump.log; then
+            grep -i -E 'fail|error' dump.log | tail -5 || true
+            echo "::error::mongodump failed, so the migration did not run"
+            exit 1
+          fi
+          rm -f dump.log
+          if [ ! -s db.archive.gz ]; then
+            echo "::error::mongodump produced an empty archive, so the migration did not run"
+            exit 1
+          fi
+          gpg --batch --yes --symmetric --cipher-algo AES256 \
+            --passphrase "$BACKUP_PASSPHRASE" -o db.archive.gz.gpg db.archive.gz
+          rm db.archive.gz
+          ls -lh db.archive.gz.gpg
+
+      - name: שמירת הגיבוי ב-GitHub ל-90 יום
+        if: inputs.mode == 'apply'
+        uses: actions/upload-artifact@v4
+        with:
+          name: pre-members-migration-backup-${{ github.run_number }}
+          path: db.archive.gz.gpg
+          retention-days: 90
+          if-no-files-found: error
+
+      - uses: actions/checkout@v4
+        with:
+          path: app
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: התקנה
+        working-directory: app
+        run: npm ci --omit=dev
+
+      - name: המעבר
+        working-directory: app
+        env:
+          MONGO_URI: ${{ secrets.MONGO_URI }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [ "$MODE" = "apply" ]; then
+            node scripts/migrate-members.js --apply --i-have-a-backup
+          else
+            node scripts/migrate-members.js
+          fi
