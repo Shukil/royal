@@ -93,7 +93,7 @@ test('נתונים חדשים שייכים לטיול: יצירה, upsert ו-bul
   const user = await signUp();
 
   // יצירה רגילה (save) דרך נתיב
-  const created = await user.as('post', '/api/tasks').send({ title: 'משימה חדשה' });
+  const created = await user.as('post', '/api/tasks').send({ title: 'משימה חדשה', due: '2027-08-01' });
   assert.ok(created.status < 300, JSON.stringify(created.body));
   const task = await Task.findOne({ title: 'משימה חדשה' }).lean();
   assert.equal(String(task.trip), tripId);
