@@ -18,6 +18,8 @@ router.get('/', auth, (req, res) => {
       kind: trip.kind,
       ship: trip.ship,
       days: trip.days,
+      // מספרי חירום שמנהלי האתר הוסיפו לטיול (בהפלגה שלנו ריק: המספרים כתובים באתר עצמו)
+      emergency: { lines: trip.emergency?.lines || [], note: trip.emergency?.note || '' },
       version: trip.updatedAt || 'file',
     },
   });

@@ -225,7 +225,7 @@ const Plan = () => {
             <header className="plan-day-view__head">
               <h2 className="section__title">{dayLabel(selected)} · {selected.place}</h2>
               {shipLine(selected) && <p className="plan-day-view__ship" dir="rtl">🚢 {shipLine(selected)}</p>}
-              <Link to={selected.guide.to} className="port__link">{selected.guide.label} ←</Link>
+              {selected.guide && <Link to={selected.guide.to} className="port__link">{selected.guide.label} ←</Link>}
             </header>
 
             {error && <p className="alert alert--error" role="alert">{error}</p>}

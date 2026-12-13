@@ -50,7 +50,7 @@ const DestinationGuide = () => {
 
   const pics = photos[id];
   // יום הנמל במסלול: שעת עגינה, All Aboard ויום בשבוע
-  const day = tripDays.find((t) => t.guide.to === `/guide/${id}` && t.boardBy);
+  const day = tripDays.find((t) => t.guide?.to === `/guide/${id}` && t.boardBy);
   const planDate = day?.date;
   const info = portInfo[id];
   const index = guideOrder.indexOf(id);

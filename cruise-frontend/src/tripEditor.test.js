@@ -69,4 +69,12 @@ describe('טופס הטיול', () => {
     expect(values.indexOf('-01:00')).toBeLessThan(values.indexOf('+00:00'));
     expect(TZ_OPTIONS.find((o) => o.value === '+03:00').label).toContain('ישראל בקיץ');
   });
+
+  it('מספרי חירום: נשמרים בטופס, ושורה ריקה לא נשלחת', () => {
+    const form = fromTrip({ ...cruise, emergency: { lines: [{ label: 'המדריך', number: '050-1234567', whatsapp: true }], note: 'הערה' } });
+    expect(form.emergencyLines.map((l) => l.number)).toEqual(['050-1234567']);
+    const payload = toPayload({ ...form, emergencyLines: [...form.emergencyLines, { key: 'x', label: ' ', number: '', whatsapp: false }] });
+    expect(payload.emergency).toEqual({ lines: [{ label: 'המדריך', number: '050-1234567', whatsapp: true }], note: 'הערה' });
+    expect(toPayload(newForm()).emergency).toEqual({ lines: [], note: '' });
+  });
 });

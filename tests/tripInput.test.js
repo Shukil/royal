@@ -141,3 +141,23 @@ test('מזהה לטיול חדש: סוג, שנה ואותיות אקראיות',
   assert.match(makeSlug('flight', '2028-04-10'), /^flight-2028-[a-z0-9]{4}$/);
   assert.notEqual(makeSlug('land', '2028-04-10'), makeSlug('land', '2028-04-10'));
 });
+
+test('מספרי חירום: שורות ריקות נמחקות, מספר לא תקין או בלי תיאור נדחים', () => {
+  const ok = normalizeTripInput(newTrip({
+    emergency: { lines: [{ label: ' משטרה ', number: '100' }, {}, { label: 'שגרירות', number: '+30 210 670 5500', whatsapp: true }], note: ' שורה  אחת ' },
+  }));
+  assert.deepEqual(ok.errors, []);
+  assert.deepEqual(ok.trip.emergency, {
+    lines: [{ label: 'משטרה', number: '100', whatsapp: false }, { label: 'שגרירות', number: '+30 210 670 5500', whatsapp: true }],
+    note: 'שורה אחת',
+  });
+
+  const bad = normalizeTripInput(newTrip({ emergency: { lines: [{ label: '', number: '101' }, { label: 'אמבולנס', number: 'מד"א' }] } }));
+  assert.ok(bad.errors.includes('מספר חירום 1: יש לכתוב למה המספר (למשל משטרה)'));
+  assert.ok(bad.errors.includes('מספר חירום 2: מספר הטלפון לא תקין'));
+
+  // בעריכה בלי emergency נשאר מה שהיה
+  const existing = { ...newTrip(), days: [], emergency: { lines: [{ label: 'משטרה', number: '100', whatsapp: false }], note: '' } };
+  const kept = normalizeTripInput(newTrip(), existing);
+  assert.deepEqual(kept.trip.emergency.lines, existing.emergency.lines);
+});

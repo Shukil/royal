@@ -3,25 +3,15 @@ import { Link } from 'react-router-dom';
 import api, { errorMessage } from './api';
 import { saveUser, useUser } from './session';
 import { dateRangeLabel } from './tripSchedule';
-import { inviteLink, shownTrip } from './tripSelection';
+import { shownTrip } from './tripSelection';
+import InviteShare from './InviteShare';
 import { switchTrip } from './tripSwitch';
 
 // "הטיולים שלי": כל הטיולים שהמשתמש חבר בהם (routes/trips.js בשרת), מעבר ביניהם, הצטרפות לטיול
 // נוסף עם קוד הזמנה, וקוד ההזמנה של כל טיול שהוא מנהל. טיול שהסתיים עובר לארכיון, ומשם אפשר
 // לפתוח את יומן הזיכרונות ואת ספר הזיכרונות שלו
 const TripRow = ({ trip, current, busy, onSwitch, onNewCode }) => {
-  const [copied, setCopied] = useState(false);
   const dates = trip.start && trip.end ? dateRangeLabel(trip.start, trip.end) : '';
-
-  const copy = async () => {
-    const link = inviteLink(trip.inviteCode);
-    try {
-      await navigator.clipboard.writeText(link);
-      setCopied(true);
-    } catch {
-      window.prompt('העתיקו את הקישור:', link);
-    }
-  };
 
   return (
     <li className="my-trip">
@@ -46,7 +36,7 @@ const TripRow = ({ trip, current, busy, onSwitch, onNewCode }) => {
       {trip.inviteCode && !trip.archived && (
         <div className="my-trip__invite">
           <span>קוד הזמנה: <span className="fact__ltr" dir="ltr">{trip.inviteCode}</span></span>
-          <button type="button" className="btn btn--outline btn--sm" onClick={copy}>{copied ? '✓ הקישור הועתק' : '🔗 העתקת קישור הזמנה'}</button>
+          <InviteShare code={trip.inviteCode} name={trip.name} start={trip.start} end={trip.end} />
           <button type="button" className="btn btn--ghost btn--sm" onClick={() => onNewCode(trip)} disabled={busy}>קוד חדש</button>
         </div>
       )}
