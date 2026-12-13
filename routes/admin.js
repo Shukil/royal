@@ -12,6 +12,7 @@ const auth = require('../middleware/auth');
 const { loadAdmin, requireAdmin, requireSiteAdmin, SITE_ADMIN_ONLY } = require('../middleware/admin');
 const { UNASSIGNED } = require('../utils/cabins');
 const { loadFamilies, familyExists, isSiteAdmin, isAdminUser } = require('../utils/families');
+const { backAlertsOn, setBackAlerts } = require('../utils/eventReminders');
 const router = express.Router();
 
 // דף ניהול המשפחות: מי בכל משפחה, מי באיזה חדר, ומי מנהל משפחה. רק למנהלים.
@@ -57,7 +58,21 @@ const labelError = async (label, exceptKey = null) => {
 
 // כל המשפחות וכל המשתמשים
 router.get('/families', async (req, res) => {
-  res.json({ ...(await overview()), me: String(req.me._id), siteAdmin: req.isSiteAdmin, myFamily: req.me.family || null });
+  res.json({
+    ...(await overview()),
+    me: String(req.me._id),
+    siteAdmin: req.isSiteAdmin,
+    myFamily: req.me.family || null,
+    // המתג של התזכורות לחזור לספינה מוצג רק למנהלי האתר
+    ...(req.isSiteAdmin ? { backAlerts: await backAlertsOn() } : {}),
+  });
+});
+
+// כיבוי והדלקה של התזכורות לחזור לספינה ושל ההתראות על מי שמאחר (utils/eventReminders.js). רק מנהלי האתר
+router.put('/back-alerts', requireSiteAdmin, async (req, res) => {
+  if (typeof req.body?.on !== 'boolean') return res.status(400).json({ message: 'הנתונים שנשלחו אינם תקינים' });
+  await setBackAlerts(req.body.on, req.me._id);
+  res.json({ on: await backAlertsOn() });
 });
 
 // משפחה חדשה
