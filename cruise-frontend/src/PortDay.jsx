@@ -3,6 +3,7 @@ import api, { errorMessage } from './api';
 import { mapsUrl } from './eventTypes';
 import { at } from './tripDays';
 import ShipDistance from './ShipDistance';
+import { PORT_ITEMS, readChecked, toggleChecked } from './portChecklist';
 
 const MINUTE = 60 * 1000;
 const REFRESH = 60 * 1000; // רענון כל דקה, כדי לראות מי עוד חזר
@@ -166,12 +167,53 @@ const Aboard = ({ day, now, data, readOnly, onMark }) => {
   );
 };
 
+// מה לקחת לפני שיורדים מהספינה. אישי, נשמר בטלפון ועובד בלי אינטרנט (portChecklist.js)
+const PortChecklist = ({ date }) => {
+  const [done, setDone] = useState(() => readChecked(date));
+  const ready = done.length === PORT_ITEMS.length;
+
+  return (
+    <div className="port-checklist">
+      <h3 className="port-checklist__title">
+        🎒 לפני שיורדים לנמל <span className="aboard__count">{done.length}/{PORT_ITEMS.length}</span>
+      </h3>
+      {ready && <p className="port-checklist__ready">✓ הכול בתיק. יום נעים!</p>}
+      <ul className="port-checklist__list">
+        {PORT_ITEMS.map((item) => {
+          const checked = done.includes(item.id);
+          return (
+            <li key={item.id}>
+              <label className={checked ? 'port-checklist__item port-checklist__item--done' : 'port-checklist__item'}>
+                <input type="checkbox" checked={checked} onChange={() => setDone(toggleChecked(date, item.id))} />
+                <span aria-hidden="true">{item.icon}</span>
+                <span>
+                  {item.text}
+                  {item.hint && <span className="port-checklist__hint">{item.hint}</span>}
+                </span>
+              </label>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
+
 const PortDay = ({ day, now, preview }) => {
   const { data, error, send } = usePortDay(day.date);
-  if (!data) return null;
+  // הרשימה עד שעת החזרה לספינה, גם לפני שהנתונים מהשרת נטענו
+  const beforeBoarding = now < at(day, day.boardBy);
+  if (!data) {
+    return beforeBoarding ? (
+      <section className="today__section port-day" aria-label="לפני שיורדים לנמל">
+        <PortChecklist key={day.date} date={day.date} />
+      </section>
+    ) : null;
+  }
 
   return (
     <section className="today__section port-day" aria-label="חזרה לספינה ונקודת מפגש">
+      {beforeBoarding && <PortChecklist key={day.date} date={day.date} />}
       <MeetingPoint meeting={data.meeting} readOnly={preview} onSave={(m) => send('meeting', m)} />
       <ShipDistance day={day} now={now} />
       <Aboard day={day} now={now} data={data} readOnly={preview} onMark={(userIds, aboard) => send('aboard', { userIds, aboard })} />
