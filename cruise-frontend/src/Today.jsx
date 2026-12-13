@@ -236,7 +236,7 @@ const Today = ({ day, next, now, preview }) => {
             <span dir="ltr" className="today__nowrap">{day.arrive && day.depart ? times : day.depart || day.arrive}</span>
           </p>
         )}
-        {day.weather && <Weather id={day.weather} date={day.date} compact />}
+        <Weather id={day.weather} date={day.date} day={day} compact />
       </header>
 
       <Clocks day={day} next={next} now={now} preview={preview} />

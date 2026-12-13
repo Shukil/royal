@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { describeWeather, weather } from './weatherData';
+import { tripDays } from './tripDays';
+import { sunsetForDay } from './sunset';
 
 const FORECAST_DAYS = 16; // כמה ימים קדימה Open-Meteo נותן תחזית
 const DAY = 24 * 60 * 60 * 1000;
@@ -55,29 +57,55 @@ const useForecast = (w, dates) => {
   return state;
 };
 
+// השקיעה בימים של היעד: שעה אחת, או טווח כשיש כמה ימים, ואיפה כדאי לראות אותה
+const sunsetOfDates = (dates) => {
+  const list = tripDays.filter((d) => dates.includes(d.date)).map(sunsetForDay).filter(Boolean);
+  if (list.length === 0) return null;
+  const times = [...new Set(list.map((s) => s.time))].sort();
+  return {
+    time: times.length > 1 ? `${times[0]}–${times.at(-1)}` : times[0],
+    tip: list.find((s) => !s.approx && s.tip)?.tip || list.find((s) => s.tip)?.tip || null,
+  };
+};
+
+// שורת השקיעה למסך "היום": השעה ביום הזה, ואיפה כדאי לראות אותה
+const SunsetLine = ({ sun }) => (
+  <p className="weather-line">
+    🌅 שקיעה {sun.approx ? 'בערך ' : ''}ב-<span dir="ltr">{sun.time}</span>{sun.tip && <> · {sun.tip}</>}
+  </p>
+);
+
 // מזג האוויר ביעד: תחזית אמיתית כשהתאריך קרוב, ולפני כן הממוצע לתאריכים האלה.
-// compact: שורה אחת למסך "היום"
-const Weather = ({ id, date, compact = false }) => {
+// השקיעה מחושבת בטלפון לכל יום (sunset.js), אז היא מופיעה גם בלי אינטרנט ובימים בים.
+// compact: שורה אחת למסך "היום", ו-day הוא היום של הטיול, בשביל שעת השקיעה
+const Weather = ({ id, date, day, compact = false }) => {
   const w = weather[id];
   const [now] = useState(Date.now);
   const dates = forecastDates(date ? [date] : w?.dates ?? [], now);
   const forecast = useForecast(w ?? {}, w ? dates : []);
-  if (!w) return null;
-
-  const c = w.climate;
+  const sun = day ? sunsetForDay(day) : null;
 
   if (compact) {
+    if (!w) return sun ? <SunsetLine sun={sun} /> : null;
+    const c = w.climate;
     const f = forecast?.[0];
     return (
-      <p className="weather-line">
-        {f ? (
-          <>{describeWeather(f.code).icon} {describeWeather(f.code).text} · <span dir="ltr">{f.min}°–{f.max}°</span> · גשם {f.rain}% · רוח {f.wind} קמ״ש</>
-        ) : (
-          <>🌡️ בדרך כלל <span dir="ltr">{Math.round(c.min)}°–{Math.round(c.max)}°</span>{c.sea && <> · מים {Math.round(c.sea)}°</>} · שקיעה {c.sunset}</>
-        )}
-      </p>
+      <>
+        <p className="weather-line">
+          {f ? (
+            <>{describeWeather(f.code).icon} {describeWeather(f.code).text} · <span dir="ltr">{f.min}°–{f.max}°</span> · גשם {f.rain}% · רוח {f.wind} קמ״ש</>
+          ) : (
+            <>🌡️ בדרך כלל <span dir="ltr">{Math.round(c.min)}°–{Math.round(c.max)}°</span>{c.sea && <> · מים {Math.round(c.sea)}°</>}{!sun && <> · שקיעה {c.sunset}</>}</>
+          )}
+        </p>
+        {sun && <SunsetLine sun={sun} />}
+      </>
     );
   }
+
+  if (!w) return null;
+  const c = w.climate;
+  const sunset = sunsetOfDates(w.dates);
 
   return (
     <div className="weather">
@@ -108,11 +136,12 @@ const Weather = ({ id, date, compact = false }) => {
         <div className="fact"><dt>☀️ ביום</dt><dd dir="ltr">{Math.round(c.max)}°</dd></div>
         <div className="fact"><dt>🌙 בלילה</dt><dd dir="ltr">{Math.round(c.min)}°</dd></div>
         {c.sea && <div className="fact"><dt>🌊 המים</dt><dd dir="ltr">{Math.round(c.sea)}°</dd></div>}
-        <div className="fact"><dt>🌅 שקיעה</dt><dd>{c.sunset}</dd></div>
+        <div className="fact"><dt>🌅 שקיעה</dt><dd dir="ltr">{sunset?.time || c.sunset}</dd></div>
         <div className="fact"><dt>💨 רוח</dt><dd>עד {c.wind} קמ״ש</dd></div>
         <div className="fact"><dt>🌧️ גשם</dt><dd>{rainText(c.rainyDays)}</dd></div>
       </dl>
       <p className="weather__tip">💡 {w.tip}</p>
+      {sunset?.tip && <p className="weather__tip">🌅 איפה לראות את השקיעה: {sunset.tip}</p>}
       <p className="weather__source">
         {forecast
           ? 'התחזית מ-Open-Meteo. הממוצעים לפי 12–22 באוגוסט בעשר השנים האחרונות.'

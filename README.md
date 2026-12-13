@@ -11,7 +11,7 @@ The interface is in Hebrew and right-to-left. Sign-up needs an invite code, so t
 - **Trip plan:** a shared day-by-day plan that flags items clashing with the ship's arrival and all-aboard times, with an "I'm joining" button (alone or with the whole family) that shows who is coming to each item.
 - **Tasks and reminders:** a shared task list with owners and due dates, and a daily push reminder for tasks due today or tomorrow.
 - **Cabins and checklists:** each traveller's cabin, a per-cabin checklist and a personal packing checklist.
-- **Destination guides:** sights, food, maps (OpenStreetMap), photos from Wikimedia Commons with credits, weather, exchange rates, official travel warnings and a phrasebook with spoken audio.
+- **Destination guides:** sights, food, maps (OpenStreetMap), photos from Wikimedia Commons with credits, weather (with the sunset time for each trip day, worked out on the phone so it shows offline and on sea days, and where to watch it), exchange rates, official travel warnings and a phrasebook with spoken audio.
 - **My documents:** passport scans, boarding passes and insurance are kept only on the device (IndexedDB) and never uploaded.
 - **Family admin:** site admins and family admins manage members, cabins and announcements to everyone.
 - **Installable and offline:** a PWA that caches the site and the last server data, so the schedule and cabin details open without a connection.
