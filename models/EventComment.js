@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tripScope } = require('../utils/tripScope');
 
 const { ObjectId } = mongoose.Schema.Types;
 
@@ -10,5 +11,8 @@ const eventCommentSchema = new mongoose.Schema({
   text: { type: String, required: true, trim: true },
   createdAt: { type: Date, default: Date.now },
 });
+
+// שייך לטיול (שדה trip, utils/tripScope.js)
+eventCommentSchema.plugin(tripScope);
 
 module.exports = mongoose.models.EventComment || mongoose.model('EventComment', eventCommentSchema);

@@ -6,7 +6,7 @@ const Family = require('../models/Family');
 const auth = require('../middleware/auth');
 const { loadAdmin, requireAdmin } = require('../middleware/admin');
 const { helperQuestionLimits } = require('../middleware/rateLimits');
-const { TRIP_DAYS } = require('../utils/trip');
+const trip = require('../utils/trip');
 const { familyLabel } = require('../utils/families');
 const router = express.Router();
 
@@ -26,7 +26,7 @@ const MAX_NAME = 30;
 const MAX_STATION = 40;
 
 // ימי הנמל שבהם יורדים לחוף (לא יום העלייה לספינה), לפי tripSchedule.json
-const PORT_IDS = TRIP_DAYS.filter((d) => d.arrive && d.boardBy).map((d) => d.id);
+const portIds = () => trip.TRIP_DAYS.filter((d) => d.arrive && d.boardBy).map((d) => d.id);
 
 router.use(auth, loadAdmin);
 
@@ -76,7 +76,7 @@ const tripInfo = async () => {
   const agents = info?.portAgents || {};
   return {
     shipEmergency: info?.shipEmergency || '',
-    portAgents: Object.fromEntries(PORT_IDS.filter((id) => agents[id]).map((id) => [id, agents[id]])),
+    portAgents: Object.fromEntries(portIds().filter((id) => agents[id]).map((id) => [id, agents[id]])),
   };
 };
 
@@ -144,7 +144,7 @@ const details = async (me) => {
   ]);
   return {
     ...general,
-    ports: PORT_IDS,
+    ports: portIds(),
     cabins: cabins.map((c) => ({ number: c.number, musterStation: c.musterStation || '' })),
     family,
   };
@@ -164,7 +164,7 @@ router.put('/admin/details', requireAdmin, async (req, res) => {
   const agentsIn = body.portAgents && typeof body.portAgents === 'object' ? body.portAgents : {};
   const portAgents = {};
   for (const id of Object.keys(agentsIn)) {
-    if (!PORT_IDS.includes(id)) return res.status(400).json({ message: 'נמל לא מוכר' });
+    if (!portIds().includes(id)) return res.status(400).json({ message: 'נמל לא מוכר' });
     const number = oneLine(agentsIn[id]);
     errors.push(phoneError(number, 'סוכן הנמל'));
     if (number) portAgents[id] = number;

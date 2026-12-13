@@ -80,8 +80,9 @@ export const dayContent = {
   },
 };
 
-// כל יום: התאריך והשעות מהלוח, ומה שמוצג בו מ-dayContent. יום בלוח בלי תוכן הוא שגיאה (נבדק ב-tripDays.test.js)
-export const tripDays = scheduleDays.map((d) => ({ ...dayContent[d.id], ...d }));
+// כל יום: התאריך והשעות מהלוח, ומה שמוצג בו מ-dayContent. יום בלוח בלי תוכן הוא שגיאה (נבדק ב-tripDays.test.js).
+// התוכן אחרון, כי בלוח guide הוא רק שם המדריך, וכאן הוא הקישור עצמו (התוכן לא כותב תאריכים או שעות, וזה נבדק)
+export const tripDays = scheduleDays.map((d) => ({ ...d, ...dayContent[d.id] }));
 
 // תזכורות All Aboard ליומן בטלפון (calendar.js): אירוע לכל יום עם שעת חזרה לספינה,
 // עם התראה שעתיים ושעה לפני. השעות "צפות", כך שהן נכונות בשעון המקומי של כל נמל

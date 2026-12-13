@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tripScope } = require('../utils/tripScope');
 
 // משפחה בטיול. key הוא מזהה קבוע (נקבע בטעינת נתוני הטיול, או אקראי למשפחה שנוספה מדף הניהול),
 // והוא מה שנשמר אצל המשתמשים ובאירועים המשפחתיים. את השם (label) אפשר לשנות.
@@ -13,5 +14,8 @@ const familySchema = new mongoose.Schema({
   phones: [{ _id: false, name: { type: String, trim: true }, number: { type: String, trim: true } }],
   createdAt: { type: Date, default: Date.now },
 });
+
+// שייך לטיול (שדה trip, utils/tripScope.js)
+familySchema.plugin(tripScope);
 
 module.exports = mongoose.models.Family || mongoose.model('Family', familySchema);

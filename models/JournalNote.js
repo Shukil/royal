@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tripScope } = require('../utils/tripScope');
 
 const { ObjectId } = mongoose.Schema.Types;
 
@@ -11,5 +12,8 @@ const journalNoteSchema = new mongoose.Schema({
 });
 
 journalNoteSchema.index({ date: 1, user: 1 }, { unique: true });
+
+// שייך לטיול (שדה trip, utils/tripScope.js)
+journalNoteSchema.plugin(tripScope);
 
 module.exports = mongoose.models.JournalNote || mongoose.model('JournalNote', journalNoteSchema);

@@ -1,15 +1,104 @@
 {
+  "slug": "odyssey-2027",
+  "name": "הפלגה משפחתית ב-Odyssey of the Seas",
+  "kind": "cruise",
+  "ship": "Odyssey of the Seas",
   "days": [
-    { "id": "rome-1", "date": "2027-08-12", "tz": "+02:00" },
-    { "id": "rome-2", "date": "2027-08-13", "tz": "+02:00" },
-    { "id": "rome-3", "date": "2027-08-14", "tz": "+02:00" },
-    { "id": "embark", "date": "2027-08-15", "tz": "+02:00", "embark": true, "depart": "15:00", "boardBy": "13:30" },
-    { "id": "sea-1", "date": "2027-08-16", "tz": "+03:00", "sea": true },
-    { "id": "santorini", "date": "2027-08-17", "tz": "+03:00", "arrive": "09:00", "depart": "23:00", "boardBy": "22:30" },
-    { "id": "kusadasi", "date": "2027-08-18", "tz": "+03:00", "arrive": "09:00", "depart": "19:00", "boardBy": "18:30" },
-    { "id": "mykonos", "date": "2027-08-19", "tz": "+03:00", "arrive": "07:00", "depart": "17:00", "boardBy": "16:30" },
-    { "id": "sea-2", "date": "2027-08-20", "tz": "+02:00", "sea": true },
-    { "id": "naples", "date": "2027-08-21", "tz": "+02:00", "arrive": "07:00", "depart": "18:00", "boardBy": "17:30" },
-    { "id": "disembark", "date": "2027-08-22", "tz": "+02:00", "arrive": "05:00" }
+    {
+      "id": "rome-1", "date": "2027-08-12", "tz": "+02:00",
+      "place": "רומא", "emoji": "🏛️", "country": "it", "guide": "rome", "weather": "rome",
+      "kicker": "נוחתים ברומא",
+      "note": "יום הטיסה. בלו״ז מופיעות שעות הנחיתה של כל משפחה."
+    },
+    {
+      "id": "rome-2", "date": "2027-08-13", "tz": "+02:00",
+      "place": "רומא", "emoji": "🏛️", "country": "it", "guide": "rome", "weather": "rome",
+      "kicker": "יום בעיר הנצחית"
+    },
+    {
+      "id": "rome-3", "date": "2027-08-14", "tz": "+02:00",
+      "place": "רומא", "emoji": "🏛️", "country": "it", "guide": "rome", "weather": "rome",
+      "kicker": "יום אחרון ברומא",
+      "note": "מחר עולים לספינה. כדאי לארוז הערב ולהכין בתיק היד בגד ים, תרופות ומסמכים."
+    },
+    {
+      "id": "embark", "date": "2027-08-15", "tz": "+02:00", "embark": true, "depart": "15:00", "boardBy": "13:30",
+      "place": "רומא (צ׳יוויטווקיה)", "emoji": "🚢", "country": "it", "guide": "rome", "weather": "rome",
+      "kicker": "יום 1 בהפלגה · עולים לספינה",
+      "boardByLabel": "לסגירת הצ׳ק-אין", "boardVerb": "עולים",
+      "note": "הצ׳ק-אין בנמל נסגר כשעה וחצי לפני ההפלגה, אז כדאי להגיע בצהריים. מזוודות גדולות מוסרים לסבלים במסוף."
+    },
+    {
+      "id": "sea-1", "date": "2027-08-16", "tz": "+03:00", "sea": true,
+      "place": "יום בים", "emoji": "🌊", "guide": "ship",
+      "kicker": "יום 2 בהפלגה",
+      "note": "יום להכיר את הספינה: FlowRider, RipCord, בריכות וספא. את התוכנייה היומית (Cruise Compass) מוצאים באפליקציה של Royal Caribbean."
+    },
+    {
+      "id": "santorini", "date": "2027-08-17", "tz": "+03:00", "arrive": "09:00", "depart": "23:00", "boardBy": "22:30",
+      "place": "סנטוריני", "emoji": "🌋", "country": "gr", "guide": "santorini", "weather": "santorini",
+      "kicker": "יום 3 בהפלגה · עגינה בסירות",
+      "planMargin": 90, "planMarginWhy": "התור לרכבל למטה והסירות",
+      "note": "יורדים בסירות (Tender) עם כרטיס תור שמחלקים בבוקר. בערב התור לרכבל למטה ארוך, והסירה האחרונה יוצאת כחצי שעה לפני ההפלגה."
+    },
+    {
+      "id": "kusadasi", "date": "2027-08-18", "tz": "+03:00", "arrive": "09:00", "depart": "19:00", "boardBy": "18:30",
+      "place": "קושאדסי (אפסוס)", "emoji": "🏛️", "country": "tr", "guide": "kusadasi", "weather": "kusadasi",
+      "kicker": "יום 4 בהפלגה",
+      "note": "הספינה קושרת צמוד למרכז העיר. המטבע לירה טורקית, ולאפסוס כדאי לצאת מוקדם לפני החום."
+    },
+    {
+      "id": "mykonos", "date": "2027-08-19", "tz": "+03:00", "arrive": "07:00", "depart": "17:00", "boardBy": "16:30",
+      "place": "מיקונוס", "emoji": "🌬️", "country": "gr", "guide": "mykonos", "weather": "mykonos",
+      "kicker": "יום 5 בהפלגה",
+      "note": "הספינה קושרת בדרך כלל בנמל החדש בטורלוס, כ-2–3 ק״מ מהעיר. לחורה מגיעים ב-Sea Bus (בתשלום), בשאטל או במונית."
+    },
+    {
+      "id": "sea-2", "date": "2027-08-20", "tz": "+02:00", "sea": true,
+      "place": "יום בים", "emoji": "🌊", "guide": "ship",
+      "kicker": "יום 6 בהפלגה",
+      "note": "יום בים אחרון לפני נאפולי. כדאי להזמין מראש מקום במופעים ובמסעדות של הימים האחרונים."
+    },
+    {
+      "id": "naples", "date": "2027-08-21", "tz": "+02:00", "arrive": "07:00", "depart": "18:00", "boardBy": "17:30",
+      "place": "נאפולי / קאפרי", "emoji": "🍕", "country": "it", "guide": "naples", "weather": "naples",
+      "kicker": "יום 7 בהפלגה · הערב אורזים",
+      "note": "הערב מוציאים את המזוודות הגדולות מחוץ לחדר לפי ההנחיות של הספינה. בתיק היד משאירים בגדים למחר ומסמכים."
+    },
+    {
+      "id": "disembark", "date": "2027-08-22", "tz": "+02:00", "arrive": "05:00",
+      "place": "רומא (צ׳יוויטווקיה)", "emoji": "🏁", "country": "it", "guide": "rome", "weather": "rome",
+      "kicker": "יום 8 · יורדים מהספינה",
+      "note": "מפנים את החדר בבוקר. הירידה מהספינה לפי שעות שמקבלים בערב הקודם."
+    }
+  ],
+  "systemEvents": [
+    {
+      "systemKey": "cruise-start",
+      "day": "embark",
+      "title": "🚢 תחילת ההפלגה · Odyssey of the Seas",
+      "location": "נמל צ׳יוויטווקיה (Civitavecchia)",
+      "description": "יום העלייה לספינה. ההפלגה יוצאת בסביבות 15:00–15:30.\nכדאי להגיע לנמל בצהריים: רכבת מ-Roma Termini / San Pietro לצ׳יוויטווקיה (כשעה–שעה ועשרים), או העברה פרטית.\nמזוודות גדולות מוסרים לסבלים במסוף, אז בתיק היד שומרים בגד ים ותרופות."
+    }
+  ],
+  "systemTasks": [
+    {
+      "systemKey": "pack-for-boarding",
+      "day": "rome-3",
+      "title": "לארוז ולהכין תיק יד לעלייה לספינה",
+      "note": "בתיק היד: בגד ים, תרופות, מסמכים ומטען. המזוודות הגדולות מגיעות לחדר רק בערב."
+    },
+    {
+      "systemKey": "tender-tickets",
+      "day": "santorini",
+      "title": "לקחת כרטיס תור לסירות (Tender) בבוקר",
+      "note": "בסנטוריני יורדים בסירות. את כרטיסי התור מחלקים על הספינה בבוקר."
+    },
+    {
+      "systemKey": "luggage-out",
+      "day": "naples",
+      "title": "להוציא את המזוודות הגדולות מחוץ לחדר",
+      "note": "בערב שלפני הירידה, לפי ההנחיות של הספינה. בתיק היד משאירים בגדים למחר ומסמכים."
+    }
   ]
 }

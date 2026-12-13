@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const Task = require('../models/Task');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
-const { SYSTEM_TASKS } = require('../utils/trip');
+const trip = require('../utils/trip');
 const router = express.Router();
 
 const MAX_TITLE = 150;
@@ -119,7 +119,7 @@ router.delete('/:id', async (req, res) => {
 // יוצר את המשימות הקבועות של הטיול בפעם הראשונה בלבד, כך שסימון ועריכה נשמרים
 const seedSystemTasks = () =>
   Task.bulkWrite(
-    SYSTEM_TASKS.map(({ systemKey, ...fields }) => ({
+    trip.SYSTEM_TASKS.map(({ systemKey, ...fields }) => ({
       updateOne: { filter: { systemKey }, update: { $setOnInsert: { systemKey, ...fields } }, upsert: true },
     })),
   );

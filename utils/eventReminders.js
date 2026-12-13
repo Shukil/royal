@@ -5,7 +5,7 @@ const PortDay = require('../models/PortDay');
 const ShipClock = require('../models/ShipClock');
 const AppSetting = require('../models/AppSetting');
 const { notify } = require('./push');
-const { TRIP_DAYS } = require('./trip');
+const trip = require('./trip');
 const { isAdminUser } = require('./families');
 
 const MINUTE = 60 * 1000;
@@ -32,7 +32,7 @@ const tzMinutes = (tz) => {
   const [, sign, h, m] = tz.match(/([+-])(\d{2}):(\d{2})/);
   return (sign === '-' ? -1 : 1) * (Number(h) * 60 + Number(m));
 };
-const tzOf = (date) => TRIP_DAYS.find((d) => d.date === date)?.tz || ISRAEL_SUMMER;
+const tzOf = (date) => trip.TRIP_DAYS.find((d) => d.date === date)?.tz || ISRAEL_SUMMER;
 // מתי האירוע מתחיל, באלפיות שנייה. השעה שבאירוע היא השעה המקומית של אותו יום
 const startOf = (ev) => Date.parse(`${ev.date}T${ev.time}:00${tzOf(ev.date)}`);
 
@@ -110,7 +110,7 @@ const morningText = (day) => {
 
 // סיכום בוקר אחד ביום, בימים שצריך בהם לעלות לספינה עד שעה מסוימת
 const sendMorningSummary = async (now = Date.now(), send = notify) => {
-  const day = TRIP_DAYS.find((d) => d.boardBy && localNow(now, d.tz).date === d.date);
+  const day = trip.TRIP_DAYS.find((d) => d.boardBy && localNow(now, d.tz).date === d.date);
   if (!day) return false;
   const { minutes } = localNow(now, day.tz);
   if (minutes < MORNING_FROM || minutes >= MORNING_UNTIL) return false;
@@ -168,7 +168,7 @@ const setBackAlerts = (on, by) => AppSetting.updateOne(
 );
 
 const sendBackReminders = async (now = Date.now(), send = notify) => {
-  const day = TRIP_DAYS.find((d) => d.boardBy && localNow(now, d.tz).date === d.date);
+  const day = trip.TRIP_DAYS.find((d) => d.boardBy && localNow(now, d.tz).date === d.date);
   if (!day) return 0;
   const left = boardByOf(day) - now;
   const lead = backTimesOf(day).remind.find((m) => inWindow(left, m));
@@ -186,7 +186,7 @@ const sendBackReminders = async (now = Date.now(), send = notify) => {
 // סמוך לשעת החזרה: מנהלי כל משפחה מקבלים את שמות בני המשפחה שעוד לא סומנו על הספינה.
 // במשפחה בלי מנהל, ההודעה הולכת לבני המשפחה שכבר על הספינה
 const sendLateAlerts = async (now = Date.now(), send = notify) => {
-  const day = TRIP_DAYS.find((d) => d.boardBy && localNow(now, d.tz).date === d.date);
+  const day = trip.TRIP_DAYS.find((d) => d.boardBy && localNow(now, d.tz).date === d.date);
   if (!day) return 0;
   const left = boardByOf(day) - now;
   if (!inWindow(left, backTimesOf(day).late)) return 0;

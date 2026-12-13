@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const PlanItem = require('../models/PlanItem');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
-const { PLAN_DAYS } = require('../utils/trip');
+const trip = require('../utils/trip');
 const router = express.Router();
 
 const MAX_TITLE = 120;
@@ -40,7 +40,7 @@ router.use((req, res, next) => {
 });
 
 router.param('date', (req, res, next, date) => {
-  if (!PLAN_DAYS.includes(date)) return res.status(404).json({ message: 'אין תוכנית ליום הזה' });
+  if (!trip.PLAN_DAYS.includes(date)) return res.status(404).json({ message: 'אין תוכנית ליום הזה' });
   next();
 });
 
@@ -87,7 +87,7 @@ const dayItems = async (date, me) =>
 // כל הפריטים בכל הימים (לסקירה ולחיפוש)
 router.get('/', async (req, res) => {
   const items = await PlanItem.find().sort({ date: 1, start: 1 }).lean();
-  res.json({ days: PLAN_DAYS, items: await toItems(items, req.user) });
+  res.json({ days: trip.PLAN_DAYS, items: await toItems(items, req.user) });
 });
 
 router.get('/:date', async (req, res) => {

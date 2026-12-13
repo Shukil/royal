@@ -5,7 +5,8 @@ const EventComment = require('../models/EventComment');
 const User = require('../models/User');
 const auth = require('../middleware/auth');
 const { familyLabels, familyLabel } = require('../utils/families');
-const { TRIP_RANGE, SYSTEM_EVENTS, formatDate } = require('../utils/trip');
+const trip = require('../utils/trip');
+const { formatDate } = trip;
 const { notify } = require('../utils/push');
 const router = express.Router();
 
@@ -172,7 +173,7 @@ router.post('/availability', async (req, res) => {
 // בני משפחה ומשתמשים (לבחירת מוזמנים), וטווח התאריכים המותר
 router.get('/people', async (req, res) => {
   const users = await User.find().select(NAME_FIELDS).sort({ firstName: 1 }).lean();
-  res.json({ range: TRIP_RANGE, me: person(req.me), families: familyLabels(), people: users.map(person) });
+  res.json({ range: trip.TRIP_RANGE, me: person(req.me), families: familyLabels(), people: users.map(person) });
 });
 
 // כל האירועים שהמשתמש המחובר מוזמן אליהם
@@ -182,7 +183,7 @@ router.get('/', async (req, res) => {
 
   const events = await Event.find({ $or: or }).populate('createdBy', NAME_FIELDS).lean();
   events.sort(byDateTime);
-  res.json({ events: events.map((e) => summary(e, req.me)), myFamily: req.myFamily, range: TRIP_RANGE });
+  res.json({ events: events.map((e) => summary(e, req.me)), myFamily: req.myFamily, range: trip.TRIP_RANGE });
 });
 
 // בדיקת השדות של אירוע חדש. מחזיר הודעת שגיאה, או null אם הכול תקין
@@ -192,7 +193,7 @@ const validateEvent = ({ title, description, location, date, allDay, time, endTi
   if (description.length > MAX_TEXT) return 'התיאור ארוך מדי';
   if (location.length > MAX_LOCATION) return 'המיקום ארוך מדי';
   if (!DATE_RE.test(date)) return 'יש לבחור תאריך';
-  if (date < TRIP_RANGE.min || date > TRIP_RANGE.max) return `אפשר להוסיף אירועים רק בין ${formatDate(TRIP_RANGE.min)} ל-${formatDate(TRIP_RANGE.max)}`;
+  if (date < trip.TRIP_RANGE.min || date > trip.TRIP_RANGE.max) return `אפשר להוסיף אירועים רק בין ${formatDate(trip.TRIP_RANGE.min)} ל-${formatDate(trip.TRIP_RANGE.max)}`;
   if (!allDay && !TIME_RE.test(time)) return 'יש לבחור שעה, או לסמן אירוע של יום שלם';
   if (endTime && (!TIME_RE.test(endTime) || endTime <= time)) return 'שעת הסיום צריכה להיות אחרי שעת ההתחלה';
   if (!TYPES.includes(type)) return 'סוג האירוע אינו תקין';
@@ -442,7 +443,7 @@ router.delete('/:id', async (req, res) => {
 // אישורי ההגעה והתגובות עליהם נשמרים בין הפעלות של השרת
 const seedSystemEvents = () =>
   Event.bulkWrite(
-    SYSTEM_EVENTS.map(({ systemKey, ...fields }) => ({
+    trip.SYSTEM_EVENTS.map(({ systemKey, ...fields }) => ({
       updateOne: {
         filter: { systemKey },
         update: {

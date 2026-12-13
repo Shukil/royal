@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tripScope } = require('../utils/tripScope');
 
 // פרטים כלליים לטיול שמנהלים ממלאים, והצ׳אט של "שאלות מהירות" משתמש בהם כשהם קיימים.
 // מסמך אחד בלבד (key: 'trip'). הפרטים נשמרים רק במסד, כי המאגר ציבורי.
@@ -11,5 +12,8 @@ const helperInfoSchema = new mongoose.Schema({
   portAgents: { type: Map, of: String, default: {} },
   updatedAt: { type: Date, default: Date.now },
 });
+
+// שייך לטיול (שדה trip, utils/tripScope.js)
+helperInfoSchema.plugin(tripScope);
 
 module.exports = mongoose.models.HelperInfo || mongoose.model('HelperInfo', helperInfoSchema);

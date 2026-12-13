@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tripScope } = require('../utils/tripScope');
 
 // משימה משותפת עם תאריך יעד ואחראי (לפני הטיול ובימי הטיול)
 const taskSchema = new mongoose.Schema({
@@ -15,5 +16,8 @@ const taskSchema = new mongoose.Schema({
   remindedAt: { type: Date, default: null }, // מתי נשלחה תזכורת (כדי לא לשלוח פעמיים)
   createdAt: { type: Date, default: Date.now },
 });
+
+// שייך לטיול (שדה trip, utils/tripScope.js)
+taskSchema.plugin(tripScope);
 
 module.exports = mongoose.models.Task || mongoose.model('Task', taskSchema);

@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { tripScope } = require('../utils/tripScope');
 
 const { ObjectId } = mongoose.Schema.Types;
 
@@ -21,5 +22,8 @@ const pollSchema = new mongoose.Schema({
 });
 
 pollSchema.index({ createdAt: -1 });
+
+// שייך לטיול (שדה trip, utils/tripScope.js)
+pollSchema.plugin(tripScope);
 
 module.exports = mongoose.models.Poll || mongoose.model('Poll', pollSchema);
