@@ -1,4 +1,3 @@
-const Trip = require('../models/Trip');
 const fileTrip = require('./tripSchedule.json');
 const { validateTrip, plainTrip } = require('./tripDefinition');
 
@@ -7,6 +6,9 @@ const { validateTrip, plainTrip } = require('./tripDefinition');
 // כך שההפלגה נראית בדיוק כמו קודם בשני המקרים.
 // get() מחזיר את הטיול מהזיכרון, בלי לפנות למסד, כך שאפשר לקרוא לו בכל בקשה
 const REFRESH_MS = 5 * 60 * 1000;
+
+// המודל נטען רק כשצריך את המסד: הבדיקות של האתר (cruise-frontend) קוראות את utils/trip.js בלי mongoose
+const Trip = () => require('../models/Trip');
 
 const FALLBACK = Object.freeze(plainTrip(fileTrip));
 const fileErrors = validateTrip(FALLBACK);
@@ -21,7 +23,7 @@ const id = () => current._id;
 
 // טוען את הטיול הראשי מהמסד. טיול שלא עובר את הבדיקה לא נטען (נשאר מה שהיה), עם הודעה בלוג
 const load = async () => {
-  const doc = await Trip.findOne({ primary: true }).sort({ createdAt: 1 }).lean();
+  const doc = await Trip().findOne({ primary: true }).sort({ createdAt: 1 }).lean();
   if (!doc) return current;
   const trip = plainTrip(doc);
   const errors = validateTrip(trip);
