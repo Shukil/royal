@@ -4,7 +4,7 @@ const { validateTrip } = require('./tripDefinition');
 // בדיקה וניקוי של טיול שמנהל אתר יוצר או עורך (routes/adminTrips.js), לפני שהוא נשמר במסד.
 // בלי מסד ובלי express, כדי שאפשר יהיה לבדוק (tests/tripInput.test.js).
 //
-// מה שנשלח: { name, kind, ship, days: [{ id?, date, tz, embark?, sea?, place, emoji, kicker, note, arrive, depart, boardBy }] }.
+// מה שנשלח: { name, kind, ship, days: [{ id?, date, tz, embark?, sea?, place, emoji, kicker, note, arrive, depart, boardBy, lat?, lon?, weatherPlace? }] }.
 // יום עם id של יום שכבר קיים בטיול נשאר אותו יום: מה שאין לו שדה במסך (מדריך, מזג אוויר, מדינה...) נשמר כמו שהוא.
 // יום בלי id הוא יום חדש, ומקבל id משלו.
 //
@@ -14,7 +14,7 @@ const { validateTrip } = require('./tripDefinition');
 const KINDS = ['cruise', 'flight', 'land'];
 const KIND_LABELS = { cruise: 'הפלגה', flight: 'טיסה', land: 'טיול בארץ' };
 const MAX_DAYS = 60;
-const LIMITS = { name: 80, ship: 60, place: 60, emoji: 8, kicker: 80, note: 400, emergencyLabel: 60, emergencyNote: 600 };
+const LIMITS = { name: 80, ship: 60, place: 60, weatherPlace: 80, emoji: 8, kicker: 80, note: 400, emergencyLabel: 60, emergencyNote: 600 };
 const MAX_EMERGENCY_LINES = 12;
 // מספר טלפון: ספרות, רווחים, מקפים וסוגריים, עם + בהתחלה אם צריך
 const PHONE_RE = /^\+?[\d\s()-]{2,24}$/;
@@ -131,6 +131,25 @@ const normalizeTripInput = (body, existing = null) => {
       if (value.length > LIMITS[key]) errors.push(`${label}: ${TEXT_LABELS[key]} יכול להכיל עד ${LIMITS[key]} תווים`);
       if (value) day[key] = value;
       else delete day[key];
+    }
+
+    // המקום לתחזית: קו רוחב ואורך מהחיפוש באתר, והשם שנמצא. בקשה בלי השדות (מסך ישן) משאירה את מה שנשמר
+    if (d.lat !== undefined || d.lon !== undefined) {
+      const lat = Number(d.lat);
+      const lon = Number(d.lon);
+      const place = clean(d.weatherPlace).slice(0, LIMITS.weatherPlace);
+      if (d.lat === null || d.lon === null || d.lat === '' || d.lon === '') {
+        delete day.lat;
+        delete day.lon;
+        delete day.weatherPlace;
+      } else if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+        day.lat = Math.round(lat * 1e4) / 1e4;
+        day.lon = Math.round(lon * 1e4) / 1e4;
+        if (place) day.weatherPlace = place;
+        else delete day.weatherPlace;
+      } else {
+        errors.push(`${label}: המקום למזג האוויר לא תקין`);
+      }
     }
 
     const embark = kind === 'cruise' && (locked && old ? Boolean(old.embark) : d.embark === true);

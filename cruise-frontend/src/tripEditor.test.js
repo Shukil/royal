@@ -48,7 +48,7 @@ describe('טופס הטיול', () => {
     const payload = toPayload(form);
     expect(payload.version).toBeUndefined();
     expect(payload.ship).toBe('');
-    expect(payload.days[0]).toEqual({ date: '2028-01-01', tz: '+03:00', place: '', emoji: '', kicker: '', note: '' });
+    expect(payload.days[0]).toEqual({ date: '2028-01-01', tz: '+03:00', place: '', emoji: '', kicker: '', note: '', lat: null, lon: null, weatherPlace: '' });
   });
 
   it('בדיקות לפני שליחה', () => {
@@ -76,5 +76,14 @@ describe('טופס הטיול', () => {
     const payload = toPayload({ ...form, emergencyLines: [...form.emergencyLines, { key: 'x', label: ' ', number: '', whatsapp: false }] });
     expect(payload.emergency).toEqual({ lines: [{ label: 'המדריך', number: '050-1234567', whatsapp: true }], note: 'הערה' });
     expect(toPayload(newForm()).emergency).toEqual({ lines: [], note: '' });
+  });
+
+  it('המקום לתחזית עובר מהטיול לטופס ובחזרה', () => {
+    const form = fromTrip({ ...cruise, days: cruise.days.map((d, i) => (i ? d : { ...d, lat: 41.9, lon: 12.5, weatherPlace: 'רומא, איטליה' })) });
+    expect(form.days[0]).toMatchObject({ lat: 41.9, lon: 12.5, weatherPlace: 'רומא, איטליה' });
+    expect(form.days[1]).toMatchObject({ lat: null, lon: null, weatherPlace: '' });
+    const payload = toPayload(form);
+    expect(payload.days[0]).toMatchObject({ lat: 41.9, lon: 12.5, weatherPlace: 'רומא, איטליה' });
+    expect(payload.days[1]).toMatchObject({ lat: null, lon: null });
   });
 });

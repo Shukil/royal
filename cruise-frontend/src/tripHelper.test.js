@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { at, tripDays } from './tripDays';
 import { firstDay, lastDay } from './tripSchedule';
-import { GROUPS, QUESTIONS, answerQuestion, formatLeft, groupsFor, portDayDate, tripPhase } from './tripHelper';
+import { GROUPS, QUESTIONS, answerForecast, answerQuestion, formatLeft, groupsFor, portDayDate, tripPhase } from './tripHelper';
 import { GREECE_POLICE, MFA_SITUATION_ROOM, SHIP_FROM_HOME, SOS_NUMBER, missions } from './emergencyData';
 
 const MINUTE = 60 * 1000;
@@ -430,13 +430,40 @@ describe('השאלות לפי סוג הטיול', () => {
     const groups = groupsFor({ cruise: false, main: false });
     expect(groups.map((g) => g.id)).not.toContain('port');
     const ids = idsFor({ cruise: false, main: false });
-    for (const id of ['shipClock', 'boardBy', 'muster', 'missedShip', 'weather', 'callShip']) expect(ids).not.toContain(id);
-    for (const id of ['today', 'tomorrow', 'nextEvent', 'tasks', 'sos', 'lost', 'passport', 'medical']) expect(ids).toContain(id);
+    for (const id of ['shipClock', 'boardBy', 'muster', 'missedShip', 'callShip']) expect(ids).not.toContain(id);
+    for (const id of ['today', 'tomorrow', 'nextEvent', 'tasks', 'sos', 'lost', 'passport', 'medical', 'weather']) expect(ids).toContain(id);
   });
 
   it('בהפלגה אחרת: שעות החזרה לספינה ונקודת המפגש, בלי המדריכים של ההפלגה שלנו', () => {
     const ids = idsFor({ cruise: true, main: false });
     for (const id of ['shipClock', 'boardBy', 'meeting', 'aboard']) expect(ids).toContain(id);
-    for (const id of ['weather', 'sights', 'muster', 'missedShip']) expect(ids).not.toContain(id);
+    for (const id of ['sights', 'muster', 'missedShip']) expect(ids).not.toContain(id);
   });
 });
+
+describe('מזג אוויר בכל טיול אחר (לפי המקום שנבחר ליום)', () => {
+  const point = (d) => (d.date === SANTORINI ? { lat: 36.4166, lon: 25.4315, weatherPlace: 'פירה, יוון' } : null);
+  const sunny = { [SANTORINI]: { date: SANTORINI, code: 0, min: 24, max: 29, rain: 0, wind: 18, uv: 9 } };
+
+  it('בלי מקום לאף יום אומר מה לעשות', () => {
+    expect(answerForecast({ now: nowAt(SANTORINI, '08:00') }, () => null).title).toBe('עוד לא נבחר מקום לתחזית');
+  });
+
+  it('ביום עם מקום, כשהתאריך קרוב: התחזית ושעת השקיעה', () => {
+    const answer = answerForecast({ now: nowAt(SANTORINI, '08:00'), data: { forecast: ready(sunny) } }, point);
+    expect(answer.title).toBe('היום בפירה');
+    expect(text(answer)).toContain('24°–29°');
+    expect(text(answer)).toMatch(/שקיעה ב-\d\d:\d\d/);
+  });
+
+  it('רחוק מהתאריך: מתי התחזית תופיע', () => {
+    const answer = answerForecast({ now: BEFORE, data: {} }, point);
+    expect(text(answer)).toContain('16 יום לפני');
+  });
+
+  it('בזמן הטעינה', () => {
+    const answer = answerForecast({ now: nowAt(SANTORINI, '08:00'), data: { forecast: { status: 'loading', value: null } } }, point);
+    expect(answer.title).toBe('רגע, טוען…');
+  });
+});
+

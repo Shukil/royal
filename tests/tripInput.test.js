@@ -161,3 +161,30 @@ test('מספרי חירום: שורות ריקות נמחקות, מספר לא �
   const kept = normalizeTripInput(newTrip(), existing);
   assert.deepEqual(kept.trip.emergency.lines, existing.emergency.lines);
 });
+
+test('מקום לתחזית מזג האוויר: נשמר, מתעגל, נמחק כששולחים ריק, ונשאר כשהמסך לא שולח אותו', () => {
+  const sent = newTrip();
+  sent.days[0] = { ...sent.days[0], lat: 32.964612, lon: 35.495996, weatherPlace: '  צפת,   ישראל ' };
+  let { trip, errors } = normalizeTripInput(sent);
+  assert.deepEqual(errors, []);
+  assert.equal(trip.days[0].lat, 32.9646);
+  assert.equal(trip.days[0].lon, 35.496);
+  assert.equal(trip.days[0].weatherPlace, 'צפת, ישראל');
+  assert.equal(trip.days[1].lat, undefined);
+
+  const saved = { ...trip, _id: 'x' };
+  const again = newTrip({ days: trip.days.map(({ lat, lon, weatherPlace, ...d }) => d) });
+  ({ trip, errors } = normalizeTripInput(again, saved));
+  assert.deepEqual(errors, []);
+  assert.equal(trip.days[0].lat, 32.9646);
+
+  const cleared = newTrip({ days: saved.days.map((d) => ({ ...d, lat: null, lon: null, weatherPlace: '' })) });
+  ({ trip, errors } = normalizeTripInput(cleared, saved));
+  assert.deepEqual(errors, []);
+  assert.equal(trip.days[0].lat, undefined);
+  assert.equal(trip.days[0].weatherPlace, undefined);
+
+  const bad = newTrip();
+  bad.days[0] = { ...bad.days[0], lat: 120, lon: 35 };
+  assert.match(normalizeTripInput(bad).errors.join(' '), /המקום למזג האוויר לא תקין/);
+});

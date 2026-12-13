@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import api from './api';
 import { getToken } from './session';
 import { portDayDate } from './tripHelper';
+import { tripDays } from './tripDays';
+import { hasPoint, loadTripForecast } from './tripForecast';
+import { features } from './tripSchedule';
 
 // הנתונים מהשרת לתשובות של "שאלות מהירות". כל מקור נטען רק כשנשאלת שאלה שצריכה אותו,
 // ונטען שוב כששואלים אחרי יותר מדקה (למשל מי כבר חזר לספינה)
@@ -16,12 +19,16 @@ const SOURCES = {
   portDay: ({ now }) => api.get(`/port-day/${portDayDate(now)}`).then((res) => res.data),
   // הפרטים שמנהלים מילאו בדף "פרטים לצ׳אט" (routes/helper.js): הכלליים, החדר שלי והמשפחה שלי
   helperInfo: () => api.get('/helper/info').then((res) => res.data),
+  // התחזית מ-Open-Meteo לימים שיש להם מקום (לא מהשרת שלנו)
+  forecast: ({ now }) => loadTripForecast(tripDays, now),
 };
 
 // מתי אין מה לטעון (התשובה מטפלת בזה בעצמה)
 const skip = {
   cabinTasks: ({ user }) => !user?.cabinNumber,
   portDay: ({ now }) => !portDayDate(now),
+  // בהפלגה שלנו מזג האוויר מגיע מהמדריכים, ובטיול בלי מקומות אין מה לטעון
+  forecast: () => features.main || !tripDays.some(hasPoint),
 };
 
 const FRESH = 60 * 1000;

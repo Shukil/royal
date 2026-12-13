@@ -6,6 +6,7 @@ import { fullDate, shortDate, weekdayOf } from './tripSchedule';
 import {
   KINDS, LIMITS, MAX_DAYS, MAX_EMERGENCY_LINES, TIME_FIELDS, blankLine, TZ_OPTIONS, dayCount, dayRole, formProblem, fromTrip, kindLabel, newForm, toPayload, withRange,
 } from './tripEditor';
+import WeatherPlacePicker from './WeatherPlacePicker';
 
 const ROLE_LABELS = { before: 'לפני ההפלגה', embark: 'עלייה לספינה', sea: 'יום בים', port: 'יום בנמל' };
 
@@ -239,6 +240,7 @@ const AdminTrips = () => {
                             <input id={id('emoji')} className="input input--compact" maxLength={LIMITS.emoji} placeholder="🏔️" value={d.emoji} onChange={(e) => setDay(i, { emoji: e.target.value })} />
                           </div>
                         </div>
+                        <WeatherPlacePicker id={id('weather')} day={d} onChange={(patch) => setDay(i, patch)} />
                         <div className="field">
                           <label className="field__label" htmlFor={id('kicker')}>כותרת קצרה</label>
                           <input id={id('kicker')} className="input input--compact" maxLength={LIMITS.kicker} placeholder="למשל: יום טיול בסמטאות" value={d.kicker} onChange={(e) => setDay(i, { kicker: e.target.value })} />

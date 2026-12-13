@@ -29,6 +29,10 @@ const daySchema = new mongoose.Schema({
   planMarginWhy: { type: String, trim: true },
   boardByLabel: { type: String, trim: true },
   boardVerb: { type: String, trim: true },
+  // המקום לתחזית מזג האוויר ולשעת השקיעה, שמנהלי האתר בחרו בדף "טיולים" (חיפוש ב-Open-Meteo)
+  lat: { type: Number, min: -90, max: 90 },
+  lon: { type: Number, min: -180, max: 180 },
+  weatherPlace: { type: String, trim: true },
 }, { _id: false });
 
 // אירוע קבוע בלו"ז או משימה קבועה, ביום מסוים בטיול (לפי id של היום)
