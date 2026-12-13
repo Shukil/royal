@@ -57,6 +57,7 @@ const TITLES = {
   '/updates': 'עדכוני האתר',
   '/admin/families': 'ניהול משפחות',
   '/admin/readiness': 'מי מוכן לטיול',
+  '/admin/trips': 'טיולים',
   '/admin/announcements': 'הודעה לכולם',
   '/admin/errors': 'תקלות באתר',
   '/login': 'התחברות',

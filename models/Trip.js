@@ -58,6 +58,9 @@ const tripSchema = new mongoose.Schema({
   days: { type: [daySchema], default: [] },
   systemEvents: { type: [systemEventSchema], default: [] },
   systemTasks: { type: [systemTaskSchema], default: [] },
+  // מי יצר את הטיול ומי עדכן אותו אחרון (מסך ניהול הטיולים, routes/adminTrips.js)
+  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
 }, { timestamps: true });
 
 module.exports = mongoose.models.Trip || mongoose.model('Trip', tripSchema);

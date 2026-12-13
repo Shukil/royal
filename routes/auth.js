@@ -7,7 +7,7 @@ const { signToken } = require('../middleware/auth');
 const { loginLimits, forgotPasswordLimits, registerLimits, changePasswordLimits } = require('../middleware/rateLimits');
 const { sendResetEmail } = require('../utils/mailer');
 const { cabinFor, cabinTypes, UNASSIGNED } = require('../utils/cabins');
-const { familyLabel, familyForNewUser, isAdminUser } = require('../utils/families');
+const { familyLabel, familyForNewUser, isAdminUser, isSiteAdmin } = require('../utils/families');
 const router = express.Router();
 
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
@@ -78,6 +78,8 @@ const userPayload = async (user) => {
     family: user.family || null,
     familyLabel: familyLabel(user.family),
     isAdmin: isAdminUser(user),
+    // מנהל אתר (ADMIN_EMAILS): רק לו מוצגים דפים כמו ניהול הטיולים. השרת חוסם אותם גם בעצמו
+    isSiteAdmin: isSiteAdmin(user),
     // קוד ההרשמה מוצג רק למנהלים (מנהלי האתר ומנהלי המשפחות), כדי שרק הם יעבירו אותו הלאה (דף "הפרופיל שלי")
     inviteCode: isAdminUser(user) ? process.env.INVITE_CODE || null : null,
   };

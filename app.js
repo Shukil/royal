@@ -68,6 +68,8 @@ app.use('/api/admin/errors', require('./routes/clientErrors').admin);
 // "מי מוכן לטיול": כל משתמש מדווח על עצמו, ומנהלים רואים את הרשימה (תחת /api/admin, שלא נשמר בעותק ללא אינטרנט)
 app.use('/api/readiness', require('./routes/readiness').report);
 app.use('/api/admin/readiness', require('./routes/readiness').admin);
+// ניהול הטיולים (יצירה ועריכה של טיול). רק למנהלי האתר
+app.use('/api/admin/trips', require('./routes/adminTrips'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/announcements', require('./routes/announcements'));
 app.use('/api/polls', require('./routes/polls'));

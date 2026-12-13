@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Backpack, BedDouble, Bug, CalendarDays, Camera, ClipboardCheck, ClipboardList, Compass, ConciergeBell, Download, FolderOpen, LifeBuoy, ListChecks,
+  Backpack, BedDouble, Bug, CalendarDays, Camera, ClipboardCheck, ClipboardList, Compass, ConciergeBell, Download, FolderOpen, LifeBuoy, ListChecks, Luggage,
   Map as MapIcon, Megaphone, MessageCircleQuestionMark, Printer, Ship, ShoppingBag, Smartphone, Users, Vote, Wrench,
 } from 'lucide-react';
 import FamilyMark from './FamilyMark';
@@ -67,17 +67,20 @@ const ADMIN_GROUP = {
     { path: '/admin/readiness', label: 'מי מוכן לטיול', icon: ClipboardCheck },
     { path: '/admin/helper', label: 'פרטים לצ׳אט', icon: MessageCircleQuestionMark },
     { path: '/admin/errors', label: 'תקלות באתר', icon: Bug },
+    // רק למנהלי האתר (ADMIN_EMAILS), לא למנהלי משפחות
+    { path: '/admin/trips', label: 'טיולים', icon: Luggage, siteAdminOnly: true },
     { path: '/updates', label: 'עדכוני האתר', icon: Wrench },
   ],
 };
 
 const isActivePath = (pathname, path) => pathname === path || pathname.startsWith(`${path}/`);
 
-const menuGroups = (isAdmin) => {
+const menuGroups = (user) => {
   const groups = isStandalone()
     ? MENU_GROUPS
     : MENU_GROUPS.map((g) => (g.id === 'mine' ? { ...g, items: [...g.items, INSTALL_ITEM] } : g));
-  return isAdmin ? [...groups, ADMIN_GROUP] : groups;
+  if (!user?.isAdmin) return groups;
+  return [...groups, { ...ADMIN_GROUP, items: ADMIN_GROUP.items.filter((item) => !item.siteAdminOnly || user.isSiteAdmin) }];
 };
 
 const Sidebar = () => {
@@ -87,7 +90,7 @@ const Sidebar = () => {
   const [menu, setMenu] = useState(null); // הקבוצה הפתוחה בסרגל העליון (במחשב)
   const topnav = useRef(null);
   const user = useUser();
-  const groups = menuGroups(user?.isAdmin);
+  const groups = menuGroups(user);
 
   const closeAll = () => {
     setDrawerOpen(false);
