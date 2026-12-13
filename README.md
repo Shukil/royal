@@ -10,7 +10,7 @@ The interface is in Hebrew and right-to-left. Sign-up needs an invite code, so t
 - **Today and port days:** what the ship is doing right now, when to be back on board, a meeting point, and who has already returned to the ship. A "how far am I from the ship" card uses the phone's GPS, even offline, to show the distance and direction to the pier and the walking time against the time left. On port days, anyone not yet marked aboard gets a push 90 and 45 minutes before all-aboard time (earlier in Santorini), and family admins hear who is still missing about 20 minutes before. Site admins can turn these alerts off for everyone on the family admin page. Ship time can be set per day when it differs from local time.
 - **Trip plan:** a shared day-by-day plan that flags items clashing with the ship's arrival and all-aboard times, with an "I'm joining" button (alone or with the whole family) that shows who is coming to each item.
 - **Tasks and reminders:** a shared task list with owners and due dates, and a daily push reminder for tasks due today or tomorrow.
-- **Cabins and checklists:** each traveller's cabin, a per-cabin checklist and a personal packing checklist.
+- **Cabins and checklists:** each traveller's cabin, a per-cabin checklist and a personal packing checklist, which starts from a list that fits the trip's type (our cruise, another cruise, a flight or a trip at home, `utils/packingDefaults.js`).
 - **Souvenirs and shopping:** a personal list of what to buy, for whom and in which port. It is kept on the phone too, so it works ashore without internet, and each port day's items show on the today page.
 - **Destination guides:** sights, food, maps (OpenStreetMap), photos from Wikimedia Commons with credits, weather (with the sunset time for each trip day, worked out on the phone so it shows offline and on sea days, and where to watch it), exchange rates, official travel warnings and a phrasebook with spoken audio.
 - **My documents:** passport scans, boarding passes and insurance are kept only on the device (IndexedDB) and never uploaded.
@@ -26,6 +26,7 @@ The interface is in Hebrew and right-to-left. Sign-up needs an invite code, so t
 - **Installable and offline:** a PWA that caches the site and the last server data, so the schedule and cabin details open without a connection.
 - **Search** across guides, schedule, tasks and the plan.
 - **Memories journal:** photos for each trip day, tagged by name with who is in them, plus one line per person per day. Photos are resized on the phone (which also strips the location) and stored in a Google Drive folder of the journal; uploads made without a connection wait on the phone and go up later. A printable memory book puts every day, photo and line on its own pages, to print or save as a PDF.
+- **Print backup:** one A4 page per trip to print or save as a PDF in case the phone dies: the trip's days, the family's flights and phones, and the trip's emergency numbers (Israeli numbers at home, 112 and the Foreign Ministry abroad, plus the numbers site admins added), with back-on-board times and the muster station on cruises only (`src/printSheet.js`, `src/PrintBackup.jsx`).
 
 ## Tech stack
 
