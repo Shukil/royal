@@ -4,7 +4,11 @@ const { api, signUp } = require('./helpers');
 const Event = require('../models/Event');
 const User = require('../models/User');
 const ReminderLog = require('../models/ReminderLog');
-const { sendEventReminders, sendMorningSummary, startOf } = require('../utils/eventReminders');
+const PortDay = require('../models/PortDay');
+const ShipClock = require('../models/ShipClock');
+const {
+  sendEventReminders, sendMorningSummary, sendBackReminders, sendLateAlerts, startOf,
+} = require('../utils/eventReminders');
 
 // כל הנתונים כאן מומצאים. ההתראות לא נשלחות באמת: send נאסף לרשימה
 const collect = () => {
@@ -17,6 +21,8 @@ const MINUTE = 60 * 1000;
 beforeEach(async () => {
   await Event.deleteMany({ systemKey: { $exists: false } });
   await ReminderLog.deleteMany({});
+  await PortDay.deleteMany({});
+  await ShipClock.deleteMany({});
 });
 
 const makeEvent = (fields) => Event.create({
@@ -135,15 +141,109 @@ test('the morning summary goes once on a port day, in the morning local time', a
 test('each person can turn reminders and the morning summary on and off', async () => {
   const me = await signUp();
   const first = await me.as('get', '/api/push/prefs');
-  assert.deepEqual(first.body, { reminders: true, morning: true });
+  assert.deepEqual(first.body, { reminders: true, morning: true, back: true });
 
   const res = await me.as('put', '/api/push/prefs').send({ morning: false });
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body, { reminders: true, morning: false });
+  assert.deepEqual(res.body, { reminders: true, morning: false, back: true });
 
   const bad = await me.as('put', '/api/push/prefs').send({ reminders: 'no' });
   assert.equal(bad.status, 400);
 
   const anon = await api().get('/api/push/prefs');
   assert.equal(anon.status, 401);
+});
+
+// מיקונוס (+03:00): חוזרים לספינה עד 16:30
+const MYKONOS_BACK = Date.parse('2027-08-19T16:30:00+03:00');
+const markAboard = (date, ...people) => PortDay.updateOne(
+  { date },
+  { $push: { aboard: { $each: people.map((p) => ({ user: p.user.id, by: 'בדיקה' })) } } },
+  { upsert: true },
+);
+
+test('back-to-ship reminders go 90 and 45 minutes before, only to people not marked aboard, once each', async () => {
+  const late = await signUp({ firstName: 'מאחר' });
+  const back = await signUp({ firstName: 'חזר' });
+  const off = await signUp({ firstName: 'כבוי' });
+  await User.updateOne({ _id: off.user.id }, { 'pushPrefs.back': false });
+  await markAboard('2027-08-19', back);
+
+  const early = collect();
+  assert.equal(await sendBackReminders(MYKONOS_BACK - 120 * MINUTE, early.send), 0);
+
+  const first = collect();
+  assert.equal(await sendBackReminders(MYKONOS_BACK - 88 * MINUTE, first.send), 1);
+  assert.ok(first.sent[0].to.includes(late.user.id));
+  assert.ok(!first.sent[0].to.includes(back.user.id));
+  assert.ok(!first.sent[0].to.includes(off.user.id));
+  assert.match(first.sent[0].title, /עוד 88 דקות חוזרים לספינה \(עד 16:30\)/);
+  assert.match(first.sent[0].body, /אני על הספינה/);
+
+  const again = collect();
+  assert.equal(await sendBackReminders(MYKONOS_BACK - 83 * MINUTE, again.send), 0);
+
+  // מי שסימן בינתיים לא מקבל את התזכורת השנייה
+  await markAboard('2027-08-19', late);
+  const second = collect();
+  assert.equal(await sendBackReminders(MYKONOS_BACK - 44 * MINUTE, second.send), 1);
+  assert.ok(!second.sent[0].to.includes(late.user.id));
+
+  // אחרי שעת החזרה ובימים בים: כלום
+  const after = collect();
+  assert.equal(await sendBackReminders(MYKONOS_BACK + MINUTE, after.send), 0);
+  const sea = collect();
+  assert.equal(await sendBackReminders(Date.parse('2027-08-16T12:00:00+03:00'), sea.send), 0);
+});
+
+test('Santorini reminds earlier because of the cable car, and a ship clock change adds "local time"', async () => {
+  await signUp();
+  await ShipClock.create({ date: '2027-08-17', shift: 1 });
+  const santoriniBack = Date.parse('2027-08-17T22:30:00+03:00');
+  const { sent, send } = collect();
+  assert.equal(await sendBackReminders(santoriniBack - 150 * MINUTE, send), 1);
+  assert.match(sent[0].title, /לפי השעה המקומית/);
+  assert.match(sent[0].body, /רכבל/);
+});
+
+test('near all-aboard time, family admins hear who in their family is not marked aboard', async () => {
+  const mom = await signUp({ firstName: 'אמא' });
+  const kid = await signUp({ firstName: 'ילד' });
+  const dad = await signUp({ firstName: 'אבא' });
+  const other = await signUp({ firstName: 'שכן' });
+  // משפחות נפרדות לבדיקה הזו, כדי שמשתמשים מבדיקות קודמות לא ייכנסו
+  await User.updateMany({ _id: { $in: [mom.user.id, kid.user.id, dad.user.id] } }, { family: 'late-a' });
+  await User.updateOne({ _id: mom.user.id }, { isAdmin: true });
+  await User.updateMany({ _id: other.user.id }, { family: 'late-b' });
+  await markAboard('2027-08-19', mom, dad, other);
+
+  const early = collect();
+  assert.equal(await sendLateAlerts(MYKONOS_BACK - 40 * MINUTE, early.send), 0);
+
+  const { sent, send } = collect();
+  await sendLateAlerts(MYKONOS_BACK - 18 * MINUTE, send);
+  const forA = sent.filter((m) => m.to.includes(mom.user.id));
+  assert.equal(forA.length, 1);
+  assert.deepEqual(forA[0].to, [mom.user.id]);
+  assert.match(forA[0].title, /עוד לא סומנו על הספינה: ילד$/);
+  assert.match(forA[0].body, /16:30/);
+  // במשפחה שכולם על הספינה אין הודעה
+  assert.ok(!sent.some((m) => m.to.includes(other.user.id)));
+
+  const again = collect();
+  assert.equal(await sendLateAlerts(MYKONOS_BACK - 13 * MINUTE, again.send), 0);
+});
+
+test('a family without an admin warns the members already aboard', async () => {
+  const a = await signUp({ firstName: 'רון' });
+  const b = await signUp({ firstName: 'גל' });
+  await User.updateMany({ _id: { $in: [a.user.id, b.user.id] } }, { family: 'late-c', isAdmin: false });
+  const { sent, send } = collect();
+  // יום אחר מהבדיקה הקודמת (נאפולי, +02:00), כי כל יום נשלח פעם אחת
+  await markAboard('2027-08-21', a);
+  await sendLateAlerts(Date.parse('2027-08-21T17:30:00+02:00') - 15 * MINUTE, send);
+  const forC = sent.find((m) => m.to.includes(a.user.id));
+  assert.ok(forC);
+  assert.deepEqual(forC.to, [a.user.id]);
+  assert.match(forC.title, /גל/);
 });

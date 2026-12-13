@@ -46,7 +46,7 @@ router.post('/test', async (req, res) => {
 });
 
 // אילו התראות אוטומטיות המשתמש רוצה (utils/eventReminders.js). שדה חסר = מופעל
-const PREF_KEYS = ['reminders', 'morning'];
+const PREF_KEYS = ['reminders', 'morning', 'back'];
 const prefsOf = (user) => Object.fromEntries(PREF_KEYS.map((k) => [k, user?.pushPrefs?.[k] !== false]));
 
 router.get('/prefs', async (req, res) => {

@@ -24,6 +24,7 @@ const userSchema = new mongoose.Schema({
       _id: false,
       reminders: Boolean,
       morning: Boolean,
+      back: Boolean, // תזכורת לחזור לספינה בימי נמל
     },
     default: undefined,
   },

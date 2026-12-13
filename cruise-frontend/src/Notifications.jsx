@@ -158,6 +158,10 @@ const Notifications = () => {
             <input type="checkbox" checked={prefs.morning} onChange={() => togglePref('morning')} />
             סיכום בוקר בימי נמל: שעת הגעה ועד מתי חוזרים לספינה
           </label>
+          <label className="notify__pref">
+            <input type="checkbox" checked={prefs.back} onChange={() => togglePref('back')} />
+            תזכורת לחזור לספינה בימי נמל, אם עוד לא סימנתי שאני על הספינה
+          </label>
         </span>
       )}
       {testResult && <p className="field__hint notify__error" role="status">{testResult}</p>}

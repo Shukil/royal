@@ -1,8 +1,11 @@
 const Event = require('../models/Event');
 const User = require('../models/User');
 const ReminderLog = require('../models/ReminderLog');
+const PortDay = require('../models/PortDay');
+const ShipClock = require('../models/ShipClock');
 const { notify } = require('./push');
 const { TRIP_DAYS } = require('./trip');
+const { isAdminUser } = require('./families');
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
@@ -117,12 +120,101 @@ const sendMorningSummary = async (now = Date.now(), send = notify) => {
   return true;
 };
 
+// "חוזרים לספינה": בימי נמל ובעלייה לספינה, תזכורת למי שעוד לא סומן "על הספינה" (PortDay.aboard).
+// remind: כמה דקות לפני שעת החזרה (boardBy) שולחים תזכורת. late: מתי מודיעים למנהלי המשפחה מי עוד לא סומן.
+// בסנטוריני מוקדם יותר, כי התור לרכבל למטה והסירות לוקחים זמן (כמו planMargin באתר, tripDays.js)
+const BACK_TIMES = {
+  santorini: { remind: [150, 90], late: 60 },
+  default: { remind: [90, 45], late: 20 },
+};
+const backTimesOf = (day) => BACK_TIMES[day.id] || BACK_TIMES.default;
+// תזכורת נשלחת אם השעה שלה עברה לפני פחות מרבע שעה (למשל אם השרת היה רדום כמה דקות)
+const BACK_WINDOW = 15 * MINUTE;
+
+const boardByOf = (day) => Date.parse(`${day.date}T${day.boardBy}:00${day.tz}`);
+const inWindow = (left, lead) => left > 0 && left <= lead * MINUTE && left > lead * MINUTE - BACK_WINDOW;
+
+// כשהספינה בשעון אחר מהנמל (ShipClock), מבהירים שהשעה בהתראה היא השעה המקומית
+const localNote = async (date) => ((await ShipClock.exists({ date, shift: { $ne: 0 } })) ? ' לפי השעה המקומית' : '');
+
+const backText = (day, minutes, note) => {
+  const place = PLACES[day.id] || day.id;
+  const title = day.embark
+    ? `🚢 עולים לספינה עד ${day.boardBy}${note}`
+    : `🚢 עוד ${minutes} דקות חוזרים לספינה (עד ${day.boardBy}${note})`;
+  const lines = [];
+  if (day.id === 'santorini') lines.push('התור לרכבל למטה והסירות לוקחים זמן.');
+  lines.push(`כבר על הספינה? סמנו באתר "אני על הספינה" ולא תקבלו עוד תזכורת${day.embark ? '' : ` ב${place}`}.`);
+  return { title, body: lines.join(' ') };
+};
+
+// מי עוד לא סומן על הספינה היום
+const notAboard = async (date, users) => {
+  const doc = await PortDay.findOne({ date }).select('aboard.user').lean();
+  const aboard = new Set((doc?.aboard || []).map((a) => String(a.user)));
+  return users.filter((u) => !aboard.has(String(u._id)));
+};
+
+// תזכורת לחזור לספינה, רק למי שעוד לא סומן. send מוחלף בבדיקות
+const sendBackReminders = async (now = Date.now(), send = notify) => {
+  const day = TRIP_DAYS.find((d) => d.boardBy && localNow(now, d.tz).date === d.date);
+  if (!day) return 0;
+  const left = boardByOf(day) - now;
+  const lead = backTimesOf(day).remind.find((m) => inWindow(left, m));
+  if (!lead) return 0;
+  const users = await User.find({ 'pushPrefs.back': { $ne: false } }).select('_id').lean();
+  const to = (await notAboard(day.date, users)).map((u) => u._id);
+  if (!to.length) return 0;
+  if (!(await claim(`back:${day.date}:${lead}`))) return 0;
+  const minutes = Math.max(1, Math.round(left / MINUTE));
+  send({ to, ...backText(day, minutes, await localNote(day.date)), url: '/', ttl: Math.ceil(left / 1000) });
+  return 1;
+};
+
+// סמוך לשעת החזרה: מנהלי כל משפחה מקבלים את שמות בני המשפחה שעוד לא סומנו על הספינה.
+// במשפחה בלי מנהל, ההודעה הולכת לבני המשפחה שכבר על הספינה
+const sendLateAlerts = async (now = Date.now(), send = notify) => {
+  const day = TRIP_DAYS.find((d) => d.boardBy && localNow(now, d.tz).date === d.date);
+  if (!day) return 0;
+  const left = boardByOf(day) - now;
+  if (!inWindow(left, backTimesOf(day).late)) return 0;
+  if (!(await claim(`late:${day.date}`))) return 0;
+
+  const people = await User.find({ family: { $nin: [null, ''] } }).select('firstName lastName email family isAdmin pushPrefs').lean();
+  const missing = new Set((await notAboard(day.date, people)).map((u) => String(u._id)));
+  const byFamily = new Map();
+  for (const u of people) byFamily.set(u.family, [...(byFamily.get(u.family) || []), u]);
+
+  const note = await localNote(day.date);
+  let sent = 0;
+  for (const members of byFamily.values()) {
+    const late = members.filter((u) => missing.has(String(u._id)));
+    if (!late.length) continue;
+    const wanted = members.filter((u) => u.pushPrefs?.back !== false);
+    const admins = wanted.filter(isAdminUser);
+    const to = (admins.length ? admins : wanted.filter((u) => !missing.has(String(u._id)))).map((u) => u._id);
+    if (!to.length) continue;
+    const minutes = Math.max(1, Math.round(left / MINUTE));
+    send({
+      to,
+      title: `⚠️ עוד לא סומנו על הספינה: ${late.map((u) => u.firstName).join(', ')}`,
+      body: `חוזרים עד ${day.boardBy}${note}, בעוד ${minutes} דקות. אולי כדאי להתקשר אליהם.`,
+      url: '/',
+      ttl: Math.ceil(left / 1000),
+    });
+    sent += 1;
+  }
+  return sent;
+};
+
 // בודקים כשהשרת עולה ואחר כך כל 5 דקות. ההתראות נשלחות מהשרת, ולכן לא נוגעות במצב בלי אינטרנט באתר
 const startEventReminders = () => {
-  const run = () => Promise.all([sendEventReminders(), sendMorningSummary()])
+  const run = () => Promise.all([sendEventReminders(), sendMorningSummary(), sendBackReminders(), sendLateAlerts()])
     .catch((err) => console.error('Event reminders failed', err));
   run();
   setInterval(run, EVERY).unref();
 };
 
-module.exports = { sendEventReminders, sendMorningSummary, startEventReminders, startOf, LEAD };
+module.exports = {
+  sendEventReminders, sendMorningSummary, sendBackReminders, sendLateAlerts, startEventReminders, startOf, LEAD,
+};

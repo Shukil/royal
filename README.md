@@ -7,7 +7,7 @@ The interface is in Hebrew and right-to-left. Sign-up needs an invite code, so t
 ## Features
 
 - **Shared schedule:** trip events per family or for everyone, with comments, push notifications and "add to Google / Apple calendar".
-- **Today and port days:** what the ship is doing right now, when to be back on board, a meeting point, and who has already returned to the ship. Ship time can be set per day when it differs from local time.
+- **Today and port days:** what the ship is doing right now, when to be back on board, a meeting point, and who has already returned to the ship. On port days, anyone not yet marked aboard gets a push 90 and 45 minutes before all-aboard time (earlier in Santorini), and family admins hear who is still missing about 20 minutes before. Ship time can be set per day when it differs from local time.
 - **Trip plan:** a shared day-by-day plan that flags items clashing with the ship's arrival and all-aboard times.
 - **Tasks and reminders:** a shared task list with owners and due dates, and a daily push reminder for tasks due today or tomorrow.
 - **Cabins and checklists:** each traveller's cabin, a per-cabin checklist and a personal packing checklist.
