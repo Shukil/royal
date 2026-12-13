@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { errorMessage } from './api';
 import { SYNCED, entriesOf, sendOrQueue, useOutbox } from './outbox';
+import PassportCheck from './PassportCheck';
 import { getToken, useUser } from './session';
 
 const API = '/personal-checklist';
@@ -158,6 +159,8 @@ const PersonalChecklist = () => {
               🕓 השינויים נשמרו בטלפון ויישלחו לבד כשיהיה חיבור לאינטרנט.
             </p>
           )}
+
+          <PassportCheck />
 
           <form onSubmit={addItem} className="task-form task-form--single">
             <div className="field">
