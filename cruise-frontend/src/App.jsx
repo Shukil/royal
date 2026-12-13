@@ -24,6 +24,7 @@ const Schedule = lazy(() => import('./Schedule'));
 const EventPage = lazy(() => import('./EventPage'));
 const Polls = lazy(() => import('./Polls'));
 const Journal = lazy(() => import('./Journal'));
+const MemoryBook = lazy(() => import('./MemoryBook'));
 const Register = lazy(() => import('./Register'));
 const CabinDetails = lazy(() => import('./CabinDetails'));
 const PersonalChecklist = lazy(() => import('./PersonalChecklist'));
@@ -51,6 +52,7 @@ const Documents = lazy(() => import('./Documents'));
 const Search = lazy(() => import('./Search'));
 const PrepareOffline = lazy(() => import('./PrepareOffline'));
 const PrintBackup = lazy(() => import('./PrintBackup'));
+const ShoppingList = lazy(() => import('./ShoppingList'));
 
 // עמודים שמוצגים בלי התפריט הצדדי. רק הם פתוחים למי שלא מחובר; כל השאר מעבירים להתחברות
 const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'];
@@ -252,6 +254,7 @@ const AppLayout = () => {
               <Route path="/tasks" element={<Tasks />} />
               <Route path="/polls" element={<Polls />} />
               <Route path="/journal" element={<Journal />} />
+              <Route path="/journal/book" element={<MemoryBook />} />
               <Route path="/updates" element={<Updates />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/documents" element={<Documents />} />
@@ -263,6 +266,7 @@ const AppLayout = () => {
               <Route path="/search" element={<Search />} />
               <Route path="/prepare" element={<PrepareOffline />} />
               <Route path="/print" element={<PrintBackup />} />
+              <Route path="/shopping" element={<ShoppingList />} />
             </Routes>
           </Suspense>
         </ErrorBoundary>
