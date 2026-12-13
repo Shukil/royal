@@ -59,6 +59,10 @@ const userSchema = new mongoose.Schema({
     default: undefined,
   },
 
+  // החודש שבו הדרכון פג (YYYY-MM), לבדיקה שהוא בתוקף 6 חודשים אחרי הטיול (routes/passport.js).
+  // רק חודש ושנה: מספר הדרכון לא נשמר
+  passportExpiry: { type: String, default: undefined },
+
   // עולה בכל החלפת סיסמה, וכך מנתק את כל המכשירים האחרים (middleware/auth.js)
   tokenVersion: { type: Number, default: 0 },
 
