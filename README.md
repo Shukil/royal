@@ -7,7 +7,7 @@ The interface is in Hebrew and right-to-left. Sign-up needs an invite code, so t
 ## Features
 
 - **Shared schedule:** trip events per family or for everyone, with comments, push notifications and "add to Google / Apple calendar".
-- **Today and port days:** what the ship is doing right now, when to be back on board, a meeting point, and who has already returned to the ship. A "how far am I from the ship" card uses the phone's GPS, even offline, to show the distance and direction to the pier and the walking time against the time left. Ship time can be set per day when it differs from local time.
+- **Today and port days:** what the ship is doing right now, when to be back on board, a meeting point, and who has already returned to the ship. A "how far am I from the ship" card uses the phone's GPS, even offline, to show the distance and direction to the pier and the walking time against the time left. On port days, anyone not yet marked aboard gets a push 90 and 45 minutes before all-aboard time (earlier in Santorini), and family admins hear who is still missing about 20 minutes before. Site admins can turn these alerts off for everyone on the family admin page. Ship time can be set per day when it differs from local time.
 - **Trip plan:** a shared day-by-day plan that flags items clashing with the ship's arrival and all-aboard times.
 - **Tasks and reminders:** a shared task list with owners and due dates, and a daily push reminder for tasks due today or tomorrow.
 - **Cabins and checklists:** each traveller's cabin, a per-cabin checklist and a personal packing checklist.
@@ -16,6 +16,7 @@ The interface is in Hebrew and right-to-left. Sign-up needs an invite code, so t
 - **Family admin:** site admins and family admins manage members, cabins and announcements to everyone.
 - **Installable and offline:** a PWA that caches the site and the last server data, so the schedule and cabin details open without a connection.
 - **Search** across guides, schedule, tasks and the plan.
+- **Memories journal:** photos for each trip day, tagged by name with who is in them, plus one line per person per day. Photos are resized on the phone (which also strips the location) and stored in a Google Drive folder of the journal; uploads made without a connection wait on the phone and go up later.
 
 ## Tech stack
 
@@ -73,6 +74,8 @@ Create a `.env` file in the project root:
 | `CORS_ORIGINS` | Optional | Comma-separated allowed origins, if different from `CLIENT_URL` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional | Email for password reset (port defaults to 587). Without them, emails are printed to the console |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional | Push notifications. Generate keys with `npx web-push generate-vapid-keys`. Without them, notifications are off |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional | Google Drive storage for the memories journal (see below). Without them, the journal shows only the daily lines |
+| `GOOGLE_REDIRECT_URI` | Optional | Defaults to `<API URL>/api/journal/drive/callback` |
 | `PORT` | Optional | Defaults to 5000 |
 | `TRUST_PROXY` | Optional | Number of proxies in front of the API (defaults to 1) |
 
@@ -115,4 +118,12 @@ A second workflow (`backup.yml`) takes a nightly `mongodump`, encrypts it with a
 
 - **API on Render:** a Node web service from the project root, started with `npm start`. Set the environment variables above in Render. It deploys automatically from `main`, and `/api/health` shows the running commit.
 - **Site on Vercel:** the project's root directory is `cruise-frontend`, with Vite's default build. `vercel.json` adds the SPA rewrite and security headers. If the API URL changes, update `VITE_API_URL` and the `connect-src` entry in the Content-Security-Policy.
+- **Memories journal on Google Drive (one time):**
+  1. In [Google Cloud Console](https://console.cloud.google.com/), create a project and enable the **Google Drive API**.
+  2. Under **Google Auth Platform**, set up the consent screen as **External**, then **publish the app** (status *In production*). In *Testing* status Google cancels the connection after 7 days.
+  3. Create an **OAuth client ID** of type *Web application*, with the authorized redirect URI `https://royal-q8gn.onrender.com/api/journal/drive/callback`.
+  4. Put the client ID and secret in Render as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+  5. Sign in to the site as a site admin, open **יומן זיכרונות** and press **לחבר את Google Drive**. Google may warn that the app isn't verified: choose *Advanced* and continue, since it's your own app.
+
+  The app asks only for the `drive.file` scope, so it sees only the folder it creates (*יומן ההפלגה 2027*), not the rest of the Drive. The refresh token is stored encrypted with a key derived from `JWT_SECRET`, so changing `JWT_SECRET` means connecting again.
 - **Trip data:** run `npm run seed` once against the production database with the real `trip-data.json`. Add `--add-only` to keep records that already exist.

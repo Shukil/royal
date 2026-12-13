@@ -82,6 +82,8 @@ export default defineConfig({
               !url.pathname.startsWith('/api/auth/') &&
               !url.pathname.startsWith('/api/updates') &&
               !url.pathname.startsWith('/api/admin') &&
+              // הקבצים של יומן הזיכרונות: הדפדפן שומר אותם לבד (Cache-Control בשרת), ותמונות לא נכנסות לכאן
+              !url.pathname.startsWith('/api/journal/photos/') &&
               url.pathname !== '/api/health',
             handler: 'NetworkFirst',
             options: {

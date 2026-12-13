@@ -203,3 +203,28 @@
 .readiness__no {
   color: var(--muted);
 }
+
+/* המתג של התזכורות לחזור לספינה (רק למנהלי האתר) */
+.admin-switch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  margin: 0 0 1.25rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--sea-soft);
+}
+.admin-switch__title {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+  color: var(--heading);
+}
+.admin-switch .field__hint {
+  margin: 0;
+}
+.admin-switch .alert {
+  flex-basis: 100%;
+}
