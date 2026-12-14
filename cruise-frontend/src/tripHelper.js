@@ -7,6 +7,7 @@ import { destinations } from './destinations';
 import { describeWeather, weather } from './weatherData';
 import { sunsetForDay } from './sunset';
 import { FORECAST_DAYS, hasPoint, inForecastRange } from './tripForecast';
+import { countryName, holidayLabel } from './holidays';
 import { languages } from './phrases';
 import { checkItem } from './planChecks';
 import {
@@ -24,6 +25,7 @@ import {
 // events, shipClock, portDay (נקודת המפגש ומי חזר לספינה, ביום נמל), plan, tasks, checklist, cabinTasks,
 // helperInfo (מספר החירום של הספינה, סוכני הנמל, תחנת ההתכנסות של החדר, והביטוח והטלפונים של המשפחה)
 // forecast: התחזית לימים שמנהלי האתר בחרו להם מקום בדף "טיולים" (tripForecast.js), בכל טיול שאינו ההפלגה שלנו.
+// holidays: החגים הלאומיים בימי הטיול, לפי המדינה של כל יום (holidays.js, מ-Nager.Date).
 // only: cruise = רק בהפלגה (שעות החזרה לספינה, נקודת המפגש), main = רק בהפלגה שלנו (המדריכים, שעון הספינה
 // והמידע של Royal Caribbean שכתוב באתר). בכל טיול אחר השאלות האלה לא מוצגות ולא מזוהות בצ׳אט
 const ALL_GROUPS = [
@@ -37,6 +39,7 @@ const ALL_GROUPS = [
       { id: 'shipClock', emoji: '🕐', label: 'מה השעה בספינה?', needs: ['shipClock'], only: 'cruise' },
       { id: 'clockChanges', emoji: '🔁', label: 'מתי מזיזים את השעון?', needs: [], only: 'main' },
       { id: 'weather', emoji: '☀️', label: 'איזה מזג אוויר צפוי?', needs: ['forecast'] },
+      { id: 'holidays', emoji: '🎌', label: 'יש חג בימי הטיול?', needs: ['holidays'] },
     ],
   },
   {
@@ -426,6 +429,47 @@ export const answerForecast = (ctx, dayPoint = (d) => (hasPoint(d) ? d : null)) 
       'התחזית מ-Open-Meteo.',
     ].filter(Boolean),
     link: null,
+  };
+};
+
+// חגים לאומיים בימי הטיול (holidays.js). כששאלו על יום מסוים: רק עליו.
+// days: ימי הטיול (בבדיקות אפשר לתת ימים אחרים)
+export const answerHolidays = (ctx, days = tripDays) => {
+  const known = days.filter((d) => d.country && !d.sea);
+  if (!known.length) {
+    return {
+      title: 'עוד לא ידוע באילו מדינות נהיה',
+      lines: ['כשמנהלי האתר בוחרים עיר לכל יום בדף "טיולים", החגים הלאומיים של אותה מדינה מופיעים כאן, במסך "היום" ובתוכנית הטיול.'],
+      link: null,
+    };
+  }
+  const map = ready(ctx, 'holidays');
+  if (!map) {
+    if (source(ctx, 'holidays').status === 'loading') return { title: 'רגע, טוען…', lines: ['עוד רגע רשימת החגים תופיע כאן.'], link: null };
+    return notLoaded(ctx, 'holidays', 'רשימת החגים', null);
+  }
+  const chosen = ctx.dayId ? days.find((d) => d.id === ctx.dayId) || null : null;
+  const line = (d) => `🎌 ${d.weekday} ${shortDate(d.date)} ב${d.place}: ${map[d.date].map(holidayLabel).join(' · ')}.`;
+  const closed = 'בימי חג חנויות, מסעדות ואתרים עלולים להיות סגורים או לפתוח בשעות מקוצרות.';
+  if (chosen) {
+    const when = whenLabel({ day: chosen, today: isToday(ctx.now, chosen) });
+    if (!map[chosen.date]) {
+      return {
+        title: `${when}: אין חג לאומי`,
+        lines: [chosen.country && !chosen.sea ? `לא מצאנו חג לאומי ב${countryName(chosen.country)} ביום הזה.` : 'ליום הזה לא ידוע באיזו מדינה נהיה.'],
+        link: null,
+      };
+    }
+    return { title: `${when}: חג לאומי`, lines: [line(chosen), closed], link: { to: '/plan', label: 'לתוכנית הטיול' } };
+  }
+  const list = known.filter((d) => map[d.date]);
+  if (!list.length) {
+    return { title: 'אין חגים לאומיים בימי הטיול', lines: ['לא מצאנו חג לאומי באף יום של הטיול, במדינות שבהן נהיה.', 'הרשימה מ-Nager.Date.'], link: null };
+  }
+  return {
+    title: list.length === 1 ? 'יום חג אחד בטיול' : `${list.length} ימי חג בטיול`,
+    lines: [...list.map(line), closed, 'הרשימה מ-Nager.Date.'],
+    link: { to: '/plan', label: 'לתוכנית הטיול' },
   };
 };
 
@@ -1054,6 +1098,7 @@ const ANSWERS = {
   shipClock: answerShipClock,
   clockChanges: answerClockChanges,
   weather: answerWeather,
+  holidays: answerHolidays,
   boardBy: answerBoardBy,
   meeting: answerMeeting,
   aboard: answerAboard,

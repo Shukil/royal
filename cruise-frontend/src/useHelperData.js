@@ -4,6 +4,7 @@ import { getToken } from './session';
 import { portDayDate } from './tripHelper';
 import { tripDays } from './tripDays';
 import { hasPoint, loadTripForecast } from './tripForecast';
+import { holidayGroups, loadTripHolidays } from './holidays';
 import { features } from './tripSchedule';
 
 // הנתונים מהשרת לתשובות של "שאלות מהירות". כל מקור נטען רק כשנשאלת שאלה שצריכה אותו,
@@ -21,6 +22,8 @@ const SOURCES = {
   helperInfo: () => api.get('/helper/info').then((res) => res.data),
   // התחזית מ-Open-Meteo לימים שיש להם מקום (לא מהשרת שלנו)
   forecast: ({ now }) => loadTripForecast(tripDays, now),
+  // החגים הלאומיים במדינות של הטיול, מ-Nager.Date (נשמרים במכשיר)
+  holidays: () => loadTripHolidays(tripDays),
 };
 
 // מתי אין מה לטעון (התשובה מטפלת בזה בעצמה)
@@ -29,6 +32,8 @@ const skip = {
   portDay: ({ now }) => !portDayDate(now),
   // בהפלגה שלנו מזג האוויר מגיע מהמדריכים, ובטיול בלי מקומות אין מה לטעון
   forecast: () => features.main || !tripDays.some(hasPoint),
+  // טיול בלי מדינות (לא נבחרו ערים)
+  holidays: () => !holidayGroups(tripDays).length,
 };
 
 const FRESH = 60 * 1000;

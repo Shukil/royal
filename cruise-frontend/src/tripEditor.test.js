@@ -48,7 +48,7 @@ describe('טופס הטיול', () => {
     const payload = toPayload(form);
     expect(payload.version).toBeUndefined();
     expect(payload.ship).toBe('');
-    expect(payload.days[0]).toEqual({ date: '2028-01-01', tz: '+03:00', place: '', emoji: '', kicker: '', note: '', lat: null, lon: null, weatherPlace: '' });
+    expect(payload.days[0]).toEqual({ date: '2028-01-01', tz: '+03:00', place: '', emoji: '', kicker: '', note: '', lat: null, lon: null, weatherPlace: '', country: '' });
   });
 
   it('בדיקות לפני שליחה', () => {
