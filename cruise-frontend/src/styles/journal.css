@@ -102,6 +102,23 @@
 .journal-thumb__tags {
   inset-inline-end: 0.3rem;
 }
+.journal-thumb__best {
+  position: absolute;
+  top: 0.3rem;
+  inset-inline-start: 0.3rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--gold);
+  color: #1a1a1a;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.journal-vote {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
 .journal-notes__list {
   display: grid;
   gap: 0.35rem;
