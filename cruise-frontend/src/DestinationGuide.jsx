@@ -7,6 +7,8 @@ import Spots from './Spots';
 import CurrencyRates from './CurrencyRates';
 import Weather from './Weather';
 import TravelWarning from './TravelWarning';
+import CountryCard from './CountryCard';
+import { countryCard, GUIDE_COUNTRY } from './countryInfo';
 import Phrasebook from './Phrasebook';
 import { guideLanguage, languages } from './phrases';
 import { tripDays } from './tripDays';
@@ -22,8 +24,8 @@ import { DriverCard, ShipOrSelf, Tickets, TimeBudget } from './PortPlanning';
 
 const GuideMap = lazy(() => import('./GuideMap'));
 
-// המדינה של כל יעד, לאזהרת המסע
-const WARNING_COUNTRY = { santorini: 'gr', mykonos: 'gr', kusadasi: 'tr', naples: 'it' };
+// שם המדינה של היעד, לכותרת של כרטיס המדינה
+const countryCardName = (code) => countryCard(code)?.name || 'המדינה';
 
 const toc = [
   { id: 'port', label: 'הנמל' },
@@ -32,6 +34,7 @@ const toc = [
   { id: 'tickets', label: 'כרטיסים ושעות' },
   { id: 'driver', label: 'כרטיס לנהג' },
   { id: 'about', label: 'על היעד' },
+  { id: 'country', label: 'חשמל וטיפים' },
   { id: 'weather', label: 'מזג אוויר' },
   { id: 'photos', label: 'תמונות' },
   { id: 'routes', label: 'מסלולים' },
@@ -73,7 +76,7 @@ const DestinationGuide = () => {
             ))}
           </nav>
 
-          <TravelWarning country={WARNING_COUNTRY[id]} compact />
+          <TravelWarning country={GUIDE_COUNTRY[id]} compact />
 
           {planDate && (
             <p className="plan-link">
@@ -129,6 +132,11 @@ const DestinationGuide = () => {
               ))}
             </dl>
             <p className="prose">{d.about}</p>
+          </section>
+
+          <section className="section" id="country">
+            <h2 className="section__title">חשמל, טיפים ונסיעה ב{countryCardName(GUIDE_COUNTRY[id])}</h2>
+            <CountryCard country={GUIDE_COUNTRY[id]} />
           </section>
 
           <section className="section" id="weather">
