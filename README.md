@@ -32,6 +32,7 @@ The interface is in Hebrew and right-to-left. Sign-up needs an invite code, so t
 - **Installable and offline:** a PWA that caches the site and the last server data, so the schedule and cabin details open without a connection.
 - **Search** across guides, schedule, tasks and the plan.
 - **Memories journal:** photos for each trip day, tagged by name with who is in them, plus one line per person per day. Photos are resized on the phone (which also strips the location) and stored in a Google Drive folder of the journal; uploads made without a connection wait on the phone and go up later. A printable memory book puts every day, photo and line on its own pages, to print or save as a PDF.
+- **The trip in numbers:** days, countries, ports and sea days, kilometres (straight line between the places) and, from the journal, photos, lines, people and the day with the most photos. It is in the memory book, and after the trip also at the top of the journal and on the trip's home page (`src/tripNumbers.js`).
 - **Print backup:** one A4 page per trip to print or save as a PDF in case the phone dies: the trip's days, the family's flights and phones, and the trip's emergency numbers (Israeli numbers at home, 112 and the Foreign Ministry abroad, plus the numbers site admins added), with back-on-board times and the muster station on cruises only (`src/printSheet.js`, `src/PrintBackup.jsx`).
 
 ## Tech stack
