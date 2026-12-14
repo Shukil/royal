@@ -102,3 +102,18 @@
   background: var(--info-bg);
   border-color: var(--line);
 }
+
+/* בחירת גודל הטקסט בפרופיל: כל כפתור כתוב בגודל שהוא נותן */
+.text-size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.text-size .text-size__large {
+  font-size: 1.05em;
+}
+.text-size .text-size__xl {
+  font-size: 1.15em;
+}

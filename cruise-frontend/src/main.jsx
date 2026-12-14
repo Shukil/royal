@@ -9,6 +9,7 @@ import { localDate, markUpdateWaiting, reloadPage, setUpdater, shouldCheckForUpd
 import { reloadOnceForNewVersion } from './pageErrors'
 import { startErrorReporting } from './errorReport'
 import { startTripSync } from './tripSync'
+import { startTextSize } from './textSize'
 
 // האתר עובד גם בלי אינטרנט (vite.config.js). כשעולה גרסה חדשה היא מחכה, ומוצגת שאלה אם לעדכן
 // (UpdatePrompt.jsx), במקום שהדף יתרענן לבד באמצע שימוש. בודקים עדכונים גם כשחוזרים לאתר
@@ -36,6 +37,9 @@ setUpdater(updateSW)
 window.addEventListener('vite:preloadError', (event) => {
   if (reloadOnceForNewVersion({ reload: reloadPage })) event.preventDefault()
 })
+
+// גודל הטקסט שנבחר בפרופיל במכשיר הזה, לפני שהדף מוצג (textSize.js)
+startTextSize()
 
 // שגיאות בקוד נשלחות לדף "תקלות באתר" של המנהלים, בלי פרטים אישיים (errorReport.js)
 startErrorReporting()
