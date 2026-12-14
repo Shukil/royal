@@ -63,6 +63,9 @@ const userSchema = new mongoose.Schema({
   // רק חודש ושנה: מספר הדרכון לא נשמר
   passportExpiry: { type: String, default: undefined },
 
+  // יום ההולדת: רק יום וחודש (MM-DD), בלי שנה. מי שבטיול רואה אותו רק אם הוא יוצא בימי הטיול (routes/birthdays.js)
+  birthday: { type: String, default: undefined },
+
   // עולה בכל החלפת סיסמה, וכך מנתק את כל המכשירים האחרים (middleware/auth.js)
   tokenVersion: { type: Number, default: 0 },
 

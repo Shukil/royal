@@ -5,6 +5,7 @@ import Flag from './Flag';
 import Weather from './Weather';
 import TravelWarning from './TravelWarning';
 import HolidayNotice from './HolidayNotice';
+import BirthdayNotice from './BirthdayNotice';
 import PortDay from './PortDay';
 import { TodayPlan, TodayTasks } from './TodayPlan';
 import { TodayShopping } from './ShoppingList';
@@ -256,6 +257,8 @@ const Today = ({ day, next, now, preview }) => {
       {day.country && <TravelWarning country={day.country} compact onlyHigh />}
 
       <HolidayNotice day={day} next={next} />
+
+      {getToken() && <BirthdayNotice day={day} next={next} />}
 
       {day.note && <p className="today__note">💡 {day.note}</p>}
 
