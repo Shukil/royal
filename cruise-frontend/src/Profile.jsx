@@ -4,6 +4,7 @@ import api, { errorMessage } from './api';
 import { clearSession, saveToken, useUser } from './session';
 import { shownTrip } from './tripSelection';
 import InviteShare from './InviteShare';
+import { readTextSize, setTextSize, TEXT_SIZES } from './textSize';
 
 // הפרטים שלי והחלפת סיסמה. את השם לא משנים כאן, כי השם הפרטי קובע את החדר ושם המשפחה את המשפחה
 const Profile = () => {
@@ -14,6 +15,7 @@ const Profile = () => {
   const [error, setError] = useState('');
   const [done, setDone] = useState('');
   const [loading, setLoading] = useState(false);
+  const [textSize, setTextSizeState] = useState(readTextSize);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -66,7 +68,7 @@ const Profile = () => {
       <article className="card">
         <header className="card__header">
           <h1 className="card__title">הפרופיל שלי</h1>
-          <p className="card__lead">הפרטים שלך באתר, והחלפת סיסמה.</p>
+          <p className="card__lead">הפרטים שלך באתר, גודל הטקסט והחלפת סיסמה.</p>
         </header>
 
         <div className="card__body">
@@ -107,6 +109,24 @@ const Profile = () => {
             <p className="field__hint">
               החדר נקבע לפי השם הפרטי והמשפחה לפי שם המשפחה. אם משהו כאן לא נכון, כדאי לפנות למארגני הטיול.
             </p>
+          </section>
+
+          <section className="section">
+            <h2 className="section__title">גודל הטקסט</h2>
+            <div className="text-size" role="group" aria-label="גודל הטקסט באתר">
+              {TEXT_SIZES.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`btn btn--sm ${textSize === s.id ? 'btn--primary' : 'btn--outline'} text-size__${s.id}`}
+                  aria-pressed={textSize === s.id}
+                  onClick={() => setTextSizeState(setTextSize(s.id))}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <p className="field__hint">כל האתר גדל, גם התפריט והצ׳אט. נשמר בטלפון הזה בלבד, אז בכל מכשיר אפשר לבחור אחרת.</p>
           </section>
 
           <section className="section">

@@ -10,6 +10,13 @@ html {
   /* התפריט הנשלף במובייל יושב מחוץ למסך - שלא ייצור גלילה אופקית */
   overflow-x: clip;
 }
+/* טקסט גדול יותר, לבחירה בפרופיל (textSize.js). כל הגדלים באתר ב-rem, אז הכול גדל יחד */
+html[data-text-size='large'] {
+  font-size: 112.5%;
+}
+html[data-text-size='xl'] {
+  font-size: 125%;
+}
 
 body {
   margin: 0;
