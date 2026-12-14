@@ -126,3 +126,43 @@
     color: #333;
   }
 }
+
+/* "הטיול במספרים" (TripNumbers.jsx): בספר הזיכרונות, ביומן ובדף הבית של טיול שהסתיים */
+.trip-numbers {
+  margin: 1rem 0 1.5rem;
+}
+.trip-numbers__title {
+  font-size: 1.15rem;
+  margin: 0 0 0.75rem;
+}
+.trip-numbers__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+.trip-numbers__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.75rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  text-align: center;
+  break-inside: avoid;
+}
+.trip-numbers__value {
+  order: -1;
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.trip-numbers__label {
+  font-size: 0.9rem;
+}
+.trip-numbers__note {
+  margin: 0.25rem 0 0;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}

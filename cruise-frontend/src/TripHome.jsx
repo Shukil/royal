@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { Camera, ClipboardList, ListChecks, ShoppingBag, Vote } from 'lucide-react';
 import { at, findTripDay, useTripClock } from './tripDays';
+import TripNumbers from './TripNumbers';
 import { dateRangeLabel, features, firstDay, lastDay, trip } from './tripSchedule';
 import { KIND_LABELS } from './tripFeatures';
 
@@ -48,6 +49,7 @@ const TripHome = () => {
           </header>
           {ended && (
             <div className="card__body">
+              <TripNumbers />
               <Link to="/journal/book">לספר הזיכרונות ←</Link>
             </div>
           )}

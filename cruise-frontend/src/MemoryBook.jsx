@@ -7,6 +7,7 @@ import { dayLabel } from './planChecks';
 import { fullDate, firstDay, lastDay } from './tripSchedule';
 import { SHIP_NAME } from './emergencyData';
 import { bookSummary } from './memoryBook';
+import TripNumbers from './TripNumbers';
 
 // ספר זיכרונות להדפסה: כל התמונות והשורות מיומן הזיכרונות, יום אחרי יום, בדף שמדפיסים או שומרים כ-PDF.
 // התמונות נטענות מ-Google Drive דרך השרת, אז הדף צריך אינטרנט. כפתור ההדפסה נפתח כשכל התמונות נטענו
@@ -89,6 +90,8 @@ const MemoryBook = () => {
                   <p className="memory-book__small">משתתפים: {summary.people.join(', ')}</p>
                 )}
               </section>
+
+              <TripNumbers journalDays={days} />
 
               {days.map((d) => {
                 const day = dayOf(d.date);

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import api, { API_BASE, errorMessage } from './api';
 import { getToken, useUser } from './session';
-import { findTripDay, tripDays } from './tripDays';
+import { at, findTripDay, tripDays } from './tripDays';
+import TripNumbers from './TripNumbers';
 import { dayLabel } from './planChecks';
 import Flag from './Flag';
 import { packUpload, photosText, prepareImage } from './journalImage';
@@ -23,6 +24,9 @@ const DRIVE_RESULT = {
 const src = (path) => `${API_BASE}${path}`;
 const dayOf = (date) => tripDays.find((d) => d.date === date);
 const placeOf = (d) => (d ? <>{d.country ? <Flag code={d.country} fallback={d.emoji} /> : d.emoji} {d.place}</> : null);
+// הטיול נגמר: מראים בראש היומן את "הטיול במספרים"
+const tripOver = () => Date.now() > at(tripDays.at(-1), '23:59');
+
 const defaultDate = () => findTripDay(Date.now())?.day.date || tripDays[0].date;
 
 // בחירת אנשים לתיוג: כפתורים שנלחצים ונשארים מסומנים
@@ -176,6 +180,7 @@ const Journal = () => {
   const [infoError, setInfoError] = useState('');
   const [date, setDate] = useState(() => (dayOf(params.get('day')) ? params.get('day') : defaultDate()));
   const [person, setPerson] = useState('');
+  const [over] = useState(tripOver);
   const [view, setView] = useState({ key: null, photos: [], notes: [], error: '' });
   const [open, setOpen] = useState(null);
   const [caption, setCaption] = useState('');
@@ -343,6 +348,7 @@ const Journal = () => {
         </header>
 
         <div className="card__body journal">
+          {over && <TripNumbers />}
           {driveResult && <p className={`alert alert--${driveResult.kind}`} role="status">{driveResult.text}</p>}
           {infoError && <p className="alert alert--error" role="alert">{infoError}</p>}
 
