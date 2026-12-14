@@ -57,3 +57,12 @@
   box-shadow: 0 0 0 1px rgba(2, 29, 73, 0.15);
   flex: none;
 }
+
+/* כרטיס מדינה במדריכים: חשמל, טיפים, צד הנסיעה וחירום (CountryCard.jsx) */
+.country-card__notes {
+  margin-top: 0.75rem;
+  padding-inline-start: 1.1rem;
+}
+.country-card__notes li + li {
+  margin-top: 0.35rem;
+}

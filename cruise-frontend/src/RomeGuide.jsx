@@ -6,6 +6,7 @@ import Gallery, { Photo } from './Gallery';
 import Spots from './Spots';
 import CurrencyRates from './CurrencyRates';
 import Weather from './Weather';
+import CountryCard from './CountryCard';
 import TravelWarning from './TravelWarning';
 import Phrasebook from './Phrasebook';
 import { embarkDay, fullDate, lastDay, scheduleDay, shortDate } from './tripSchedule';
@@ -15,6 +16,7 @@ const GuideMap = lazy(() => import('./GuideMap'));
 const toc = [
   { id: 'port', label: 'הגעה לאונייה' },
   { id: 'about', label: 'על רומא' },
+  { id: 'country', label: 'חשמל וטיפים' },
   { id: 'weather', label: 'מזג אוויר' },
   { id: 'photos', label: 'תמונות' },
   { id: 'routes', label: 'מסלולי הליכה' },
@@ -224,6 +226,11 @@ const RomeGuide = () => (
               לפי האגדה, רומא נוסדה על ידי רומולוס, שגדל עם אחיו התאום רמוס אצל זאבה על גדות הטיבר. העיר שלטה באימפריה שהשתרעה בשיאה, בימי טריאנוס, מצפון אנגליה ועד מסופוטמיה. כל קיסר השאיר בה את חותמו: אספסיאנוס בנה את הקולוסאום ואדריאנוס את קסטל סנט׳אנג׳לו. היום העיר כולה היא אתר מורשת עולמית של אונסק״ו, עם יותר מ-900 כנסיות.
             </p>
           </div>
+        </section>
+
+        <section className="section" id="country">
+          <h2 className="section__title">חשמל, טיפים ונסיעה באיטליה</h2>
+          <CountryCard country="it" />
         </section>
 
         <section className="section" id="weather">
