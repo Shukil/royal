@@ -6,12 +6,15 @@ import { countryName } from './holidays';
 
 // נמל הבית של ההפלגה שלנו (צ׳יוויטווקיה), שאין לו נקודה במפה של רומא
 const CIVITAVECCHIA = { lat: 42.0935, lon: 11.7875 };
+// ימי רומא לפני ההפלגה: מרכז העיר (ליד הפנתאון)
+const ROME = { lat: 41.8986, lon: 12.4768 };
 
-// המקום של יום במפה: הנמל מהמדריך, העיר שנבחרה לתחזית, ובהפלגה שלנו נמל הבית ביום העלייה והירידה
+// המקום של יום במפה: הנמל מהמדריך, העיר שנבחרה לתחזית, ובהפלגה שלנו רומא בימים שלפני ונמל הבית ביום העלייה והירידה
 export const pointOf = (day, { main = false } = {}) => {
   const pier = (mapPoints[day.id] || []).find((p) => p.kind === 'port');
   if (pier) return { lat: pier.lat, lon: pier.lon };
   if (Number.isFinite(day.lat) && Number.isFinite(day.lon)) return { lat: day.lat, lon: day.lon };
+  if (main && /^rome-\d/.test(day.id || '')) return ROME;
   if (main && (day.embark || day.disembark || day.id === 'embark' || day.id === 'disembark')) return CIVITAVECCHIA;
   return null;
 };
