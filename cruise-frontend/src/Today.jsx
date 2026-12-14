@@ -4,6 +4,7 @@ import api, { errorMessage } from './api';
 import Flag from './Flag';
 import Weather from './Weather';
 import TravelWarning from './TravelWarning';
+import HolidayNotice from './HolidayNotice';
 import PortDay from './PortDay';
 import { TodayPlan, TodayTasks } from './TodayPlan';
 import { TodayShopping } from './ShoppingList';
@@ -26,7 +27,7 @@ const formatLeft = (ms) => {
   return m ? `${hours} ו-${minutes}` : hours;
 };
 
-const placeIcon = (d) => (d.country ? <Flag code={d.country} /> : <span aria-hidden="true">{d.emoji}</span>);
+const placeIcon = (d) => (d.country ? <Flag code={d.country} fallback={d.emoji} /> : <span aria-hidden="true">{d.emoji}</span>);
 
 const shipTimes = (d) => {
   if (d.arrive && d.depart) return `${d.arrive}–${d.depart}`;
@@ -253,6 +254,8 @@ const Today = ({ day, next, now, preview }) => {
       {day.boardBy && getToken() && <PortDay day={day} now={now} preview={preview} />}
 
       {day.country && <TravelWarning country={day.country} compact onlyHigh />}
+
+      <HolidayNotice day={day} next={next} />
 
       {day.note && <p className="today__note">💡 {day.note}</p>}
 

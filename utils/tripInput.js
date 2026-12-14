@@ -4,7 +4,7 @@ const { validateTrip } = require('./tripDefinition');
 // בדיקה וניקוי של טיול שמנהל אתר יוצר או עורך (routes/adminTrips.js), לפני שהוא נשמר במסד.
 // בלי מסד ובלי express, כדי שאפשר יהיה לבדוק (tests/tripInput.test.js).
 //
-// מה שנשלח: { name, kind, ship, days: [{ id?, date, tz, embark?, sea?, place, emoji, kicker, note, arrive, depart, boardBy, lat?, lon?, weatherPlace? }] }.
+// מה שנשלח: { name, kind, ship, days: [{ id?, date, tz, embark?, sea?, place, emoji, kicker, note, arrive, depart, boardBy, lat?, lon?, weatherPlace?, country? }] }.
 // יום עם id של יום שכבר קיים בטיול נשאר אותו יום: מה שאין לו שדה במסך (מדריך, מזג אוויר, מדינה...) נשמר כמו שהוא.
 // יום בלי id הוא יום חדש, ומקבל id משלו.
 //
@@ -150,6 +150,14 @@ const normalizeTripInput = (body, existing = null) => {
       } else {
         errors.push(`${label}: המקום למזג האוויר לא תקין`);
       }
+    }
+
+    // המדינה (it, gr) בשביל החגים הלאומיים בימי הטיול: מהעיר שנבחרה לתחזית. בקשה בלי השדה משאירה את מה שנשמר
+    if (d.country !== undefined && d.country !== null) {
+      const country = clean(d.country).toLowerCase();
+      if (!country) delete day.country;
+      else if (/^[a-z]{2}$/.test(country)) day.country = country;
+      else errors.push(`${label}: המדינה לא תקינה`);
     }
 
     const embark = kind === 'cruise' && (locked && old ? Boolean(old.embark) : d.embark === true);

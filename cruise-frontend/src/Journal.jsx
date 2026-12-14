@@ -22,7 +22,7 @@ const DRIVE_RESULT = {
 
 const src = (path) => `${API_BASE}${path}`;
 const dayOf = (date) => tripDays.find((d) => d.date === date);
-const placeOf = (d) => (d ? <>{d.country ? <Flag code={d.country} /> : d.emoji} {d.place}</> : null);
+const placeOf = (d) => (d ? <>{d.country ? <Flag code={d.country} fallback={d.emoji} /> : d.emoji} {d.place}</> : null);
 const defaultDate = () => findTripDay(Date.now())?.day.date || tripDays[0].date;
 
 // בחירת אנשים לתיוג: כפתורים שנלחצים ונשארים מסומנים

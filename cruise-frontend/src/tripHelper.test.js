@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { at, tripDays } from './tripDays';
 import { firstDay, lastDay } from './tripSchedule';
-import { GROUPS, QUESTIONS, answerForecast, answerQuestion, formatLeft, groupsFor, portDayDate, tripPhase } from './tripHelper';
+import { GROUPS, QUESTIONS, answerForecast, answerHolidays, answerQuestion, formatLeft, groupsFor, portDayDate, tripPhase } from './tripHelper';
 import { GREECE_POLICE, MFA_SITUATION_ROOM, SHIP_FROM_HOME, SOS_NUMBER, missions } from './emergencyData';
 
 const MINUTE = 60 * 1000;
@@ -93,7 +93,7 @@ describe('הקבוצות', () => {
     expect(GROUPS.map((g) => g.title)).toEqual(['היום והשעון', 'הספינה והנמל', 'שלי', 'חירום']);
     const ids = QUESTIONS.map((q) => q.id);
     expect(new Set(ids).size).toBe(ids.length);
-    const known = ['events', 'shipClock', 'plan', 'tasks', 'checklist', 'cabinTasks', 'portDay', 'helperInfo', 'forecast'];
+    const known = ['events', 'shipClock', 'plan', 'tasks', 'checklist', 'cabinTasks', 'portDay', 'helperInfo', 'forecast', 'holidays'];
     for (const q of QUESTIONS) {
       expect(q.label, q.id).toBeTruthy();
       expect(q.needs.every((n) => known.includes(n)), q.id).toBe(true);
@@ -467,3 +467,39 @@ describe('מזג אוויר בכל טיול אחר (לפי המקום שנבחר
   });
 });
 
+
+describe('חגים לאומיים בימי הטיול', () => {
+  const FERRAGOSTO = { '2027-08-15': [{ date: '2027-08-15', name: 'Assumption Day', local: 'Ferragosto', country: 'it' }] };
+  const before = Date.parse('2027-07-01T09:00:00Z');
+
+  it('השאלה מופיעה בכל טיול', () => {
+    expect(QUESTIONS.find((q) => q.id === 'holidays')?.needs).toEqual(['holidays']);
+  });
+
+  it('רשימת ימי החג בטיול', () => {
+    const answer = answerHolidays({ now: before, data: { holidays: ready(FERRAGOSTO) } });
+    expect(answer.title).toBe('יום חג אחד בטיול');
+    expect(answer.lines[0]).toContain('חג עליית מריה (Ferragosto)');
+    expect(answer.lines[0]).toContain('15.08');
+  });
+
+  it('יום מסוים בלי חג', () => {
+    const santorini = day(SANTORINI);
+    const answer = answerHolidays({ now: before, dayId: santorini.id, data: { holidays: ready(FERRAGOSTO) } });
+    expect(answer.title).toContain('אין חג לאומי');
+    expect(answer.lines[0]).toContain('יוון');
+  });
+
+  it('אין חגים בכלל', () => {
+    expect(answerHolidays({ now: before, data: { holidays: ready({}) } }).title).toBe('אין חגים לאומיים בימי הטיול');
+  });
+
+  it('טיול בלי מדינות', () => {
+    const answer = answerHolidays({ now: before, data: {} }, [{ id: 'x', date: '2027-01-01', place: 'צפת' }]);
+    expect(answer.title).toBe('עוד לא ידוע באילו מדינות נהיה');
+  });
+
+  it('בזמן הטעינה', () => {
+    expect(answerHolidays({ now: before, data: { holidays: { status: 'loading', value: null } } }).title).toBe('רגע, טוען…');
+  });
+});

@@ -55,6 +55,9 @@ export const KEYWORDS = {
     ],
     weak: ['חום'],
   },
+  holidays: {
+    strong: ['חגים', 'חג לאומי', 'יום חג', 'ימי חג', 'יש חג', 'holiday', 'holidays', 'ferragosto', 'פרגוסטו'],
+  },
   boardBy: {
     strong: [
       'לחזור', 'חוזרים', 'מתי חוזרים', 'חוזרים לספינה', 'עולים לספינה', 'לעלות לספינה', 'all aboard', 'אול אבורד',

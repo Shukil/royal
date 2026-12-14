@@ -188,3 +188,31 @@ test('מקום לתחזית מזג האוויר: נשמר, מתעגל, נמחק 
   bad.days[0] = { ...bad.days[0], lat: 120, lon: 35 };
   assert.match(normalizeTripInput(bad).errors.join(' '), /המקום למזג האוויר לא תקין/);
 });
+
+test('מדינה ליום (לחגים הלאומיים): נשמרת באותיות קטנות, נמחקת כששולחים ריק, ונשארת כשהמסך לא שולח אותה', () => {
+  const sent = newTrip();
+  sent.days[0] = { ...sent.days[0], country: 'IT' };
+  let { trip, errors } = normalizeTripInput(sent);
+  assert.deepEqual(errors, []);
+  assert.equal(trip.days[0].country, 'it');
+  assert.equal(trip.days[1].country, undefined);
+
+  const saved = { ...trip, _id: 'x' };
+  ({ trip, errors } = normalizeTripInput(newTrip({ days: saved.days.map(({ country, ...d }) => d) }), saved));
+  assert.deepEqual(errors, []);
+  assert.equal(trip.days[0].country, 'it');
+
+  ({ trip, errors } = normalizeTripInput(newTrip({ days: saved.days.map((d) => ({ ...d, country: '' })) }), saved));
+  assert.deepEqual(errors, []);
+  assert.equal(trip.days[0].country, undefined);
+
+  const bad = newTrip();
+  bad.days[0] = { ...bad.days[0], country: 'Italy' };
+  assert.match(normalizeTripInput(bad).errors.join(' '), /המדינה לא תקינה/);
+});
+
+test('בהפלגה שלנו המדינות של הימים נשארות כשהמסך שולח אותן', () => {
+  const { trip, errors } = normalizeTripInput(asSent(cruise), cruise);
+  assert.deepEqual(errors, []);
+  assert.equal(trip.days.find((d) => d.date === '2027-08-15').country, 'it');
+});

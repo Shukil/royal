@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { searchPlaces } from './geocode';
 
 // בחירת המקום לתחזית מזג האוויר ולשעת השקיעה של יום בטיול (בדף "טיולים", AdminTrips.jsx).
-// מחפשים עיר ב-Open-Meteo (חינם), בוחרים תוצאה, ונשמרים רק השם וקו הרוחב והאורך
+// מחפשים עיר ב-Open-Meteo (חינם), בוחרים תוצאה, ונשמרים השם, קו הרוחב והאורך והמדינה (לחגים הלאומיים)
 const WeatherPlacePicker = ({ id, day, onChange }) => {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState(null);
@@ -22,7 +22,7 @@ const WeatherPlacePicker = ({ id, day, onChange }) => {
   };
 
   const pick = (r) => {
-    onChange({ lat: r.lat, lon: r.lon, weatherPlace: r.label });
+    onChange({ lat: r.lat, lon: r.lon, weatherPlace: r.label, ...(r.country ? { country: r.country } : {}) });
     setResults(null);
     setQuery('');
   };
@@ -68,7 +68,7 @@ const WeatherPlacePicker = ({ id, day, onChange }) => {
           ))}
         </ul>
       )}
-      <span className="field__hint">התחזית מופיעה במסך &quot;היום&quot; ובצ׳אט כשנשארים 16 יום, וגם שעת השקיעה.</span>
+      <span className="field__hint">התחזית מופיעה במסך &quot;היום&quot; ובצ׳אט כשנשארים 16 יום, וגם שעת השקיעה. לפי המדינה של העיר מופיעים גם החגים הלאומיים.</span>
     </div>
   );
 };

@@ -6,6 +6,7 @@ import { getToken, getUser } from './session';
 import { checkItem, dayLabel, planDays } from './planChecks';
 import { findTripDay } from './tripDays';
 import ItemMenu from './ItemMenu';
+import { countryName, holidayLabel, useTripHolidays } from './holidays';
 
 const emptyForm = { start: '10:00', end: '', title: '', who: '', booked: false, note: '', link: '' };
 
@@ -146,6 +147,7 @@ const Plan = () => {
   const [editing, setEditing] = useState(null); // null | 'new' | id
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const holidays = useTripHolidays();
 
   useEffect(() => {
     if (!getToken()) return;
@@ -210,7 +212,10 @@ const Plan = () => {
                   onClick={() => selectDay(d.date)}
                 >
                   <span className="plan-day__date">{dayLabel(d)}</span>
-                  <span className="plan-day__place">{d.country ? <Flag code={d.country} /> : d.emoji} {d.place}</span>
+                  <span className="plan-day__place">
+                    {d.country ? <Flag code={d.country} fallback={d.emoji} /> : d.emoji} {d.place}
+                    {holidays[d.date] && <span title="חג לאומי" aria-label="חג לאומי"> 🎌</span>}
+                  </span>
                   <span className="plan-day__meta">
                     {list.length ? `${list.length} פריטים` : 'אין עדיין'}
                     {open > 0 && ` · ${open} להזמין`}
@@ -225,6 +230,12 @@ const Plan = () => {
             <header className="plan-day-view__head">
               <h2 className="section__title">{dayLabel(selected)} · {selected.place}</h2>
               {shipLine(selected) && <p className="plan-day-view__ship" dir="rtl">🚢 {shipLine(selected)}</p>}
+              {holidays[selected.date] && (
+                <p className="plan-day-view__ship holiday-note">
+                  🎌 חג לאומי ב{countryName(holidays[selected.date][0].country)}: {holidays[selected.date].map(holidayLabel).join(' · ')}.
+                  {' '}חנויות ואתרים עלולים להיות סגורים, אז כדאי לבדוק שעות פתיחה לפני שמזמינים.
+                </p>
+              )}
               {selected.guide && <Link to={selected.guide.to} className="port__link">{selected.guide.label} ←</Link>}
             </header>
 
