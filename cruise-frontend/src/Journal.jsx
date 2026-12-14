@@ -5,6 +5,7 @@ import { getToken, useUser } from './session';
 import { at, findTripDay, tripDays } from './tripDays';
 import TripNumbers from './TripNumbers';
 import { dayLabel } from './planChecks';
+import { photoOfDay, votesText } from './memoryBook';
 import Flag from './Flag';
 import { packUpload, photosText, prepareImage } from './journalImage';
 import { listQueued, queueUpload, removeQueued } from './journalQueue';
@@ -53,7 +54,7 @@ const PeoplePicker = ({ people, value, onChange, label }) => (
 );
 
 // תמונה בגודל מלא, עם הכיתוב, מי מופיע בה, ועריכה למי שהעלה אותה
-const PhotoViewer = ({ photo, people, onClose, onChange, onRemove }) => {
+const PhotoViewer = ({ photo, people, onClose, onChange, onRemove, onVotes }) => {
   const [editing, setEditing] = useState(false);
   const [caption, setCaption] = useState(photo.caption);
   const [tags, setTags] = useState(photo.tags.map((t) => t.id));
@@ -86,6 +87,11 @@ const PhotoViewer = ({ photo, people, onClose, onChange, onRemove }) => {
       setEditing(false);
     });
   };
+  // "תמונת היום": בחירה אחת לכל יום. השרת מחזיר את כל התמונות של היום, כי גם הבחירה הקודמת זזה
+  const vote = () => run(async () => {
+    const { data } = await api.put(`/journal/photos/${photo.id}/vote`, { vote: !photo.myVote });
+    onVotes(data.photos);
+  });
   const remove = () => window.confirm('למחוק את התמונה מהיומן וגם מ-Google Drive?')
     && run(async () => {
       await api.delete(`/journal/photos/${photo.id}`);
@@ -103,6 +109,20 @@ const PhotoViewer = ({ photo, people, onClose, onChange, onRemove }) => {
           צילם/ה: {photo.by.name} · {dayLabel(dayOf(photo.date))}
         </p>
         {photo.tags.length > 0 && <p className="journal-viewer__tags">בתמונה: {photo.tags.map((t) => t.name).join(', ')}</p>}
+        {!editing && (
+          <div className="journal-vote">
+            <button
+              type="button"
+              className={`btn btn--sm ${photo.myVote ? 'btn--primary' : 'btn--outline'}`}
+              aria-pressed={photo.myVote}
+              onClick={vote}
+              disabled={busy}
+            >
+              ⭐ {photo.myVote ? 'בחרת בה לתמונת היום' : 'לבחור לתמונת היום'}
+            </button>
+            {photo.votes > 0 && <span className="field__hint">{votesText(photo.votes)}</span>}
+          </div>
+        )}
         {editing ? (
           <form className="journal-edit" onSubmit={save}>
             <label className="field">
@@ -321,6 +341,11 @@ const Journal = () => {
     setView((v) => ({ ...v, photos: v.photos.map((p) => (p.id === photo.id ? photo : p)) }));
     setOpen(photo);
   };
+  const updateVotes = (photos) => {
+    const byId = new Map(photos.map((p) => [p.id, p]));
+    setView((v) => ({ ...v, photos: v.photos.map((p) => byId.get(p.id) || p) }));
+    setOpen((o) => (o && byId.get(o.id)) || o);
+  };
   const removePhoto = (id) => {
     const gone = view.photos.find((p) => p.id === id);
     setView((v) => ({ ...v, photos: v.photos.filter((p) => p.id !== id) }));
@@ -329,6 +354,7 @@ const Journal = () => {
   };
 
   const loading = view.key !== key;
+  const best = photoOfDay(view.photos);
   const people = info?.people || [];
   const personName = people.find((p) => p.id === person)?.name;
   const selected = dayOf(date);
@@ -433,6 +459,7 @@ const Journal = () => {
                       <img src={src(p.thumb)} alt={p.caption || `תמונה של ${p.by.name}`} loading="lazy" />
                       {person && <span className="journal-thumb__day">{dayLabel(dayOf(p.date))}</span>}
                       {p.tags.length > 0 && <span className="journal-thumb__tags">{p.tags.length} 👤</span>}
+                      {!person && p === best && <span className="journal-thumb__best">⭐ תמונת היום</span>}
                     </button>
                   </li>
                 ))}
@@ -446,7 +473,7 @@ const Journal = () => {
         </div>
       </article>
 
-      {open && <PhotoViewer key={open.id} photo={open} people={people} onClose={() => setOpen(null)} onChange={replace} onRemove={removePhoto} />}
+      {open && <PhotoViewer key={open.id} photo={open} people={people} onClose={() => setOpen(null)} onChange={replace} onRemove={removePhoto} onVotes={updateVotes} />}
     </div>
   );
 };
