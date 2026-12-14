@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import api, { errorMessage } from './api';
 import { cabinType, groupCabinNumbers } from './cabins';
 import { getToken, saveUser, useUser } from './session';
+import TripExport from './TripExport';
 
 const NO_FAMILY = '';
 
@@ -382,6 +383,8 @@ const AdminFamilies = () => {
               </p>
 
               {data.siteAdmin && typeof data.backAlerts === 'boolean' && <BackAlertsSwitch initial={data.backAlerts} />}
+
+              {manager && <TripExport />}
 
               {!manager && (
                 <p className="tip">

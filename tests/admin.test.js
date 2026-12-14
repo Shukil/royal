@@ -199,3 +199,27 @@ test('רק מנהל אתר רואה ומשנה את המתג של התזכורו
   assert.equal((await boss.as('put', '/api/admin/back-alerts').send({ on: 'no' })).status, 400);
   assert.equal((await boss.as('put', '/api/admin/back-alerts').send({ on: true })).body.on, true);
 });
+
+test('ייצוא הטיול לאקסל: רק מנהלי הטיול, ובלי מיילים וטלפונים', async () => {
+  const boss = await admin();
+  const member = await signUp({ firstName: 'רותם', lastName: 'ברק', email: 'rotem@test.com' });
+  assert.equal((await member.as('get', '/api/admin/export')).status, 404);
+  await boss.as('patch', `/api/admin/users/${member.user.id}`).send({ isAdmin: true });
+  assert.equal((await member.as('get', '/api/admin/export')).status, 403);
+
+  const res = await boss.as('get', '/api/admin/export');
+  assert.equal(res.status, 200);
+  assert.ok(res.body.trip.name);
+  assert.deepEqual(res.body.sheets.map((s) => s.name), ['משתתפים', 'משפחות', 'לו״ז', 'משימות']);
+  const [members, families, schedule, tasks] = res.body.sheets.map((s) => s.rows);
+  assert.deepEqual(members[0], ['שם פרטי', 'שם משפחה', 'משפחה', 'חדר', 'תפקיד']);
+  assert.ok(members.some((r) => r[0] === 'רותם' && r[4] === 'מנהל משפחה'));
+  assert.ok(members.some((r) => r[0] === 'מנהל' && r[4] === 'מנהל אתר'));
+  assert.ok(families.length > 1);
+  assert.equal(schedule.length - 1, 11);
+  assert.equal(schedule[1][0], '2027-08-12');
+  assert.equal(tasks[0][0], 'משימה');
+  const text = JSON.stringify(res.body);
+  assert.equal(text.includes('@test.com'), false);
+  assert.equal(text.includes('password'), false);
+});

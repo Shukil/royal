@@ -16,6 +16,7 @@ const { loadFamilies, familyExists, isSiteAdmin, isTripAdmin, isAdminUser } = re
 const { tripUsers, updateMember, materialize, fileMode } = require('../utils/members');
 const currentTrip = require('../utils/currentTrip');
 const { backAlertsOn, setBackAlerts } = require('../utils/eventReminders');
+const { exportSheets } = require('../utils/tripExport');
 const router = express.Router();
 
 // דף ניהול המשפחות של הטיול הנוכחי: מי בכל משפחה, מי באיזה חדר, ומי מנהל. רק למנהלים.
@@ -78,6 +79,21 @@ router.get('/families', async (req, res) => {
     myFamily: req.me.family || null,
     // המתג של התזכורות לחזור לספינה מוצג רק למנהלי האתר
     ...(req.isSiteAdmin ? { backAlerts: await backAlertsOn() } : {}),
+  });
+});
+
+// ייצוא הטיול לאקסל: משתתפים, משפחות, לו״ז ומשימות. רק מנהלי הטיול. האתר בונה את הקובץ (src/xlsx.js)
+router.get('/export', requireTripAdmin, async (req, res) => {
+  const trip = currentTrip.get();
+  const [families, users, tasks] = await Promise.all([
+    Family.find().sort({ createdAt: 1 }).lean(),
+    tripUsers({}, { select: USER_FIELDS, sort: { firstName: 1, lastName: 1 } }),
+    Task.find().sort({ due: 1, createdAt: 1 }).lean(),
+  ]);
+  const people = users.map((u) => ({ ...u, siteAdmin: isSiteAdmin(u), tripAdmin: isTripAdmin(u), isAdmin: isAdminUser(u) }));
+  res.json({
+    trip: { name: trip?.name || '', start: trip?.days?.[0]?.date || '' },
+    sheets: exportSheets({ users: people, families, days: trip?.days || [], tasks }),
   });
 });
 
