@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { canShare, inviteMessage, whatsappUrl } from './inviteShare';
+import InviteQr from './InviteQr';
 
 // שליחת קישור ההזמנה לטיול: בטלפון נפתח חלון השיתוף (וואטסאפ, הודעה, מייל...), ובמחשב
 // הודעה מוכנה בוואטסאפ. ההודעה כוללת את שם הטיול, התאריכים והקישור (inviteShare.js).
-// לצידו העתקה של הקישור בלבד, למי שרוצה להדביק אותו בעצמו
+// לצידו העתקה של הקישור בלבד, למי שרוצה להדביק אותו בעצמו, וקוד QR לסריקה מהמסך או מדף מודפס
 const InviteShare = ({ code, name, start, end }) => {
   const [copied, setCopied] = useState(false);
+  const [showQr, setShowQr] = useState(false);
   const message = inviteMessage({ name, start, end, code });
 
   const share = async () => {
@@ -34,6 +36,10 @@ const InviteShare = ({ code, name, start, end }) => {
         <a href={whatsappUrl(message)} target="_blank" rel="noopener noreferrer" className="btn btn--primary btn--sm">📤 לשלוח בוואטסאפ</a>
       )}
       <button type="button" className="btn btn--outline btn--sm" onClick={copy}>{copied ? '✓ הקישור הועתק' : '🔗 העתקת קישור'}</button>
+      <button type="button" className="btn btn--outline btn--sm" aria-expanded={showQr} onClick={() => setShowQr(!showQr)}>
+        {showQr ? 'להסתיר את הקוד' : '🔳 קוד QR'}
+      </button>
+      {showQr && <InviteQr url={message.url} name={name} />}
     </>
   );
 };
