@@ -90,3 +90,18 @@
   max-width: 100%;
   width: 100%;
 }
+
+/* קוד QR לקישור ההזמנה (InviteQr.jsx): שורה מלאה מתחת לכפתורים, רקע לבן לסריקה */
+.invite-qr {
+  flex-basis: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+}
+.invite-qr__code {
+  width: min(16rem, 70vw);
+  height: auto;
+  border-radius: 0.5rem;
+}
