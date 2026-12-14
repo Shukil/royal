@@ -56,9 +56,10 @@ const flags = {
   },
 };
 
-const Flag = ({ code, labelled = false }) => {
+// fallback: מה שמוצג כשאין לנו דגל למדינה (למשל האימוג׳י של היום)
+const Flag = ({ code, labelled = false, fallback = null }) => {
   const f = flags[code];
-  if (!f) return null;
+  if (!f) return fallback ? <span aria-hidden="true">{fallback}</span> : null;
   return (
     <svg
       className="flag"

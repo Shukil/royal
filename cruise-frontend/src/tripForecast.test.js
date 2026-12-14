@@ -35,7 +35,9 @@ describe('תחזית לכל טיול', () => {
     expect(placeLabel({ name: 'צפת', admin1: 'מחוז הצפון', country: 'ישראל' })).toBe('צפת, מחוז הצפון, ישראל');
     expect(placeLabel({ name: 'Monaco', admin1: 'Monaco', country: 'Monaco' })).toBe('Monaco');
     expect(parsePlaces({ results: [{ id: 1, name: 'צפת', country: 'ישראל', latitude: 32.96, longitude: 35.49 }, { id: 2, name: 'x' }] }))
-      .toEqual([{ id: 1, label: 'צפת, ישראל', lat: 32.96, lon: 35.49 }]);
+      .toEqual([{ id: 1, label: 'צפת, ישראל', lat: 32.96, lon: 35.49, country: null }]);
+    expect(parsePlaces({ results: [{ id: 3, name: 'רומא', country: 'איטליה', country_code: 'IT', latitude: 41.89, longitude: 12.51 }] })[0].country)
+      .toBe('it');
     expect(parsePlaces({})).toEqual([]);
   });
 });

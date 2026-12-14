@@ -54,7 +54,7 @@ const typeOf = (d) => (d.embark ? 'embark' : d.sea ? 'sea' : 'land');
 
 const blankDay = (date, tz) => ({
   key: newKey(), id: null, date, tz, type: 'land', place: '', emoji: '', kicker: '', note: '', arrive: '', depart: '', boardBy: '',
-  lat: null, lon: null, weatherPlace: '',
+  lat: null, lon: null, weatherPlace: '', country: '',
 });
 
 // מספר חירום בטופס (תיאור, מספר, והאם זה ווטסאפ)
@@ -93,6 +93,8 @@ export const fromTrip = (trip) => ({
     lat: Number.isFinite(d.lat) ? d.lat : null,
     lon: Number.isFinite(d.lon) ? d.lon : null,
     weatherPlace: d.weatherPlace || '',
+    // המדינה (it, gr), מהעיר שנבחרה לתחזית או מלוח ההפלגה, בשביל החגים הלאומיים
+    country: d.country || '',
   })),
   emergencyLines: (trip.emergency?.lines || []).map((l) => ({ key: newKey(), label: l.label, number: l.number, whatsapp: Boolean(l.whatsapp) })),
   emergencyNote: trip.emergency?.note || '',
@@ -148,6 +150,7 @@ export const toPayload = (form) => ({
       lat: Number.isFinite(d.lat) ? d.lat : null,
       lon: Number.isFinite(d.lon) ? d.lon : null,
       weatherPlace: d.weatherPlace || '',
+      country: d.country || '',
       ...times,
     };
   }),

@@ -12,7 +12,14 @@ export const placeLabel = (r) => [...new Set([r.name, r.admin1, r.country].filte
 
 export const parsePlaces = (j) => (j?.results || [])
   .filter((r) => Number.isFinite(r.latitude) && Number.isFinite(r.longitude))
-  .map((r) => ({ id: r.id ?? `${r.latitude},${r.longitude}`, label: placeLabel(r), lat: r.latitude, lon: r.longitude }));
+  .map((r) => ({
+    id: r.id ?? `${r.latitude},${r.longitude}`,
+    label: placeLabel(r),
+    lat: r.latitude,
+    lon: r.longitude,
+    // קוד המדינה (it, gr), בשביל החגים הלאומיים בימי הטיול (holidays.js)
+    country: typeof r.country_code === 'string' && /^[a-z]{2}$/i.test(r.country_code) ? r.country_code.toLowerCase() : null,
+  }));
 
 export const searchPlaces = (name) =>
   fetch(geocodeUrl(name))
