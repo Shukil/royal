@@ -56,6 +56,16 @@
   height: auto;
   border-radius: 6px;
 }
+/* תמונת היום (הכי הרבה בחירות) פותחת את היום, לרוחב כל העמוד */
+.memory-book__photo--best {
+  grid-column: 1 / -1;
+}
+.memory-book__best {
+  display: inline-block;
+  margin-bottom: 0.35rem;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
 .memory-book__photo figcaption {
   display: flex;
   flex-direction: column;
@@ -120,6 +130,9 @@
   .memory-book__photo img {
     max-height: 120mm;
     object-fit: contain;
+  }
+  .memory-book__photo--best img {
+    max-height: 150mm;
   }
   .memory-book__small,
   .memory-book__kicker {

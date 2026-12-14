@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookSummary } from './memoryBook';
+import { bestFirst, bookSummary, photoOfDay, votesText } from './memoryBook';
 
 describe('bookSummary', () => {
   it('counts days, photos and notes, and lists everyone once', () => {
@@ -19,5 +19,25 @@ describe('bookSummary', () => {
 
   it('handles an empty journal', () => {
     expect(bookSummary([])).toEqual({ days: 0, photos: 0, notes: 0, people: [] });
+  });
+});
+
+describe('תמונת היום', () => {
+  const a = { id: 'a', votes: 1 };
+  const b = { id: 'b', votes: 3 };
+  const c = { id: 'c', votes: 3 };
+  const d = { id: 'd', votes: 0 };
+
+  it('הכי הרבה בחירות, ובתיקו זו שעלתה קודם', () => {
+    expect(photoOfDay([a, b, c, d])).toBe(b);
+    expect(photoOfDay([d, { id: 'e' }])).toBeNull();
+    expect(photoOfDay([])).toBeNull();
+  });
+
+  it('בספר הזיכרונות תמונת היום ראשונה', () => {
+    expect(bestFirst([a, b, c, d]).map((p) => p.id)).toEqual(['b', 'a', 'c', 'd']);
+    expect(bestFirst([d]).map((p) => p.id)).toEqual(['d']);
+    expect(votesText(1)).toBe('בחירה אחת');
+    expect(votesText(4)).toBe('4 בחירות');
   });
 });

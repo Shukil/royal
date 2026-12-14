@@ -5,6 +5,7 @@ import { clearSession, saveToken, useUser } from './session';
 import { shownTrip } from './tripSelection';
 import InviteShare from './InviteShare';
 import { readTextSize, setTextSize, TEXT_SIZES } from './textSize';
+import BirthdaySetting from './BirthdaySetting';
 
 // הפרטים שלי והחלפת סיסמה. את השם לא משנים כאן, כי השם הפרטי קובע את החדר ושם המשפחה את המשפחה
 const Profile = () => {
@@ -110,6 +111,8 @@ const Profile = () => {
               החדר נקבע לפי השם הפרטי והמשפחה לפי שם המשפחה. אם משהו כאן לא נכון, כדאי לפנות למארגני הטיול.
             </p>
           </section>
+
+          <BirthdaySetting />
 
           <section className="section">
             <h2 className="section__title">גודל הטקסט</h2>

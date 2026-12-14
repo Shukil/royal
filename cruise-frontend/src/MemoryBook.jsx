@@ -6,7 +6,7 @@ import { tripDays } from './tripDays';
 import { dayLabel } from './planChecks';
 import { fullDate, firstDay, lastDay } from './tripSchedule';
 import { SHIP_NAME } from './emergencyData';
-import { bookSummary } from './memoryBook';
+import { bestFirst, bookSummary, photoOfDay } from './memoryBook';
 import TripNumbers from './TripNumbers';
 
 // ספר זיכרונות להדפסה: כל התמונות והשורות מיומן הזיכרונות, יום אחרי יום, בדף שמדפיסים או שומרים כ-PDF.
@@ -109,8 +109,9 @@ const MemoryBook = () => {
                     )}
                     {d.photos.length > 0 && (
                       <div className="memory-book__photos">
-                        {d.photos.map((p) => (
-                          <figure key={p.id} className="memory-book__photo">
+                        {bestFirst(d.photos).map((p, i) => (
+                          <figure key={p.id} className={`memory-book__photo${i === 0 && p === photoOfDay(d.photos) ? ' memory-book__photo--best' : ''}`}>
+                            {i === 0 && p === photoOfDay(d.photos) && <span className="memory-book__best">⭐ תמונת היום</span>}
                             <img
                               src={src(p[size])}
                               alt={p.caption || `תמונה של ${p.by.name}`}

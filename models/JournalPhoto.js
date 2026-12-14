@@ -12,6 +12,8 @@ const journalPhotoSchema = new mongoose.Schema({
   thumbId: { type: String, required: true },
   caption: { type: String, default: '', trim: true },
   tags: [{ type: ObjectId, ref: 'User' }],
+  // "תמונת היום": מי בחר בתמונה הזו. כל אחד בוחר תמונה אחת לכל יום (routes/journal.js)
+  votes: { type: [{ type: ObjectId, ref: 'User' }], default: undefined },
   createdAt: { type: Date, default: Date.now },
 });
 

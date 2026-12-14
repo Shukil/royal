@@ -68,6 +68,9 @@ const toPhoto = (p, names, req) => ({
   thumb: photoUrl(p._id, 'thumb'),
   full: photoUrl(p._id, 'full'),
   canEdit: sameId(p.user, req.user._id) || req.isAdmin,
+  // "תמונת היום": כמה בחרו בה, והאם אני בחרתי. רק מספר, בלי מי בחר
+  votes: (p.votes || []).length,
+  myVote: (p.votes || []).some((v) => sameId(v, req.user._id)),
   createdAt: p.createdAt,
 });
 
@@ -282,6 +285,19 @@ router.put('/photos/:id', async (req, res) => {
   await photo.save();
   const [out] = await toPhotos([photo.toObject()], req);
   return res.json({ photo: out });
+});
+
+// "תמונת היום": כל אחד בוחר תמונה אחת לכל יום. בחירה בתמונה מבטלת את הבחירה הקודמת שלו באותו יום,
+// ו-vote: false מבטל אותה. התשובה היא כל התמונות של היום, כי הספירה משתנה גם בתמונה הקודמת
+router.put('/photos/:id/vote', async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json(NOT_FOUND);
+  const photo = await JournalPhoto.findById(req.params.id).select('date').lean();
+  if (!photo) return res.status(404).json(NOT_FOUND);
+  const me = req.user._id;
+  await JournalPhoto.updateMany({ date: photo.date, votes: me }, { $pull: { votes: me } });
+  if (req.body?.vote !== false) await JournalPhoto.updateOne({ _id: photo._id }, { $addToSet: { votes: me } });
+  const photos = await JournalPhoto.find({ date: photo.date }).sort({ createdAt: 1 }).lean();
+  return res.json({ photos: await toPhotos(photos, req) });
 });
 
 // מחיקה: גם מ-Drive. אם היומן כבר לא מחובר ל-Drive, נמחקת רק הרשומה באתר

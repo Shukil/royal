@@ -210,3 +210,34 @@ test('ספר הזיכרונות מחזיר רק ימים עם תמונות או 
 
   assert.equal((await api().get('/api/journal/book')).status, 401);
 });
+
+test('תמונת היום: כל אחד בוחר תמונה אחת לכל יום, ורואים רק כמה בחרו', async () => {
+  const noa = await signUp({ firstName: 'נועה' });
+  const dan = await signUp({ firstName: 'דן' });
+  const first = (await upload(noa, { caption: 'ראשונה' })).body.photo;
+  const second = (await upload(dan, { caption: 'שנייה' })).body.photo;
+  const otherDay = (await upload(dan, { date: '2027-08-18' })).body.photo;
+  assert.equal(first.votes, 0);
+  assert.equal(first.myVote, false);
+
+  let res = await noa.as('put', `/api/journal/photos/${second.id}/vote`).send({ vote: true });
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.photos.map((p) => [p.id, p.votes, p.myVote]), [[first.id, 0, false], [second.id, 1, true]]);
+
+  // בחירה בתמונה אחרת באותו יום מעבירה את הבחירה, ובחירה ביום אחר לא נוגעת בה
+  await noa.as('put', `/api/journal/photos/${otherDay.id}/vote`).send({ vote: true });
+  res = await noa.as('put', `/api/journal/photos/${first.id}/vote`).send({ vote: true });
+  assert.deepEqual(res.body.photos.map((p) => [p.votes, p.myVote]), [[1, true], [0, false]]);
+  await dan.as('put', `/api/journal/photos/${first.id}/vote`).send({});
+  res = await dan.as('get', `/api/journal/day/${DAY}`);
+  assert.deepEqual(res.body.photos.map((p) => [p.votes, p.myVote]), [[2, true], [0, false]]);
+  assert.equal('voters' in res.body.photos[0], false);
+  assert.equal((await dan.as('get', '/api/journal/day/2027-08-18')).body.photos[0].votes, 1);
+
+  // ביטול
+  res = await noa.as('put', `/api/journal/photos/${first.id}/vote`).send({ vote: false });
+  assert.deepEqual(res.body.photos.map((p) => p.votes), [1, 0]);
+
+  assert.equal((await noa.as('put', '/api/journal/photos/not-an-id/vote').send({ vote: true })).status, 404);
+  assert.equal((await api().put(`/api/journal/photos/${first.id}/vote`).send({ vote: true })).status, 401);
+});
