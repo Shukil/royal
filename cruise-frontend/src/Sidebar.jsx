@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Backpack, BedDouble, Bug, CalendarDays, Camera, ClipboardCheck, ClipboardList, Compass, ConciergeBell, Download, FolderOpen, Globe, LifeBuoy, ListChecks, Luggage,
-  Map as MapIcon, Megaphone, MessageCircleQuestionMark, Printer, Ship, ShoppingBag, Smartphone, Users, Vote, Wrench,
+  Map as MapIcon, MapPinned, Megaphone, MessageCircleQuestionMark, Printer, Ship, ShoppingBag, Smartphone, Users, Vote, Wrench,
 } from 'lucide-react';
 import FamilyMark from './FamilyMark';
 import TripSwitcher from './TripSwitcher';
@@ -26,6 +26,8 @@ const MENU_GROUPS = [
       { path: '/polls', label: 'סקרים', icon: Vote },
       { path: '/journal', label: 'יומן זיכרונות', icon: Camera },
       { path: '/itinerary', label: 'המסלול שלנו', icon: MapIcon },
+      // מפה של העצירות לפי סדר הימים, בכל טיול (RouteMap.jsx)
+      { path: '/route', label: 'מפת המסלול', icon: MapPinned },
       { path: '/guides', label: 'מדריכי יעדים', icon: Compass },
     ],
   },

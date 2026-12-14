@@ -59,6 +59,7 @@ const PrintBackup = lazy(() => import('./PrintBackup'));
 const ShoppingList = lazy(() => import('./ShoppingList'));
 const MyTrips = lazy(() => import('./MyTrips'));
 const Join = lazy(() => import('./Join'));
+const RouteMap = lazy(() => import('./RouteMap'));
 
 // עמודים שמוצגים בלי התפריט הצדדי. רק הם פתוחים למי שלא מחובר; כל השאר מעבירים להתחברות
 const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'];
@@ -265,6 +266,7 @@ const AppLayout = () => {
               <Route path="/tasks" element={<Tasks />} />
               <Route path="/polls" element={<Polls />} />
               <Route path="/journal" element={<Journal />} />
+              <Route path="/route" element={<RouteMap />} />
               <Route path="/journal/book" element={<MemoryBook />} />
               <Route path="/updates" element={<Updates />} />
               <Route path="/profile" element={<Profile />} />

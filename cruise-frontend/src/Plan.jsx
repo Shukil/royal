@@ -7,6 +7,7 @@ import { checkItem, dayLabel, planDays } from './planChecks';
 import { findTripDay } from './tripDays';
 import ItemMenu from './ItemMenu';
 import { countryName, holidayLabel, useTripHolidays } from './holidays';
+import { birthdayLine, namesText, useTripBirthdays } from './birthdays';
 
 const emptyForm = { start: '10:00', end: '', title: '', who: '', booked: false, note: '', link: '' };
 
@@ -148,6 +149,7 @@ const Plan = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const holidays = useTripHolidays();
+  const birthdays = useTripBirthdays();
 
   useEffect(() => {
     if (!getToken()) return;
@@ -215,6 +217,7 @@ const Plan = () => {
                   <span className="plan-day__place">
                     {d.country ? <Flag code={d.country} fallback={d.emoji} /> : d.emoji} {d.place}
                     {holidays[d.date] && <span title="חג לאומי" aria-label="חג לאומי"> 🎌</span>}
+                    {birthdays[d.date] && <span title={`יום הולדת: ${namesText(birthdays[d.date])}`} aria-label="יום הולדת"> 🎂</span>}
                   </span>
                   <span className="plan-day__meta">
                     {list.length ? `${list.length} פריטים` : 'אין עדיין'}
@@ -236,6 +239,7 @@ const Plan = () => {
                   {' '}חנויות ואתרים עלולים להיות סגורים, אז כדאי לבדוק שעות פתיחה לפני שמזמינים.
                 </p>
               )}
+              {birthdays[selected.date] && <p className="plan-day-view__ship birthday-note">{birthdayLine(birthdays[selected.date], 'ביום הזה')}</p>}
               {selected.guide && <Link to={selected.guide.to} className="port__link">{selected.guide.label} ←</Link>}
             </header>
 
