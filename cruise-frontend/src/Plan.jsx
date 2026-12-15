@@ -129,6 +129,9 @@ const ItemForm = ({ initial, onSave, onCancel, busy }) => {
         <input type="checkbox" checked={form.booked} onChange={set('booked')} />
         <span>כבר הוזמן / יש כרטיסים</span>
       </label>
+      {initial.joiners?.length > 0 && (
+        <p className="field__hint plan-form__wide">מי שהצטרף לפריט יקבל התראה אם תשנו את השעה או הפרטים.</p>
+      )}
       <div className="plan-form__actions">
         <button type="submit" className="btn btn--primary btn--sm" disabled={busy}>שמירה</button>
         <button type="button" className="btn btn--outline btn--sm" onClick={onCancel}>ביטול</button>

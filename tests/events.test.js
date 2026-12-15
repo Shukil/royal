@@ -97,3 +97,38 @@ test('הזמנה על הספינה: סוג ומספר אישור נשמרים ו
   const plain = await owner.as('post', '/api/events').send(eventBody({ type: 'personal' }));
   assert.equal((await owner.as('get', `/api/events/${plain.body.id}`)).body.category, 'general');
 });
+
+test('מחיקת תגובה: רק מי שכתב, ותגובה עם תשובות נשארת במקומה בלי טקסט', async () => {
+  const owner = await signUp();
+  const other = await signUp();
+  const { body } = await owner.as('post', '/api/events').send(eventBody());
+  const url = `/api/events/${body.id}/comments`;
+
+  const first = await owner.as('post', url).send({ text: 'מי מגיע?' });
+  assert.equal(first.body.mine, true);
+  const reply = await other.as('post', url).send({ text: 'אני', parentId: first.body.id });
+  const lone = await owner.as('post', url).send({ text: 'טעות' });
+
+  const view = await other.as('get', `/api/events/${body.id}`);
+  const mine = Object.fromEntries(view.body.comments.map((c) => [c.id, c.mine]));
+  assert.equal(mine[first.body.id], false);
+  assert.equal(mine[reply.body.id], true);
+
+  const notYours = await other.as('delete', `${url}/${first.body.id}`);
+  assert.equal(notYours.status, 403);
+
+  const kept = await owner.as('delete', `${url}/${first.body.id}`);
+  assert.equal(kept.status, 200);
+  assert.equal(kept.body.kept, true);
+  const gone = await owner.as('delete', `${url}/${lone.body.id}`);
+  assert.equal(gone.body.kept, false);
+  const again = await owner.as('delete', `${url}/${lone.body.id}`);
+  assert.equal(again.status, 404);
+
+  const after = await other.as('get', `/api/events/${body.id}`);
+  assert.deepEqual(after.body.comments.map((c) => c.id), [first.body.id, reply.body.id]);
+  const deleted = after.body.comments[0];
+  assert.equal(deleted.deleted, true);
+  assert.equal(deleted.text, '');
+  assert.equal(after.body.comments[1].text, 'אני');
+});
