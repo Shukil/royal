@@ -4,6 +4,7 @@ import Flag from './Flag';
 import { downloadIcsFile, icsCalendar } from './calendar';
 import { allAboardEvents } from './tripDays';
 import { cruiseDayNumber, dateRangeLabel, embarkDay, fullDate, lastDay, portHours, scheduleDay } from './tripSchedule';
+import PageTabs from './PageTabs';
 
 // מסלול "7 Night Greek Isles" של Odyssey of the Seas.
 // התאריכים והשעות מלוח הטיול (tripSchedule.js), לפי לוחות ההפלגות (CruiseTimetables, CruiseWeb), ועשויים להשתנות.
@@ -188,6 +189,7 @@ const List = ({ title, items }) =>
 
 const Itinerary = () => (
   <div className="page">
+    <PageTabs group="route" />
     <article className="card">
       <header className="card__header">
         <h1 className="card__title">המסלול שלנו</h1>

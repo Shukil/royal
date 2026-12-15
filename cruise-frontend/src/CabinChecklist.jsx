@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import api, { errorMessage } from './api';
 import { SYNCED, applyCabinPending, entriesOf, sendOrQueue, useOutbox } from './outbox';
 import { useUser } from './session';
+import PageTabs from './PageTabs';
 
 // מזהה לכל משימה שנוספה מהטלפון, כדי שהשרת לא ייצור אותה פעמיים אם השליחה חוזרת אחרי ניתוק
 const newClientId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -102,6 +103,7 @@ const CabinChecklist = () => {
 
   return (
     <div className="page">
+      <PageTabs group="cabin" />
       <article className="card">
         <header className="card__header">
           <h1 className="card__title">צ'ק ליסט חדר {user.cabinNumber}</h1>
