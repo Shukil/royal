@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { getToken } from './session';
 import { daysBetween, dueText, localDate, shortDate, useTasks } from './tasksApi';
 import ItemMenu from './ItemMenu';
+import PageTabs from './PageTabs';
 
 export const TaskRow = ({ task, people, today, onToggle, actions }) => {
   const assignee = people.find((p) => p.id === task.assignee);
@@ -138,6 +139,7 @@ const Tasks = () => {
 
   return (
     <div className="page">
+      <PageTabs group="prep" />
       <article className="card">
         <header className="card__header">
           <h1 className="card__title">משימות</h1>

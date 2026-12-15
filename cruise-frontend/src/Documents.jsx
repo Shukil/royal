@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { addDoc, askPersistence, deleteDoc, listDocs } from './docsStore';
 import { useUser } from './session';
+import PageTabs from './PageTabs';
 
 // המסמכים שלי: צילומי דרכון, כרטיסי עלייה, ביטוח וכו׳. נשמרים רק במכשיר הזה (docsStore.js)
 const KINDS = {
@@ -83,6 +84,7 @@ const Documents = () => {
 
   return (
     <div className="page">
+      <PageTabs group="prep" />
       <article className="card">
         <header className="card__header">
           <h1 className="card__title">המסמכים שלי</h1>

@@ -4,6 +4,7 @@ import api, { errorMessage } from './api';
 import { SYNCED, entriesOf, sendOrQueue, useOutbox } from './outbox';
 import PassportCheck from './PassportCheck';
 import { getToken, useUser } from './session';
+import PageTabs from './PageTabs';
 
 const API = '/personal-checklist';
 
@@ -146,6 +147,7 @@ const PersonalChecklist = () => {
 
   return (
     <div className="page">
+      <PageTabs group="prep" />
       <article className="card">
         <header className="card__header">
           <h1 className="card__title">צ'ק ליסט אישי</h1>
