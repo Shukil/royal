@@ -83,3 +83,24 @@
   font-size: 0.8rem;
   color: var(--muted);
 }
+
+/* "אפשר לבחור כמה תשובות" בטופס סקר חדש */
+.poll-form__multi {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* הוספת תשובה לסקר פתוח */
+.poll__add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+.poll__add .input {
+  flex: 1 1 12rem;
+}

@@ -104,3 +104,61 @@ test('the result text names the winner or the tie', () => {
   assert.equal(resultText({ options, votes: [{ option: 1 }, { option: 1 }, { option: 0 }] }), 'נבחר: סושי (2 קולות)');
   assert.equal(resultText({ options, votes: [{ option: 0 }, { option: 2 }] }), 'תיקו: פיצה / פסטה (קול אחד לכל אחת)');
 });
+
+test('poll with several answers: each person can pick more than one, and total counts people', async () => {
+  const dana = await inFamily('alon', { firstName: 'דנה', lastName: 'אלון' });
+  const roni = await inFamily('barak', { firstName: 'רון', lastName: 'ברק' });
+  const created = await dana.as('post', '/api/polls').send({ question: 'מה עושים בנמל?', options: ['חוף', 'מוזיאון', 'שוק'], multi: true });
+  assert.equal(created.body.poll.multi, true);
+  const { id } = created.body.poll;
+
+  await roni.as('put', `/api/polls/${id}/vote`).send({ option: 0 });
+  let res = await roni.as('put', `/api/polls/${id}/vote`).send({ option: 2 });
+  assert.deepEqual(res.body.poll.myVotes, [0, 2]);
+  assert.equal(res.body.poll.total, 1);
+  res = await dana.as('put', `/api/polls/${id}/vote`).send({ option: 0 });
+  assert.equal(res.body.poll.total, 2);
+  assert.equal(res.body.poll.options[0].count, 2);
+
+  // אותה בחירה פעמיים לא נספרת פעמיים, ו-on: false מוריד רק אותה
+  await roni.as('put', `/api/polls/${id}/vote`).send({ option: 0 });
+  res = await roni.as('put', `/api/polls/${id}/vote`).send({ option: 0, on: false });
+  assert.deepEqual(res.body.poll.myVotes, [2]);
+  assert.equal(res.body.poll.options[0].count, 1);
+
+  // סקר רגיל נשאר עם בחירה אחת
+  const single = await dana.as('post', '/api/polls').send({ question: 'מתי נפגשים?', options: ['8', '9'] });
+  assert.equal(single.body.poll.multi, false);
+  await roni.as('put', `/api/polls/${single.body.poll.id}/vote`).send({ option: 0 });
+  res = await roni.as('put', `/api/polls/${single.body.poll.id}/vote`).send({ option: 1 });
+  assert.deepEqual(res.body.poll.myVotes, [1]);
+});
+
+test('anyone who sees an open poll can add an answer, but not a duplicate or to a closed poll', async () => {
+  const dana = await inFamily('alon', { firstName: 'דנה', lastName: 'אלון' });
+  const roni = await inFamily('barak', { firstName: 'רון', lastName: 'ברק' });
+  const created = await dana.as('post', '/api/polls').send({ question: 'איפה אוכלים?', options: ['פיצה', 'סושי'] });
+  const { id } = created.body.poll;
+  assert.equal(created.body.poll.canAdd, true);
+
+  let res = await roni.as('post', `/api/polls/${id}/options`).send({ text: ' המבורגר ' });
+  assert.equal(res.status, 201);
+  assert.deepEqual(res.body.poll.options.map((o) => o.text), ['פיצה', 'סושי', 'המבורגר']);
+  res = await roni.as('put', `/api/polls/${id}/vote`).send({ option: 2 });
+  assert.equal(res.body.poll.options[2].count, 1);
+
+  assert.equal((await roni.as('post', `/api/polls/${id}/options`).send({ text: 'פיצה' })).status, 400);
+  assert.equal((await roni.as('post', `/api/polls/${id}/options`).send({ text: '  ' })).status, 400);
+
+  // לסקר של משפחה אחרת אי אפשר להוסיף
+  const family = await dana.as('post', '/api/polls').send({ question: 'מי לוקח מונית?', options: ['אני', 'את'], audience: 'family' });
+  assert.equal((await roni.as('post', `/api/polls/${family.body.poll.id}/options`).send({ text: 'הוא' })).status, 404);
+
+  for (let i = 0; i < 7; i += 1) await dana.as('post', `/api/polls/${id}/options`).send({ text: `מקום ${i}` });
+  res = await dana.as('post', `/api/polls/${id}/options`).send({ text: 'עוד אחד' });
+  assert.equal(res.status, 400);
+
+  await dana.as('post', `/api/polls/${id}/close`);
+  res = await roni.as('post', `/api/polls/${id}/options`).send({ text: 'סלט' });
+  assert.equal(res.status, 400);
+});

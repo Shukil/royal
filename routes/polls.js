@@ -9,11 +9,14 @@ const { notify } = require('../utils/push');
 const router = express.Router();
 
 // סקרים מהירים: "באיזו מסעדה אוכלים הערב?". כל משתתף יכול לפתוח סקר לכולם או למשפחה שלו,
-// כל אחד בוחר תשובה אחת (ואפשר להחליף), ומי שפתח את הסקר סוגר אותו ושולח את התוצאה
+// כל אחד בוחר תשובה אחת (ואפשר להחליף), או כמה תשובות בסקר עם בחירה מרובה. כל עוד הסקר פתוח,
+// כל מי שרואה אותו יכול להוסיף תשובה. מי שפתח את הסקר סוגר אותו ושולח את התוצאה
 const MAX_QUESTION = 140;
 const MAX_OPTION = 60;
 const MIN_OPTIONS = 2;
 const MAX_OPTIONS = 6;
+// עם התשובות שנוספו אחרי הפתיחה
+const MAX_TOTAL_OPTIONS = 10;
 // כדי שאי אפשר יהיה להציף את כולם בהתראות
 const MAX_OPEN_PER_USER = 5;
 // סקרים סגורים מוצגים עוד שבוע, ואחר כך יורדים מהרשימה
@@ -42,7 +45,8 @@ const toPoll = (poll, req, names) => {
     const voters = poll.votes.filter((v) => v.option === i);
     return { text, count: voters.length, voters: voters.map((v) => names.get(String(v.user)) || 'משתמש שנמחק') };
   });
-  const mine = poll.votes.find((v) => sameId(v.user, req.user._id));
+  const mine = poll.votes.filter((v) => sameId(v.user, req.user._id)).map((v) => v.option).sort((a, b) => a - b);
+  const voters = new Set(poll.votes.map((v) => String(v.user)));
   return {
     id: String(poll._id),
     question: poll.question,
@@ -50,9 +54,13 @@ const toPoll = (poll, req, names) => {
     by: names.get(String(poll.createdBy)) || 'משתמש שנמחק',
     createdAt: poll.createdAt,
     closedAt: poll.closedAt,
+    multi: Boolean(poll.multi),
     options: counts,
-    total: poll.votes.length,
-    myVote: mine ? mine.option : null,
+    // כמה אנשים הצביעו (בבחירה מרובה אדם אחד יכול לבחור כמה תשובות)
+    total: voters.size,
+    myVote: mine.length ? mine[0] : null,
+    myVotes: mine,
+    canAdd: !poll.closedAt && poll.options.length < MAX_TOTAL_OPTIONS,
     canManage: canManage(poll, req),
   };
 };
@@ -107,7 +115,7 @@ router.get('/', async (req, res) => {
     $and: [{ $or: visible }, { $or: [{ closedAt: null }, { closedAt: { $gt: since } }] }],
   }).sort({ createdAt: -1 }).limit(30).lean();
   const names = await namesFor(polls);
-  res.json({ polls: polls.map((p) => toPoll(p, req, names)), limits: { MAX_QUESTION, MAX_OPTION, MIN_OPTIONS, MAX_OPTIONS } });
+  res.json({ polls: polls.map((p) => toPoll(p, req, names)), limits: { MAX_QUESTION, MAX_OPTION, MIN_OPTIONS, MAX_OPTIONS, MAX_TOTAL_OPTIONS } });
 });
 
 // סקר חדש, עם התראה למי שרואה אותו
@@ -117,6 +125,7 @@ router.post('/', async (req, res) => {
   const raw = Array.isArray(req.body.options) ? req.body.options : [];
   const options = raw.map((o) => String(o ?? '').trim()).filter(Boolean);
   const audience = req.body.audience === 'family' ? 'family' : 'all';
+  const multi = req.body.multi === true;
 
   if (!question) return res.status(400).json({ message: 'יש לכתוב את השאלה' });
   if (question.length > MAX_QUESTION) return res.status(400).json({ message: `השאלה יכולה להכיל עד ${MAX_QUESTION} תווים` });
@@ -134,7 +143,7 @@ router.post('/', async (req, res) => {
   }
 
   const poll = await Poll.create({
-    question, options, audience, family: audience === 'family' ? me.family : null, createdBy: me._id,
+    question, options, audience, multi, family: audience === 'family' ? me.family : null, createdBy: me._id,
   });
   const to = await audienceOf(poll);
   await respond(res, poll, req, 201);
@@ -143,12 +152,12 @@ router.post('/', async (req, res) => {
     to,
     except: me._id,
     title: `📊 סקר מ${me.firstName}: ${question}`,
-    body: options.join(' / '),
+    body: `${options.join(' / ')}${multi ? ' · אפשר לבחור כמה' : ''}`,
     url: '/polls',
   });
 });
 
-// בחירה (או החלפה) של תשובה
+// בחירה (או החלפה) של תשובה. בבחירה מרובה: מוסיף את התשובה לבחירות שלי, או מוריד אותה כש-on הוא false
 router.put('/:id/vote', async (req, res) => {
   const poll = await load(req, res);
   if (!poll) return undefined;
@@ -157,13 +166,34 @@ router.put('/:id/vote', async (req, res) => {
   if (!Number.isInteger(option) || option < 0 || option >= poll.options.length) {
     return res.status(400).json({ message: 'יש לבחור תשובה' });
   }
-  poll.votes = poll.votes.filter((v) => !sameId(v.user, req.user._id));
-  poll.votes.push({ user: req.user._id, option });
+  const mine = (v) => sameId(v.user, req.user._id);
+  if (poll.multi) {
+    poll.votes = poll.votes.filter((v) => !(mine(v) && v.option === option));
+    if (req.body.on !== false) poll.votes.push({ user: req.user._id, option });
+  } else {
+    poll.votes = poll.votes.filter((v) => !mine(v));
+    poll.votes.push({ user: req.user._id, option });
+  }
   await poll.save();
   return respond(res, poll, req);
 });
 
-// ביטול הבחירה שלי
+// הוספת תשובה לסקר פתוח (כל מי שרואה אותו)
+router.post('/:id/options', async (req, res) => {
+  const poll = await load(req, res);
+  if (!poll) return undefined;
+  if (poll.closedAt) return res.status(400).json({ message: 'הסקר כבר נסגר' });
+  const text = String(req.body.text || '').trim();
+  if (!text) return res.status(400).json({ message: 'יש לכתוב את התשובה' });
+  if (text.length > MAX_OPTION) return res.status(400).json({ message: `תשובה יכולה להכיל עד ${MAX_OPTION} תווים` });
+  if (poll.options.length >= MAX_TOTAL_OPTIONS) return res.status(400).json({ message: `בסקר יכולות להיות עד ${MAX_TOTAL_OPTIONS} תשובות` });
+  if (poll.options.some((o) => o.toLowerCase() === text.toLowerCase())) return res.status(400).json({ message: 'התשובה הזו כבר קיימת' });
+  poll.options.push(text);
+  await poll.save();
+  return respond(res, poll, req, 201);
+});
+
+// ביטול כל הבחירות שלי
 router.delete('/:id/vote', async (req, res) => {
   const poll = await load(req, res);
   if (!poll) return undefined;
