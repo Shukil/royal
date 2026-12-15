@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  BedDouble, CalendarDays, Camera, ClipboardList, Compass, Download, Globe, LifeBuoy, ListChecks,
+  BedDouble, CalendarDays, House, Menu, Camera, ClipboardList, Compass, Download, Globe, LifeBuoy, ListChecks,
   Map as MapIcon, Printer, Ship, ShoppingBag, Smartphone, Vote, Wrench,
 } from 'lucide-react';
 import FamilyMark from './FamilyMark';
@@ -65,6 +65,14 @@ const EMERGENCY_ITEM = { path: '/emergency', label: 'חירום ומידע חש�
 // דף ההסבר על התקנה כאפליקציה. לא מוצג כשהאתר כבר פתוח כאפליקציה
 const INSTALL_ITEM = { path: '/install', label: 'להתקין כאפליקציה', icon: Smartphone };
 
+// הסרגל התחתון בטלפון: הדפים שפותחים הכי הרבה, בלחיצה אחת. "עוד" פותח את המגירה עם כל השאר
+const BOTTOM_ITEMS = [
+  { path: '/', label: 'בית', icon: House, exact: true },
+  { path: '/schedule', label: 'לו״ז', icon: CalendarDays },
+  { path: '/plan', label: 'תוכנית', icon: ClipboardList },
+  { group: 'prep', label: 'הכנות', icon: ListChecks },
+];
+
 // כלי הניהול מוצגים בתפריט רק למנהלים (מנהלי האתר ומנהלי המשפחות), כפריט אחד שמוביל לדף שמרכז את כולם
 // (AdminHome.jsx, adminPages.js). הפריט מסומן בכל אחד מדפי הניהול
 const ADMIN_GROUP = {
@@ -77,6 +85,7 @@ const isActivePath = (pathname, path) => pathname === path || pathname.startsWit
 
 // פריט של קבוצת דפים (pageGroups.js) מוביל ללשונית הראשונה שלה, ומסומן בכל אחת מהלשוניות
 const isActiveItem = (pathname, item) => {
+  if (item.exact) return pathname === item.path;
   if (item.group) return inGroup(pathname, item.group, features);
   return (item.match ?? [item.path]).some((path) => isActivePath(pathname, path));
 };
@@ -276,6 +285,38 @@ const Sidebar = () => {
           </button>
         </div>
       </header>
+
+      {/* טלפון: סרגל קבוע בתחתית המסך */}
+      <nav className="bottom-nav" aria-label="ניווט מהיר">
+        {BOTTOM_ITEMS.map(withGroupPath).map((item) => {
+          const current = !drawerOpen && isActiveItem(location.pathname, item);
+          return (
+            <Link
+              key={item.label}
+              to={item.path}
+              className="bottom-nav__item"
+              aria-current={current ? 'page' : undefined}
+              onClick={() => {
+                closeAll();
+                if (item.path === '/') window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            >
+              <item.icon size={22} strokeWidth={1.9} aria-hidden="true" />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+        <button
+          type="button"
+          className="bottom-nav__item"
+          aria-expanded={drawerOpen}
+          aria-controls="site-nav"
+          onClick={() => setDrawerOpen((o) => !o)}
+        >
+          <Menu size={22} strokeWidth={1.9} aria-hidden="true" />
+          <span>עוד</span>
+        </button>
+      </nav>
 
       <div className={`scrim${drawerOpen ? ' is-open' : ''}`} onClick={() => setDrawerOpen(false)} aria-hidden="true" />
 

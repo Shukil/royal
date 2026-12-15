@@ -546,3 +546,75 @@
   background: var(--selected-bg);
   color: var(--selected-ink);
 }
+
+/* ===== הסרגל התחתון (טלפון) =====
+   --bottom-nav: הגובה שהסרגל תופס, כדי שתוכן וכפתורים צפים לא יוסתרו מתחתיו */
+:root {
+  --bottom-nav: 0px;
+}
+.bottom-nav {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  :root {
+    --bottom-nav: calc(60px + env(safe-area-inset-bottom));
+  }
+  .bottom-nav {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 145; /* מעל המגירה והרקע הכהה שלה, מתחת לסרגל העליון */
+    display: flex;
+    height: var(--bottom-nav);
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 16px rgb(10 30 56 / 0.06);
+  }
+  .bottom-nav__item {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    padding: 0.35rem 0.15rem;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .bottom-nav__item[aria-current='page'],
+  .bottom-nav__item[aria-expanded='true'] {
+    color: var(--link);
+  }
+  .bottom-nav__item[aria-current='page'] svg {
+    stroke-width: 2.4;
+  }
+  /* הכפתור "עוד" בסרגל התחתון מחליף את כפתור התפריט העליון */
+  .menu-button {
+    display: none;
+  }
+  .sidebar {
+    inset-block-end: var(--bottom-nav);
+  }
+  .scrim.is-open {
+    inset-block-end: var(--bottom-nav);
+  }
+  .app-main:not(.app-main--bare) {
+    padding-bottom: calc(clamp(1.5rem, 4vw, 3rem) + var(--bottom-nav));
+  }
+}
+
+@media print {
+  .bottom-nav {
+    display: none;
+  }
+}

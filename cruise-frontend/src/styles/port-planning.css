@@ -36,7 +36,7 @@
 .driver-card--full {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 146; /* מעל הסרגל התחתון בטלפון (shell.css) */
   display: flex;
   flex-direction: column;
   justify-content: center;
