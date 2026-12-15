@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { filledOptions, leaders, percentOf, votesText } from './pollsView';
+import { filledOptions, leaders, myChoices, percentOf, votesText } from './pollsView';
 
 describe('pollsView', () => {
   it('rounds percents and handles no votes', () => {
@@ -22,5 +22,12 @@ describe('pollsView', () => {
     expect(votesText(0)).toBe('עוד לא הצביעו');
     expect(votesText(1)).toBe('הצבעה אחת');
     expect(votesText(4)).toBe('4 הצבעות');
+  });
+
+  it('myChoices: הבחירות שלי, גם מתשובה ישנה של השרת', () => {
+    expect(myChoices({ myVotes: [0, 2], myVote: 0 })).toEqual([0, 2]);
+    expect(myChoices({ myVote: 1 })).toEqual([1]);
+    expect(myChoices({ myVote: 0 })).toEqual([0]);
+    expect(myChoices({ myVote: null })).toEqual([]);
   });
 });

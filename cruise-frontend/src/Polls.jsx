@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api, { errorMessage } from './api';
 import { getToken, useUser } from './session';
-import { filledOptions, leaders, percentOf, votesText } from './pollsView';
+import { filledOptions, leaders, myChoices, percentOf, votesText } from './pollsView';
 
-const EMPTY_FORM = { question: '', options: ['', ''], audience: 'all' };
+const EMPTY_FORM = { question: '', options: ['', ''], audience: 'all', multi: false };
 const MAX_OPTIONS = 6;
 
 const PollForm = ({ hasFamily, onCreated, onCancel }) => {
@@ -61,6 +61,10 @@ const PollForm = ({ hasFamily, onCreated, onCancel }) => {
           </button>
         )}
       </fieldset>
+      <label className="poll-form__multi plan-form__wide">
+        <input type="checkbox" checked={form.multi} onChange={(e) => setForm((f) => ({ ...f, multi: e.target.checked }))} />
+        <span>אפשר לבחור כמה תשובות</span>
+      </label>
       {hasFamily && (
         <label className="field">
           <span className="field__label">מי עונה</span>
@@ -97,12 +101,25 @@ const PollCard = ({ poll, onChange, onRemove }) => {
     }
   };
 
+  const chosen = myChoices(poll);
   const vote = (option) => run(async () => {
-    const { data } = poll.myVote === option
-      ? await api.delete(`/polls/${poll.id}/vote`)
-      : await api.put(`/polls/${poll.id}/vote`, { option });
-    onChange(data.poll);
+    const picked = chosen.includes(option);
+    let res;
+    if (poll.multi) res = await api.put(`/polls/${poll.id}/vote`, { option, on: !picked });
+    else res = picked ? await api.delete(`/polls/${poll.id}/vote`) : await api.put(`/polls/${poll.id}/vote`, { option });
+    onChange(res.data.poll);
   });
+  // הוספת תשובה לסקר פתוח
+  const [newOption, setNewOption] = useState(null);
+  const addOption = (e) => {
+    e.preventDefault();
+    const text = (newOption || '').trim();
+    if (!text) return;
+    run(async () => {
+      onChange((await api.post(`/polls/${poll.id}/options`, { text })).data.poll);
+      setNewOption(null);
+    });
+  };
   const close = () => window.confirm('לסגור את הסקר ולשלוח את התוצאה?')
     && run(async () => onChange((await api.post(`/polls/${poll.id}/close`)).data.poll));
   const remove = () => window.confirm(`למחוק את הסקר "${poll.question}"?`)
@@ -117,13 +134,14 @@ const PollCard = ({ poll, onChange, onRemove }) => {
       <p className="poll__meta">
         <span>{poll.by}</span>
         <span>{poll.audience === 'family' ? 'למשפחה' : 'לכולם'}</span>
+        {poll.multi && <span>אפשר לבחור כמה</span>}
         <span>{votesText(poll.total)}</span>
         {closed && <span className="poll__closed">הסקר נסגר</span>}
       </p>
       <ul className="poll__options">
         {poll.options.map((o, i) => {
           const pct = percentOf(o.count, poll.total);
-          const mine = poll.myVote === i;
+          const mine = chosen.includes(i);
           const lead = closed && top.includes(i);
           return (
             <li key={i}>
@@ -143,7 +161,30 @@ const PollCard = ({ poll, onChange, onRemove }) => {
           );
         })}
       </ul>
-      {!closed && <p className="field__hint">אפשר להחליף בחירה, ולחיצה נוספת על אותה תשובה מבטלת אותה.</p>}
+      {!closed && poll.canAdd && (newOption === null ? (
+        <button type="button" className="link-btn" onClick={() => setNewOption('')} disabled={busy}>＋ להוסיף תשובה</button>
+      ) : (
+        <form className="poll__add" onSubmit={addOption}>
+          <input
+            className="input"
+            value={newOption}
+            onChange={(e) => setNewOption(e.target.value)}
+            maxLength={60}
+            aria-label="תשובה חדשה"
+            placeholder="תשובה חדשה"
+            autoFocus
+          />
+          <button type="submit" className="btn btn--gold btn--sm" disabled={busy || !newOption.trim()}>הוספה</button>
+          <button type="button" className="btn btn--outline btn--sm" onClick={() => setNewOption(null)} disabled={busy}>ביטול</button>
+        </form>
+      ))}
+      {!closed && (
+        <p className="field__hint">
+          {poll.multi
+            ? 'אפשר לבחור כמה תשובות, ולחיצה נוספת על תשובה מבטלת אותה.'
+            : 'אפשר להחליף בחירה, ולחיצה נוספת על אותה תשובה מבטלת אותה.'}
+        </p>
+      )}
       {poll.canManage && (
         <div className="item-actions">
           {!closed && <button type="button" className="btn btn--gold btn--sm" onClick={close} disabled={busy}>סגירה ושליחת התוצאה</button>}
