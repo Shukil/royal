@@ -55,6 +55,7 @@ test('רשימה משותפת למשפחה: כל בני המשפחה רואים,
   const roni = await inFamily('alon');
   const other = await inFamily('barak');
   const lonely = await signUp();
+  await User.updateOne({ _id: lonely.user.id }, { family: null });
 
   assert.deepEqual((await lonely.as('get', '/api/shopping-list/family')).body, { items: [], family: null });
   assert.equal((await lonely.as('post', '/api/shopping-list/family').send({ text: 'מגנט' })).status, 400);

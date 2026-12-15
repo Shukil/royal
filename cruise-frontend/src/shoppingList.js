@@ -117,22 +117,25 @@ export const useShoppingList = (userId) => {
 export const useFamilyShopping = (userId) => {
   const [state, setState] = useState({ items: [], family: null, loaded: false, error: false });
 
-  const load = useCallback(async () => {
-    if (!userId) return;
-    try {
-      const { data } = await api.get('/shopping-list/family');
-      setState({ items: data.items, family: data.family, loaded: true, error: false });
-    } catch {
-      setState((s) => ({ ...s, loaded: true, error: true }));
-    }
-  }, [userId]);
+  const fetchList = useCallback(() => api.get('/shopping-list/family').then(
+    ({ data }) => setState({ items: data.items, family: data.family, loaded: true, error: false }),
+    () => setState((s) => ({ ...s, loaded: true, error: true })),
+  ), []);
 
   useEffect(() => {
+    if (!userId) return undefined;
+    let alive = true;
+    const load = () => api.get('/shopping-list/family').then(
+      ({ data }) => alive && setState({ items: data.items, family: data.family, loaded: true, error: false }),
+      () => alive && setState((s) => ({ ...s, loaded: true, error: true })),
+    );
     load();
-    const onOnline = () => load();
-    window.addEventListener('online', onOnline);
-    return () => window.removeEventListener('online', onOnline);
-  }, [load]);
+    window.addEventListener('online', load);
+    return () => {
+      alive = false;
+      window.removeEventListener('online', load);
+    };
+  }, [userId]);
 
   // כל שינוי מחזיר את הרשימה המעודכנת, כולל מה שבני משפחה אחרים הוסיפו בינתיים
   const apply = useCallback(async (request) => {
@@ -144,5 +147,5 @@ export const useFamilyShopping = (userId) => {
   const toggle = useCallback((item) => apply(api.put(`/shopping-list/family/${item.id}`, { bought: !item.bought })), [apply]);
   const remove = useCallback((item) => apply(api.delete(`/shopping-list/family/${item.id}`)), [apply]);
 
-  return { ...state, reload: load, add, toggle, remove };
+  return { ...state, reload: fetchList, add, toggle, remove };
 };
