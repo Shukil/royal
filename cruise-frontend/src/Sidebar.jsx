@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Backpack, BedDouble, Bug, CalendarDays, Camera, ClipboardCheck, ClipboardList, Compass, Download, FolderOpen, Globe, LifeBuoy, ListChecks, Luggage,
+  BedDouble, Bug, CalendarDays, Camera, ClipboardCheck, ClipboardList, Compass, Download, Globe, LifeBuoy, ListChecks, Luggage,
   Map as MapIcon, Megaphone, MessageCircleQuestionMark, Printer, Ship, ShoppingBag, Smartphone, Users, Vote, Wrench,
 } from 'lucide-react';
 import FamilyMark from './FamilyMark';
@@ -23,7 +23,8 @@ const MENU_GROUPS = [
     items: [
       { path: '/schedule', label: 'לו״ז', icon: CalendarDays },
       { path: '/plan', label: 'תוכנית הטיול', icon: ClipboardList },
-      { path: '/tasks', label: 'משימות', icon: ListChecks },
+      // משימות, הצ׳ק ליסט האישי והמסמכים, כדף אחד עם לשוניות (pageGroups.js)
+      { group: 'prep', label: 'הכנות', icon: ListChecks },
       { path: '/polls', label: 'סקרים', icon: Vote },
       { path: '/journal', label: 'יומן זיכרונות', icon: Camera },
       // רשימת ימי ההפלגה והמפה, כדף אחד עם לשוניות (pageGroups.js)
@@ -46,9 +47,7 @@ const MENU_GROUPS = [
     items: [
       // כל הטיולים שלי, מעבר ביניהם, הצטרפות לטיול נוסף והטיולים שהסתיימו (MyTrips.jsx)
       { path: '/trips', label: 'הטיולים שלי', icon: Globe },
-      { path: '/personal-checklist', label: 'צ\'ק ליסט אישי', icon: Backpack },
       { path: '/shopping', label: 'מזכרות וקניות', icon: ShoppingBag },
-      { path: '/documents', label: 'המסמכים שלי', icon: FolderOpen },
       // שומר בטלפון את כל מה שצריך בלי אינטרנט, לפני העלייה לספינה (PrepareOffline.jsx)
       { path: '/prepare', label: 'להתכונן להפלגה', icon: Download },
       // דף A4 עם הימים, שעות החזרה לספינה, החדר והטלפונים, למקרה שהטלפון נגמר (PrintBackup.jsx)

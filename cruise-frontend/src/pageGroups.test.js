@@ -14,6 +14,11 @@ describe('pageGroups', () => {
     expect(tabsFor('cabin', other).map((t) => t.path)).toEqual(['/cabin', '/cabin-checklist']);
   });
 
+  it('groups tasks, the personal checklist and documents as preparations', () => {
+    expect(tabsFor('prep', other).map((t) => t.path)).toEqual(['/tasks', '/personal-checklist', '/documents']);
+    expect(inGroup('/documents', 'prep', other)).toBe(true);
+  });
+
   it('knows which group a page belongs to', () => {
     expect(inGroup('/cabin-checklist', 'cabin', main)).toBe(true);
     expect(inGroup('/cabin', 'route', main)).toBe(false);
