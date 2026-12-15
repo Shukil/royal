@@ -128,3 +128,13 @@
 .birthday-setting .field {
   flex: 1 1 8rem;
 }
+
+/* עריכת הודעה לכולם (AdminAnnouncements.jsx) */
+.task--editing {
+  display: block;
+}
+.announcement-edit {
+  display: grid;
+  gap: 0.6rem;
+  width: 100%;
+}

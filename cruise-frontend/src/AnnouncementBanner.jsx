@@ -15,6 +15,8 @@ const readDismissed = () => {
 };
 
 const timeOf = (iso) => new Date(iso).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' });
+// מה שנשמר כשסוגרים הודעה. הודעה שנערכה אחרי שנסגרה מופיעה שוב, כי זו גרסה חדשה שלה
+const dismissKey = (a) => (a.editedAt ? `${a.id}@${a.editedAt}` : a.id);
 
 const AnnouncementBanner = ({ compact = false }) => {
   const [list, setList] = useState([]);
@@ -38,9 +40,9 @@ const AnnouncementBanner = ({ compact = false }) => {
     };
   }, []);
 
-  const dismiss = (id) => {
+  const dismiss = (key) => {
     // שומרים רק הודעות שעוד פעילות, כדי שהרשימה לא תגדל בלי סוף
-    const next = [...dismissed.filter((d) => list.some((a) => a.id === d)), id];
+    const next = [...dismissed.filter((d) => list.some((a) => dismissKey(a) === d)), key];
     setDismissed(next);
     try {
       localStorage.setItem(DISMISSED_KEY, JSON.stringify(next));
@@ -49,7 +51,7 @@ const AnnouncementBanner = ({ compact = false }) => {
     }
   };
 
-  const visible = list.filter((a) => !dismissed.includes(a.id));
+  const visible = list.filter((a) => !dismissed.includes(dismissKey(a)));
   if (!visible.length) return null;
 
   // בכל דף חוץ מדף הבית ההודעה תופסת שורה אחת, ולחיצה עליה פותחת את כל ההודעות.
@@ -74,9 +76,11 @@ const AnnouncementBanner = ({ compact = false }) => {
           <span className="announcement__icon" aria-hidden="true">📢</span>
           <p className="announcement__text">
             {a.text}
-            <span className="announcement__meta">{a.by} · {timeOf(a.createdAt)}</span>
+            <span className="announcement__meta">
+              {a.by} · {timeOf(a.createdAt)}{a.editedAt ? ` · עודכנה ${timeOf(a.editedAt)}` : ''}
+            </span>
           </p>
-          <button type="button" className="announcement__close" aria-label="סגירת ההודעה" onClick={() => dismiss(a.id)}>
+          <button type="button" className="announcement__close" aria-label="סגירת ההודעה" onClick={() => dismiss(dismissKey(a))}>
             ✕
           </button>
         </div>

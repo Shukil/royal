@@ -9,6 +9,65 @@ const MAX_TEXT = 300;
 const whenOf = (iso) =>
   new Date(iso).toLocaleString('he-IL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
+// עריכת הודעה פעילה: הטקסט, זמן הצגה חדש (לא חובה), והאם לשלוח שוב התראה לטלפון
+const EditForm = ({ announcement, hours, onSaved, onCancel }) => {
+  const [text, setText] = useState(announcement.text);
+  const [duration, setDuration] = useState('');
+  const [push, setPush] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const save = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      const res = await api.put(`/announcements/${announcement.id}`, {
+        text,
+        hours: duration ? Number(duration) : null,
+        notify: push,
+      });
+      onSaved(res.data.announcement, push);
+    } catch (err) {
+      setError(errorMessage(err, 'השמירה נכשלה. נסה שוב.'));
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={save} className="announcement-edit">
+      <label className="visually-hidden" htmlFor={`ann-edit-${announcement.id}`}>עריכת ההודעה</label>
+      <textarea
+        id={`ann-edit-${announcement.id}`}
+        className="input textarea"
+        rows={3}
+        maxLength={MAX_TEXT}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        required
+        autoFocus
+      />
+      <span className="field__hint">{text.length}/{MAX_TEXT}</span>
+      <div className="field">
+        <label className="field__label" htmlFor={`ann-edit-hours-${announcement.id}`}>להציג</label>
+        <select id={`ann-edit-hours-${announcement.id}`} className="input" value={duration} onChange={(e) => setDuration(e.target.value)}>
+          <option value="">עד {whenOf(announcement.until)}, בלי שינוי</option>
+          {hours.map((h) => <option key={h} value={h}>עוד {HOUR_LABELS[h] || `${h} שעות`} מעכשיו</option>)}
+        </select>
+      </div>
+      <label className="check-row">
+        <input type="checkbox" checked={push} onChange={(e) => setPush(e.target.checked)} />
+        <span>לשלוח שוב התראה לטלפון עם ההודעה המעודכנת</span>
+      </label>
+      {error && <p className="alert alert--error" role="alert">{error}</p>}
+      <div className="item-actions">
+        <button type="submit" className="btn btn--gold btn--sm" disabled={busy}>{busy ? 'שומר…' : 'שמירה'}</button>
+        <button type="button" className="btn btn--outline btn--sm" onClick={onCancel} disabled={busy}>ביטול</button>
+      </div>
+    </form>
+  );
+};
+
 // הודעה לכולם: מופיעה בראש האתר אצל כל המשתתפים (AnnouncementBanner.jsx),
 // ונשלחת כהתראה לטלפון למי שהפעיל התראות. רק למנהלים
 const AdminAnnouncements = () => {
@@ -20,6 +79,7 @@ const AdminAnnouncements = () => {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [sending, setSending] = useState(false);
+  const [editing, setEditing] = useState(null);
 
   useEffect(() => {
     let alive = true;
@@ -111,20 +171,40 @@ const AdminAnnouncements = () => {
               <p className="field__hint">אין כרגע הודעות פעילות.</p>
             ) : (
               <ul className="tasks">
-                {list.map((a) => (
+                {list.map((a) => (editing === a.id ? (
+                  <li key={a.id} className="task task--editing">
+                    <EditForm
+                      announcement={a}
+                      hours={hours}
+                      onCancel={() => setEditing(null)}
+                      onSaved={(updated, pushed) => {
+                        setList((l) => l.map((x) => (x.id === updated.id ? updated : x)));
+                        setEditing(null);
+                        setError('');
+                        setNotice(pushed ? 'ההודעה עודכנה ונשלחה שוב כהתראה.' : 'ההודעה עודכנה אצל כולם, בלי התראה חדשה.');
+                      }}
+                    />
+                  </li>
+                ) : (
                   <li key={a.id} className="task">
                     <div className="task__label">
                       <span className="task__text">{a.text}</span>
                       <span className="task__meta">
                         <span>{a.by} · {whenOf(a.createdAt)}</span>
+                        {a.editedAt && <span>נערכה {whenOf(a.editedAt)}</span>}
                         <span>מוצגת עד {whenOf(a.until)}</span>
                       </span>
                     </div>
-                    <button type="button" className="icon-btn icon-btn--danger" aria-label="הסרת ההודעה" onClick={() => remove(a)}>
-                      🗑️
-                    </button>
+                    <div className="task__actions">
+                      <button type="button" className="icon-btn" aria-label="עריכת ההודעה" onClick={() => setEditing(a.id)}>
+                        ✏️
+                      </button>
+                      <button type="button" className="icon-btn icon-btn--danger" aria-label="הסרת ההודעה" onClick={() => remove(a)}>
+                        🗑️
+                      </button>
+                    </div>
                   </li>
-                ))}
+                )))}
               </ul>
             )}
           </section>

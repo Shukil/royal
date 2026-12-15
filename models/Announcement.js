@@ -9,6 +9,8 @@ const announcementSchema = new mongoose.Schema({
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   createdByName: { type: String, default: '' },
   createdAt: { type: Date, default: Date.now },
+  // מתי מנהל ערך את ההודעה אחרונה (ריק אם לא נערכה)
+  editedAt: { type: Date, default: null },
 });
 
 announcementSchema.index({ until: -1 });
