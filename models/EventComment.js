@@ -9,6 +9,8 @@ const eventCommentSchema = new mongoose.Schema({
   author: { type: ObjectId, ref: 'User', required: true },
   parent: { type: ObjectId, ref: 'EventComment', default: null },
   text: { type: String, required: true, trim: true },
+  // תגובה שנמחקה אבל יש לה תגובות: נשארת במקומה בלי טקסט ("התגובה נמחקה"), כדי שהתשובות אליה לא ייעלמו
+  deletedAt: { type: Date, default: undefined },
   createdAt: { type: Date, default: Date.now },
 });
 

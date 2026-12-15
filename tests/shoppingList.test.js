@@ -42,3 +42,46 @@ test('רשימת המזכרות דוחה פריט ריק, יום שלא בטיו
   assert.equal((await put([{ text: 'א'.repeat(121) }])).status, 400);
   assert.equal((await put('nope')).status, 400);
 });
+
+const User = require('../models/User');
+const inFamily = async (family) => {
+  const u = await signUp({ firstName: `בודק${family}` });
+  await User.updateOne({ _id: u.user.id }, { family });
+  return u;
+};
+
+test('רשימה משותפת למשפחה: כל בני המשפחה רואים, מוסיפים ומסמנים, ומשפחה אחרת לא', async () => {
+  const dana = await inFamily('alon');
+  const roni = await inFamily('alon');
+  const other = await inFamily('barak');
+  const lonely = await signUp();
+  await User.updateOne({ _id: lonely.user.id }, { family: null });
+
+  assert.deepEqual((await lonely.as('get', '/api/shopping-list/family')).body, { items: [], family: null });
+  assert.equal((await lonely.as('post', '/api/shopping-list/family').send({ text: 'מגנט' })).status, 400);
+
+  const added = await dana.as('post', '/api/shopping-list/family').send({ text: ' שמן זית ', forWhom: 'סבתא', day: 'santorini' });
+  assert.equal(added.status, 201);
+  const [item] = added.body.items;
+  assert.equal(item.text, 'שמן זית');
+  assert.equal(item.addedBy, 'בודקalon');
+
+  const seen = await roni.as('get', '/api/shopping-list/family');
+  assert.equal(seen.body.family, 'alon');
+  assert.deepEqual(seen.body.items.map((i) => i.text), ['שמן זית']);
+  assert.deepEqual((await other.as('get', '/api/shopping-list/family')).body.items, []);
+
+  const bought = await roni.as('put', `/api/shopping-list/family/${item.id}`).send({ bought: true });
+  assert.equal(bought.body.items[0].bought, true);
+  assert.equal(bought.body.items[0].boughtBy, 'בודקalon');
+  // הרשימה האישית לא משתנה
+  assert.deepEqual((await roni.as('get', '/api/shopping-list')).body.items, []);
+
+  assert.equal((await other.as('put', `/api/shopping-list/family/${item.id}`).send({ bought: false })).status, 404);
+  assert.equal((await other.as('delete', `/api/shopping-list/family/${item.id}`)).status, 404);
+  assert.equal((await dana.as('put', `/api/shopping-list/family/${item.id}`).send({ day: 'nowhere' })).status, 400);
+  assert.equal((await dana.as('post', '/api/shopping-list/family').send({ text: '   ' })).status, 400);
+
+  const removed = await dana.as('delete', `/api/shopping-list/family/${item.id}`);
+  assert.deepEqual(removed.body.items, []);
+});

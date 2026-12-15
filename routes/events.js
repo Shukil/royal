@@ -8,6 +8,7 @@ const { tripUsers, withTripFamilies } = require('../utils/members');
 const trip = require('../utils/trip');
 const { formatDate } = trip;
 const { notify } = require('../utils/push');
+const { commentRecipients, commentPreview } = require('../utils/commentRecipients');
 const router = express.Router();
 
 const TYPES = ['all', 'family', 'personal', 'custom'];
@@ -325,7 +326,9 @@ router.get('/:id', async (req, res) => {
     comments: comments.map((c) => ({
       id: String(c._id),
       parent: c.parent ? String(c.parent) : null,
-      text: c.text,
+      text: c.deletedAt ? '' : c.text,
+      deleted: Boolean(c.deletedAt),
+      mine: !c.deletedAt && sameId(c.author, req.me._id),
       author: person(c.author || { _id: '', firstName: 'משתמש', lastName: 'שנמחק' }),
       createdAt: c.createdAt,
     })),
@@ -370,12 +373,14 @@ router.post('/:id/comments', async (req, res) => {
   if (!event) return;
 
   let parent = null;
+  let parentAuthor = null;
   if (req.body.parentId) {
     const found = isId(req.body.parentId)
-      ? await EventComment.exists({ _id: req.body.parentId, event: event._id })
+      ? await EventComment.findOne({ _id: req.body.parentId, event: event._id }).select('author').lean()
       : null;
     if (!found) return res.status(400).json({ message: 'התגובה המקורית לא נמצאה' });
     parent = found._id;
+    parentAuthor = found.author;
   }
 
   const comment = await EventComment.create({ event: event._id, author: req.me._id, parent, text });
@@ -383,9 +388,54 @@ router.post('/:id/comments', async (req, res) => {
     id: String(comment._id),
     parent: parent ? String(parent) : null,
     text: comment.text,
+    deleted: false,
+    mine: true,
     author: person(req.me),
     createdAt: comment.createdAt,
   });
+
+  // התראה על התגובה (utils/commentRecipients.js)
+  const [audience, commenters] = await Promise.all([
+    event.type === 'all' ? [] : audienceOf(event),
+    EventComment.distinct('author', { event: event._id }),
+  ]);
+  const to = commentRecipients({
+    type: event.type,
+    createdBy: event.createdBy?._id || null,
+    audience: audience.map((u) => u._id),
+    rsvps: event.rsvps,
+    commenters,
+    parentAuthor,
+    author: req.me._id,
+  });
+  if (to.length) {
+    notify({
+      to,
+      title: `💬 ${parent ? 'תגובה לתגובה' : 'תגובה חדשה'}: ${event.title}`,
+      body: commentPreview(req.me.firstName, text),
+      url: `/schedule/${event._id}`,
+    });
+  }
+});
+
+// מחיקת תגובה (רק מי שכתב אותה). תגובה שיש לה תגובות נשארת במקומה בלי הטקסט, כדי שהתשובות לא ייעלמו
+router.delete('/:id/comments/:commentId', async (req, res) => {
+  const event = await loadEvent(req, res);
+  if (!event) return;
+  const comment = isId(req.params.commentId)
+    ? await EventComment.findOne({ _id: req.params.commentId, event: event._id, deletedAt: { $exists: false } })
+    : null;
+  if (!comment) return res.status(404).json({ message: 'התגובה לא נמצאה' });
+  if (!sameId(comment.author, req.me._id)) return res.status(403).json({ message: 'אפשר למחוק רק תגובה שכתבת' });
+
+  const hasReplies = await EventComment.exists({ parent: comment._id });
+  if (hasReplies) {
+    comment.deletedAt = new Date();
+    await comment.save();
+  } else {
+    await comment.deleteOne();
+  }
+  res.json({ ok: true, kept: Boolean(hasReplies) });
 });
 
 // עריכת אירוע (רק מי שיצר אותו; את האירועים הקבועים אי אפשר לערוך).
