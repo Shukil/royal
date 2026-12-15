@@ -4,6 +4,7 @@ import api, { errorMessage } from './api';
 import { cabinType, groupCabinNumbers } from './cabins';
 import { getToken, saveUser, useUser } from './session';
 import TripExport from './TripExport';
+import AdminBack from './AdminBack';
 
 const NO_FAMILY = '';
 
@@ -359,6 +360,7 @@ const AdminFamilies = () => {
 
   return (
     <div className="page page--wide">
+      <AdminBack />
       <article className="card">
         <header className="card__header">
           <h1 className="card__title">ניהול משפחות</h1>

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  BedDouble, Bug, CalendarDays, Camera, ClipboardCheck, ClipboardList, Compass, Download, Globe, LifeBuoy, ListChecks, Luggage,
-  Map as MapIcon, Megaphone, MessageCircleQuestionMark, Printer, Ship, ShoppingBag, Smartphone, Users, Vote, Wrench,
+  BedDouble, CalendarDays, Camera, ClipboardList, Compass, Download, Globe, LifeBuoy, ListChecks,
+  Map as MapIcon, Printer, Ship, ShoppingBag, Smartphone, Vote, Wrench,
 } from 'lucide-react';
 import FamilyMark from './FamilyMark';
 import TripSwitcher from './TripSwitcher';
@@ -18,6 +18,7 @@ import { inGroup, tabsFor } from './pageGroups';
 // האייקונים מצוירים בקו אחיד (lucide), כך שהם נראים אותו דבר בכל מכשיר, בניגוד לאימוג׳י
 const MENU_GROUPS = [
   {
+    // מה שמשתמשים בו כל יום, לפני הטיול ובמהלכו
     id: 'trip',
     title: 'הטיול',
     items: [
@@ -27,27 +28,29 @@ const MENU_GROUPS = [
       { group: 'prep', label: 'הכנות', icon: ListChecks },
       { path: '/polls', label: 'סקרים', icon: Vote },
       { path: '/journal', label: 'יומן זיכרונות', icon: Camera },
-      // רשימת ימי ההפלגה והמפה, כדף אחד עם לשוניות (pageGroups.js)
-      { group: 'route', label: 'המסלול', icon: MapIcon },
-      { path: '/guides', label: 'מדריכי יעדים', icon: Compass },
     ],
   },
   {
+    // לאן נוסעים ואיפה גרים
     id: 'ship',
-    title: 'הספינה והחדר',
+    title: 'המסלול והספינה',
     items: [
+      // רשימת ימי ההפלגה והמפה, כדף אחד עם לשוניות (pageGroups.js)
+      { group: 'route', label: 'המסלול', icon: MapIcon },
+      { path: '/guides', label: 'מדריכי יעדים', icon: Compass },
       { path: '/odyssey', label: 'על האודיסי', icon: Ship },
       // פרטי החדר והצ׳ק ליסט שלו, כדף אחד עם לשוניות
       { group: 'cabin', label: 'החדר', icon: BedDouble },
     ],
   },
   {
+    // השאר, והכלים שמשתמשים בהם פעם אחת בסוף הרשימה
     id: 'mine',
-    title: 'שלי',
+    title: 'עוד',
     items: [
+      { path: '/shopping', label: 'מזכרות וקניות', icon: ShoppingBag },
       // כל הטיולים שלי, מעבר ביניהם, הצטרפות לטיול נוסף והטיולים שהסתיימו (MyTrips.jsx)
       { path: '/trips', label: 'הטיולים שלי', icon: Globe },
-      { path: '/shopping', label: 'מזכרות וקניות', icon: ShoppingBag },
       // שומר בטלפון את כל מה שצריך בלי אינטרנט, לפני העלייה לספינה (PrepareOffline.jsx)
       { path: '/prepare', label: 'להתכונן להפלגה', icon: Download },
       // דף A4 עם הימים, שעות החזרה לספינה, החדר והטלפונים, למקרה שהטלפון נגמר (PrintBackup.jsx)
@@ -62,37 +65,30 @@ const EMERGENCY_ITEM = { path: '/emergency', label: 'חירום ומידע חש�
 // דף ההסבר על התקנה כאפליקציה. לא מוצג כשהאתר כבר פתוח כאפליקציה
 const INSTALL_ITEM = { path: '/install', label: 'להתקין כאפליקציה', icon: Smartphone };
 
-// דפי המנהלים מוצגים בתפריט רק למנהלים (מנהלי האתר ומנהלי המשפחות).
-// השרת קובע מי מנהל, וזה מגיע עם פרטי המשתמש (/auth/me בכל טעינה). השרת גם חוסם את הדפים עצמם
+// כלי הניהול מוצגים בתפריט רק למנהלים (מנהלי האתר ומנהלי המשפחות), כפריט אחד שמוביל לדף שמרכז את כולם
+// (AdminHome.jsx, adminPages.js). הפריט מסומן בכל אחד מדפי הניהול
 const ADMIN_GROUP = {
   id: 'admin',
   title: 'ניהול',
-  items: [
-    { path: '/admin/announcements', label: 'הודעה לכולם', icon: Megaphone },
-    { path: '/admin/families', label: 'ניהול משפחות', icon: Users },
-    { path: '/admin/readiness', label: 'מי מוכן לטיול', icon: ClipboardCheck },
-    { path: '/admin/helper', label: 'פרטים לצ׳אט', icon: MessageCircleQuestionMark },
-    { path: '/admin/errors', label: 'תקלות באתר', icon: Bug },
-    // רק למנהלי האתר (ADMIN_EMAILS), לא למנהלי משפחות
-    { path: '/admin/trips', label: 'טיולים', icon: Luggage, siteAdminOnly: true },
-    { path: '/updates', label: 'עדכוני האתר', icon: Wrench },
-  ],
+  items: [{ path: '/admin', label: 'כלי הניהול', icon: Wrench, match: ['/admin', '/updates'] }],
 };
 
 const isActivePath = (pathname, path) => pathname === path || pathname.startsWith(`${path}/`);
 
 // פריט של קבוצת דפים (pageGroups.js) מוביל ללשונית הראשונה שלה, ומסומן בכל אחת מהלשוניות
-const isActiveItem = (pathname, item) =>
-  item.group ? inGroup(pathname, item.group, features) : isActivePath(pathname, item.path);
+const isActiveItem = (pathname, item) => {
+  if (item.group) return inGroup(pathname, item.group, features);
+  return (item.match ?? [item.path]).some((path) => isActivePath(pathname, path));
+};
 
 const withGroupPath = (item) => (item.group ? { ...item, path: tabsFor(item.group, features)[0]?.path } : item);
 
 // התפריט לפי הטיול שמוצג (tripFeatures.js): בטיול שאינו ההפלגה שלנו אין את הדפים שנכתבו לה
-// (האודיסי, המדריכים והמסלול), ובטיול שאינו הפלגה הקבוצה נקראת "החדר" והמילה "הפלגה" מתחלפת ב"טיול"
+// (האודיסי, המדריכים והמסלול), ובטיול שאינו הפלגה הקבוצה נקראת "המסלול והחדר" והמילה "הפלגה" מתחלפת ב"טיול"
 const forTrip = (groups) => groups
   .map((g) => ({
     ...g,
-    title: g.id === 'ship' && !features.cruise ? 'החדר' : g.title,
+    title: g.id === 'ship' && !features.cruise ? 'המסלול והחדר' : g.title,
     items: g.items
       .map(withGroupPath)
       .filter((item) => item.path && pathAllowed(item.path, features))
@@ -105,7 +101,7 @@ const menuGroups = (user) => {
     ? MENU_GROUPS
     : MENU_GROUPS.map((g) => (g.id === 'mine' ? { ...g, items: [...g.items, INSTALL_ITEM] } : g)));
   if (!user?.isAdmin) return groups;
-  return [...groups, { ...ADMIN_GROUP, items: ADMIN_GROUP.items.filter((item) => !item.siteAdminOnly || user.isSiteAdmin) }];
+  return [...groups, ADMIN_GROUP];
 };
 
 const Sidebar = () => {
@@ -183,6 +179,21 @@ const Sidebar = () => {
           {groups.map((group) => {
             const open = menu === group.id;
             const current = group.items.some((item) => isActiveItem(location.pathname, item));
+            // קבוצה עם דף אחד (ניהול) היא קישור ישיר, בלי תפריט שנפתח
+            if (group.items.length === 1) {
+              return (
+                <div key={group.id} className="topnav__group">
+                  <Link
+                    to={group.items[0].path}
+                    className={`topnav__button${current ? ' is-current' : ''}`}
+                    aria-current={current ? 'page' : undefined}
+                    onClick={closeAll}
+                  >
+                    {group.title}
+                  </Link>
+                </div>
+              );
+            }
             return (
               <div
                 key={group.id}

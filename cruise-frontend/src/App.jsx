@@ -49,6 +49,7 @@ const AdminFamilies = lazy(() => import('./AdminFamilies'));
 const AdminAnnouncements = lazy(() => import('./AdminAnnouncements'));
 const AdminHelper = lazy(() => import('./AdminHelper'));
 const AdminErrors = lazy(() => import('./AdminErrors'));
+const AdminHome = lazy(() => import('./AdminHome'));
 const AdminReadiness = lazy(() => import('./AdminReadiness'));
 const AdminTrips = lazy(() => import('./AdminTrips'));
 const Documents = lazy(() => import('./Documents'));
@@ -271,6 +272,7 @@ const AppLayout = () => {
               <Route path="/updates" element={<Updates />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/documents" element={<Documents />} />
+              <Route path="/admin" element={<AdminHome />} />
               <Route path="/admin/families" element={<AdminFamilies />} />
               <Route path="/admin/announcements" element={<AdminAnnouncements />} />
               <Route path="/admin/helper" element={<AdminHelper />} />

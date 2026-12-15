@@ -352,3 +352,49 @@
   display: grid;
   gap: 0.25rem;
 }
+
+/* ===== דף כלי הניהול (AdminHome.jsx) ===== */
+.admin-home {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 0.75rem;
+}
+.admin-home__tile {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 1.1rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+.admin-home__tile:hover {
+  border-color: var(--sea);
+}
+.admin-home__tile svg {
+  flex: none;
+  color: var(--link);
+}
+.admin-home__tile span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.admin-home__tile small {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+/* קישור חזרה לכלי הניהול, בראש כל דף ניהול (AdminBack.jsx) */
+.admin-back {
+  display: inline-block;
+  margin: 0 0 0.75rem;
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: none;
+}
+.admin-back:hover {
+  text-decoration: underline;
+}

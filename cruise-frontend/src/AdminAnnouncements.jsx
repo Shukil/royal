@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import api, { errorMessage } from './api';
 import { useUser } from './session';
+import AdminBack from './AdminBack';
 
 const HOUR_LABELS = { 2: 'שעתיים', 6: '6 שעות', 12: '12 שעות', 24: 'יום', 48: 'יומיים', 72: '3 ימים' };
 const MAX_TEXT = 300;
@@ -127,6 +128,7 @@ const AdminAnnouncements = () => {
 
   return (
     <div className="page">
+      <AdminBack />
       <article className="card">
         <header className="card__header">
           <h1 className="card__title">הודעה לכולם</h1>

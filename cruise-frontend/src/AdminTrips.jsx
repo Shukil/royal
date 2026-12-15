@@ -7,6 +7,7 @@ import {
   KINDS, LIMITS, MAX_DAYS, MAX_EMERGENCY_LINES, TIME_FIELDS, blankLine, TZ_OPTIONS, dayCount, dayRole, formProblem, fromTrip, kindLabel, newForm, toPayload, withRange,
 } from './tripEditor';
 import WeatherPlacePicker from './WeatherPlacePicker';
+import AdminBack from './AdminBack';
 
 const ROLE_LABELS = { before: 'לפני ההפלגה', embark: 'עלייה לספינה', sea: 'יום בים', port: 'יום בנמל' };
 
@@ -333,6 +334,7 @@ const AdminTrips = () => {
 
   return (
     <div className="page">
+      <AdminBack />
       <article className="card">
         <header className="card__header">
           <h1 className="card__title">טיולים</h1>

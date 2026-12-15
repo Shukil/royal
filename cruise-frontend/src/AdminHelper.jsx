@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import api, { errorMessage } from './api';
 import { useUser } from './session';
 import { tripDays } from './tripDays';
+import AdminBack from './AdminBack';
 
 const MAX_PHONES = 12;
 const NO_NET = 'לא הצלחנו לטעון. צריך חיבור לאינטרנט.';
@@ -125,6 +126,7 @@ const AdminHelper = () => {
 
   return (
     <div className="page helper-admin">
+      <AdminBack />
       <article className="card">
         <header className="card__header">
           <h1 className="card__title">פרטים לצ׳אט</h1>

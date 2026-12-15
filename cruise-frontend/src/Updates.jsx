@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import api from './api';
 import { getToken } from './session';
+import AdminBack from './AdminBack';
 
 const formatDate = (iso) => iso.split('-').reverse().join('.');
 
@@ -31,6 +32,7 @@ const Updates = () => {
 
   return (
     <div className="page">
+      <AdminBack />
       <article className="card">
         <header className="card__header">
           <h1 className="card__title">עדכוני האתר</h1>
