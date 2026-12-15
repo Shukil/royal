@@ -336,3 +336,18 @@
   color: var(--success);
   font-weight: 700;
 }
+
+/* בטלפון קיצורי הדרך הם רשת של שלושה בשורה, אייקון מעל השם, כדי שכולם ייכנסו במבט אחד */
+@media (max-width: 640px) {
+  .quick-links {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+  }
+  .quick-link {
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 0.8rem 0.4rem;
+    font-size: 0.88rem;
+    text-align: center;
+  }
+}

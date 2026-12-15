@@ -1,22 +1,14 @@
 import { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
-import { Camera, ClipboardList, ListChecks, ShoppingBag, Vote } from 'lucide-react';
 import { at, findTripDay, useTripClock } from './tripDays';
 import TripNumbers from './TripNumbers';
+import QuickLinks from './QuickLinks';
 import { dateRangeLabel, features, firstDay, lastDay, trip } from './tripSchedule';
 import { KIND_LABELS } from './tripFeatures';
 
 const Today = lazy(() => import('./Today'));
 
 const DAY = 24 * 60 * 60 * 1000;
-
-const LINKS = [
-  { to: '/plan', label: 'תוכנית הטיול', icon: ClipboardList },
-  { to: '/tasks', label: 'משימות', icon: ListChecks },
-  { to: '/polls', label: 'סקרים', icon: Vote },
-  { to: '/journal', label: 'יומן זיכרונות', icon: Camera },
-  { to: '/shopping', label: 'מזכרות וקניות', icon: ShoppingBag },
-];
 
 // "עוד 12 ימים" עד היום הראשון של הטיול
 const daysLeftText = (n) => (n === 1 ? 'מחר' : n === 2 ? 'עוד יומיים' : `עוד ${n} ימים`);
@@ -56,14 +48,7 @@ const TripHome = () => {
         </article>
       )}
 
-      <nav className="quick-links" aria-label="קיצורי דרך">
-        {LINKS.map(({ to, label, icon: Icon }) => (
-          <Link key={to} to={to} className="quick-link">
-            <Icon size={22} strokeWidth={1.9} aria-hidden="true" />
-            {label}
-          </Link>
-        ))}
-      </nav>
+      <QuickLinks />
     </div>
   );
 };
