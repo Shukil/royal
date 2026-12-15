@@ -7,6 +7,7 @@ import { destinations, guideOrder } from './destinations';
 import { photos } from './photos';
 import { beforeCruiseDays, dateRangeLabel, embarkDay, features } from './tripSchedule';
 import TripHome from './TripHome';
+import QuickLinks from './QuickLinks';
 
 // מסך "היום" מוצג רק בימי הטיול עצמם, אז הוא (ואיתו התוכנית, המשימות ומזג האוויר) נטען רק אז
 // ולא מכביד על הכניסה לאתר בשאר השנה
@@ -169,6 +170,7 @@ const Home = () => {
           {today ? (
             <Suspense fallback={<p className="empty" role="status">טוען…</p>}>
               <Today day={today.day} next={today.next} now={now} preview={preview} />
+              <QuickLinks />
             </Suspense>
           ) : <Countdown />}
         </div>
