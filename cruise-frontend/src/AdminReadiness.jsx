@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import api from './api';
 import { monthText, passportMark } from './passportText';
 import { useUser } from './session';
+import AdminBack from './AdminBack';
 
 const NO_NET = 'לא הצלחנו לטעון. צריך חיבור לאינטרנט.';
 
@@ -44,6 +45,7 @@ const AdminReadiness = () => {
 
   return (
     <div className="page">
+      <AdminBack />
       <article className="card">
         <header className="card__header">
           <h1 className="card__title">מי מוכן לטיול</h1>

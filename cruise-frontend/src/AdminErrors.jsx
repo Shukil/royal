@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import api, { errorMessage } from './api';
 import { useUser } from './session';
+import AdminBack from './AdminBack';
 
 const NO_NET = 'לא הצלחנו לטעון. צריך חיבור לאינטרנט.';
 
@@ -64,6 +65,7 @@ const AdminErrors = () => {
 
   return (
     <div className="page">
+      <AdminBack />
       <article className="card">
         <header className="card__header">
           <h1 className="card__title">תקלות באתר</h1>
