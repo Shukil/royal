@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { signUp } = require('./helpers');
+const { api, signUp } = require('./helpers');
 
 test('רק מנהלים מפרסמים ומוחקים הודעות, וכולם רואים אותן', async () => {
   const boss = await signUp({ email: 'admin@test.com' });
@@ -31,7 +31,9 @@ test('הודעה שפג תוקפה לא מוצגת', async () => {
 });
 
 test('מנהל עורך הודעה פעילה: טקסט, ואם רוצים גם זמן הצגה חדש', async () => {
-  const boss = await signUp({ email: 'admin@test.com' });
+  // המנהל כבר נרשם בבדיקה הראשונה, אז כאן רק מתחברים
+  const login = await api().post('/api/auth/login').send({ email: 'admin@test.com', password: 'secret123' });
+  const boss = { as: (method, url) => api()[method](url).set('Authorization', `Bearer ${login.body.token}`) };
   const user = await signUp();
   const created = await boss.as('post', '/api/announcements').send({ text: 'נפגשים ב-8:00', hours: 2 });
   const { id, until } = created.body.announcement;
