@@ -241,3 +241,22 @@
     display: none;
   }
 }
+
+/* בטלפון הכפתור והחלון נמצאים מעל הסרגל התחתון (shell.css) */
+@media (max-width: 960px) {
+  .chat-fab {
+    bottom: calc(1rem + var(--bottom-nav));
+  }
+  .chat {
+    bottom: calc(1rem + var(--bottom-nav));
+    height: min(620px, calc(100dvh - var(--topbar-h) - var(--bottom-nav) - 2rem));
+  }
+}
+/* בטלפון צר החלון ממשיך לכסות את כל המסך מתחת לסרגל העליון, גם את הסרגל התחתון */
+@media (max-width: 640px) {
+  .chat {
+    inset: var(--topbar-h) 0 0;
+    height: auto;
+    z-index: 146;
+  }
+}
