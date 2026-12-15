@@ -18,3 +18,6 @@ export const votesText = (total) => {
   if (!total) return 'עוד לא הצביעו';
   return total === 1 ? 'הצבעה אחת' : `${total} הצבעות`;
 };
+
+// התשובות שבחרתי (בסקר רגיל לכל היותר אחת). שרת ישן מחזיר רק myVote
+export const myChoices = (poll) => poll.myVotes || (poll.myVote === null || poll.myVote === undefined ? [] : [poll.myVote]);

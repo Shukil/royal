@@ -62,20 +62,34 @@ const CommentForm = ({ onSubmit, placeholder, autoFocus, onCancel, submitLabel =
   );
 };
 
-// תגובה אחת והתגובות אליה (רקורסיבי, בכל עומק)
-const CommentNode = ({ comment, childrenOf, onReply, replyingTo, setReplyingTo, depth }) => {
+// תגובה אחת והתגובות אליה (רקורסיבי, בכל עומק).
+// תגובה שנמחקה ויש לה תשובות נשארת במקומה בלי טקסט
+const CommentNode = ({ comment, childrenOf, onReply, onDelete, replyingTo, setReplyingTo, depth }) => {
   const replies = childrenOf[comment.id] || [];
   return (
     <li className="comment">
-      <div className="comment__bubble">
+      <div className={`comment__bubble${comment.deleted ? ' comment__bubble--deleted' : ''}`}>
         <div className="comment__head">
           <strong>{comment.author.name}</strong>
           <span className="comment__time">{timeAgo(comment.createdAt)}</span>
         </div>
-        <p className="comment__text">{comment.text}</p>
-        <button type="button" className="comment__reply" onClick={() => setReplyingTo(replyingTo === comment.id ? null : comment.id)}>
-          ↩ הגב
-        </button>
+        {comment.deleted ? (
+          <p className="comment__text comment__text--deleted">התגובה נמחקה</p>
+        ) : (
+          <>
+            <p className="comment__text">{comment.text}</p>
+            <div className="comment__actions">
+              <button type="button" className="comment__reply" onClick={() => setReplyingTo(replyingTo === comment.id ? null : comment.id)}>
+                ↩ הגב
+              </button>
+              {comment.mine && (
+                <button type="button" className="comment__reply comment__delete" onClick={() => onDelete(comment)}>
+                  מחיקה
+                </button>
+              )}
+            </div>
+          </>
+        )}
       </div>
 
       {replyingTo === comment.id && (
@@ -96,6 +110,7 @@ const CommentNode = ({ comment, childrenOf, onReply, replyingTo, setReplyingTo, 
               comment={r}
               childrenOf={childrenOf}
               onReply={onReply}
+              onDelete={onDelete}
               replyingTo={replyingTo}
               setReplyingTo={setReplyingTo}
               depth={depth + 1}
@@ -160,6 +175,23 @@ const EventPage = () => {
     } catch (err) {
       setError(errorMessage(err, 'שליחת התגובה נכשלה.'));
       return false;
+    }
+  };
+
+  // מחיקת תגובה שלי. אם יש לה תשובות, היא נשארת במקומה בלי הטקסט
+  const deleteComment = async (comment) => {
+    if (!window.confirm('למחוק את התגובה?')) return;
+    setError('');
+    try {
+      const { data } = await api.delete(`/events/${id}/comments/${comment.id}`);
+      setEvent((ev) => ({
+        ...ev,
+        comments: data.kept
+          ? ev.comments.map((c) => (c.id === comment.id ? { ...c, text: '', deleted: true, mine: false } : c))
+          : ev.comments.filter((c) => c.id !== comment.id),
+      }));
+    } catch (err) {
+      setError(errorMessage(err, 'מחיקת התגובה נכשלה.'));
     }
   };
 
@@ -323,7 +355,12 @@ const EventPage = () => {
           </details>
 
           <section className="section">
-            <h2 className="section__title">תגובות ({event.comments.length})</h2>
+            <h2 className="section__title">תגובות ({event.comments.filter((c) => !c.deleted).length})</h2>
+            <p className="field__hint">
+              {event.type === 'all'
+                ? 'מי שיצר את האירוע, מי שאישר הגעה ומי שכבר הגיב יקבלו התראה על תגובה חדשה.'
+                : 'כל המוזמנים יקבלו התראה על תגובה חדשה.'}
+            </p>
             <CommentForm placeholder="כתוב תגובה לכל המוזמנים…" onSubmit={(text) => addComment(text)} />
             {(childrenOf.root || []).length === 0 ? (
               <p className="field__hint">אין עדיין תגובות.</p>
@@ -335,6 +372,7 @@ const EventPage = () => {
                     comment={c}
                     childrenOf={childrenOf}
                     onReply={addComment}
+                    onDelete={deleteComment}
                     replyingTo={replyingTo}
                     setReplyingTo={setReplyingTo}
                     depth={1}
