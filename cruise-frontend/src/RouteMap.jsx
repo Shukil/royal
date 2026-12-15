@@ -6,6 +6,7 @@ import { tripDays } from './tripDays';
 import { features, trip } from './tripSchedule';
 import { missingDays, routeStops, stopDates } from './routeMap';
 import { useUser } from './session';
+import PageTabs from './PageTabs';
 
 // מפת המסלול של הטיול שמוצג: העצירות לפי הסדר, עם קו ביניהן. מפות OpenStreetMap, בלי מפתח.
 // הדף נטען רק כשפותחים אותו (React.lazy), כדי ש-Leaflet לא יכביד על שאר האתר
@@ -47,6 +48,7 @@ const RouteMap = () => {
 
   return (
     <div className="page">
+      <PageTabs group="route" />
       <article className="card">
         <header className="card__header">
           <h1 className="card__title">מפת המסלול</h1>

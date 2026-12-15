@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  Backpack, BedDouble, Bug, CalendarDays, Camera, ClipboardCheck, ClipboardList, Compass, ConciergeBell, Download, FolderOpen, Globe, LifeBuoy, ListChecks, Luggage,
-  Map as MapIcon, MapPinned, Megaphone, MessageCircleQuestionMark, Printer, Ship, ShoppingBag, Smartphone, Users, Vote, Wrench,
+  Backpack, BedDouble, Bug, CalendarDays, Camera, ClipboardCheck, ClipboardList, Compass, Download, FolderOpen, Globe, LifeBuoy, ListChecks, Luggage,
+  Map as MapIcon, Megaphone, MessageCircleQuestionMark, Printer, Ship, ShoppingBag, Smartphone, Users, Vote, Wrench,
 } from 'lucide-react';
 import FamilyMark from './FamilyMark';
 import TripSwitcher from './TripSwitcher';
@@ -10,6 +10,7 @@ import { clearSession, useUser } from './session';
 import { isStandalone } from './installPrompt';
 import { features } from './tripSchedule';
 import { pathAllowed, tripWord } from './tripFeatures';
+import { inGroup, tabsFor } from './pageGroups';
 
 // הניווט של האתר: סרגל עליון. במחשב הקבוצות נפתחות כתפריטים מהסרגל;
 // בטלפון כפתור התפריט פותח מגירה מהצד עם אותן קבוצות.
@@ -25,9 +26,8 @@ const MENU_GROUPS = [
       { path: '/tasks', label: 'משימות', icon: ListChecks },
       { path: '/polls', label: 'סקרים', icon: Vote },
       { path: '/journal', label: 'יומן זיכרונות', icon: Camera },
-      { path: '/itinerary', label: 'המסלול שלנו', icon: MapIcon },
-      // מפה של העצירות לפי סדר הימים, בכל טיול (RouteMap.jsx)
-      { path: '/route', label: 'מפת המסלול', icon: MapPinned },
+      // רשימת ימי ההפלגה והמפה, כדף אחד עם לשוניות (pageGroups.js)
+      { group: 'route', label: 'המסלול', icon: MapIcon },
       { path: '/guides', label: 'מדריכי יעדים', icon: Compass },
     ],
   },
@@ -36,8 +36,8 @@ const MENU_GROUPS = [
     title: 'הספינה והחדר',
     items: [
       { path: '/odyssey', label: 'על האודיסי', icon: Ship },
-      { path: '/cabin', label: 'פרטי חדר', icon: BedDouble },
-      { path: '/cabin-checklist', label: 'צ\'ק ליסט חדר', icon: ConciergeBell },
+      // פרטי החדר והצ׳ק ליסט שלו, כדף אחד עם לשוניות
+      { group: 'cabin', label: 'החדר', icon: BedDouble },
     ],
   },
   {
@@ -82,6 +82,12 @@ const ADMIN_GROUP = {
 
 const isActivePath = (pathname, path) => pathname === path || pathname.startsWith(`${path}/`);
 
+// פריט של קבוצת דפים (pageGroups.js) מוביל ללשונית הראשונה שלה, ומסומן בכל אחת מהלשוניות
+const isActiveItem = (pathname, item) =>
+  item.group ? inGroup(pathname, item.group, features) : isActivePath(pathname, item.path);
+
+const withGroupPath = (item) => (item.group ? { ...item, path: tabsFor(item.group, features)[0]?.path } : item);
+
 // התפריט לפי הטיול שמוצג (tripFeatures.js): בטיול שאינו ההפלגה שלנו אין את הדפים שנכתבו לה
 // (האודיסי, המדריכים והמסלול), ובטיול שאינו הפלגה הקבוצה נקראת "החדר" והמילה "הפלגה" מתחלפת ב"טיול"
 const forTrip = (groups) => groups
@@ -89,7 +95,8 @@ const forTrip = (groups) => groups
     ...g,
     title: g.id === 'ship' && !features.cruise ? 'החדר' : g.title,
     items: g.items
-      .filter((item) => pathAllowed(item.path, features))
+      .map(withGroupPath)
+      .filter((item) => item.path && pathAllowed(item.path, features))
       .map((item) => (item.path === '/prepare' ? { ...item, label: `להתכונן ל${tripWord(features)}` } : item)),
   }))
   .filter((g) => g.items.length);
@@ -147,7 +154,7 @@ const Sidebar = () => {
     <Link
       to={item.path}
       className={className}
-      aria-current={isActivePath(location.pathname, item.path) ? 'page' : undefined}
+      aria-current={isActiveItem(location.pathname, item) ? 'page' : undefined}
       onClick={closeAll} // סגירת התפריט אחרי מעבר עמוד
     >
       <item.icon className="nav__icon" size={20} strokeWidth={1.9} aria-hidden="true" />
@@ -176,7 +183,7 @@ const Sidebar = () => {
         <nav className="topnav" aria-label="ניווט ראשי" ref={topnav}>
           {groups.map((group) => {
             const open = menu === group.id;
-            const current = group.items.some((item) => isActivePath(location.pathname, item.path));
+            const current = group.items.some((item) => isActiveItem(location.pathname, item));
             return (
               <div
                 key={group.id}

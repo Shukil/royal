@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { cabinType, deckOf, findCabin } from './cabins';
 import { firstNameOf, useUser } from './session';
+import PageTabs from './PageTabs';
 
 // מפת הסיפון של החדר (הסיפון לפי מספר החדר), או מפת הספינה אם עוד אין חדר
 const deckPlanUrl = (deck) =>
@@ -16,6 +17,7 @@ const CabinDetails = () => {
 
   return (
     <div className="page">
+      <PageTabs group="cabin" />
       <article className="card">
         <header className="card__header">
           <h1 className="card__title">פרטי החדר שלך</h1>
