@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import api from './api';
 import { tripDays } from './tripDays';
 import { dayLabel } from './planChecks';
@@ -110,4 +110,42 @@ export const useShoppingList = (userId) => {
   }, [userId]);
 
   return { items: mine ? state.items : [], loaded: mine, pending: mine && state.dirty, save };
+};
+
+// ===== הרשימה המשותפת של המשפחה =====
+// כל בני המשפחה בטיול רואים אותה ומסמנים בה. נשמרת רק בשרת, אז עובדת עם חיבור לאינטרנט
+export const useFamilyShopping = (userId) => {
+  const [state, setState] = useState({ items: [], family: null, loaded: false, error: false });
+
+  const fetchList = useCallback(() => api.get('/shopping-list/family').then(
+    ({ data }) => setState({ items: data.items, family: data.family, loaded: true, error: false }),
+    () => setState((s) => ({ ...s, loaded: true, error: true })),
+  ), []);
+
+  useEffect(() => {
+    if (!userId) return undefined;
+    let alive = true;
+    const load = () => api.get('/shopping-list/family').then(
+      ({ data }) => alive && setState({ items: data.items, family: data.family, loaded: true, error: false }),
+      () => alive && setState((s) => ({ ...s, loaded: true, error: true })),
+    );
+    load();
+    window.addEventListener('online', load);
+    return () => {
+      alive = false;
+      window.removeEventListener('online', load);
+    };
+  }, [userId]);
+
+  // כל שינוי מחזיר את הרשימה המעודכנת, כולל מה שבני משפחה אחרים הוסיפו בינתיים
+  const apply = useCallback(async (request) => {
+    const { data } = await request;
+    setState((s) => ({ ...s, items: data.items, error: false }));
+  }, []);
+
+  const add = useCallback((item) => apply(api.post('/shopping-list/family', item)), [apply]);
+  const toggle = useCallback((item) => apply(api.put(`/shopping-list/family/${item.id}`, { bought: !item.bought })), [apply]);
+  const remove = useCallback((item) => apply(api.delete(`/shopping-list/family/${item.id}`)), [apply]);
+
+  return { ...state, reload: fetchList, add, toggle, remove };
 };
