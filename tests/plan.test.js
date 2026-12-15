@@ -150,3 +150,23 @@ test('"אני מצטרף": נכנסים ויוצאים, רואים מי בפני
   assert.equal((await yoni.as('put', `/api/plan/${DAY_F}/0123456789abcdef01234567/join`).send({ join: true })).status, 404);
   assert.equal((await api().put(`/api/plan/${DAY_F}/${id}/join`).send({ join: true })).status, 401);
 });
+
+test('עדכון ומחיקה של פריט שיש בו מצטרפים עובדים כרגיל', async () => {
+  const PlanItem = require('../models/PlanItem');
+  const me = await signUp();
+  const other = await signUp();
+  const date = require('../utils/trip').PLAN_DAYS[0];
+  const created = await me.as('post', `/api/plan/${date}`).send({ title: 'שייט', start: '10:00' });
+  const id = created.body.items.find((i) => i.title === 'שייט').id;
+  await other.as('put', `/api/plan/${date}/${id}/join`).send({ join: true });
+
+  const edited = await me.as('put', `/api/plan/${date}/${id}`).send({ title: 'שייט שקיעה', start: '17:30' });
+  assert.equal(edited.status, 200);
+  const item = edited.body.items.find((i) => i.id === id);
+  assert.equal(item.start, '17:30');
+  assert.equal(item.joiners.length, 1);
+
+  const removed = await me.as('delete', `/api/plan/${date}/${id}`);
+  assert.equal(removed.status, 200);
+  assert.equal(await PlanItem.countDocuments({ _id: id }), 0);
+});

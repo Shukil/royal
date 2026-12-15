@@ -5,6 +5,8 @@ const User = require('../models/User');
 const { tripUsers } = require('../utils/members');
 const auth = require('../middleware/auth');
 const trip = require('../utils/trip');
+const { notify } = require('../utils/push');
+const { planChange, shortDate } = require('../utils/planChange');
 const router = express.Router();
 
 const MAX_TITLE = 120;
@@ -113,6 +115,18 @@ router.put('/:date/:id', async (req, res) => {
   );
   if (!item) return res.status(404).json(NOT_FOUND);
   res.json({ items: await dayItems(req.params.date, req.user) });
+
+  // התראה למי שהצטרף לפריט, כשהשעה או הפרטים השתנו (utils/planChange.js). מי שעדכן לא מקבל
+  const change = planChange(item, fields);
+  if (change && item.joiners?.length) {
+    notify({
+      to: item.joiners,
+      except: req.user._id,
+      title: `📋 שינוי בתוכנית ${shortDate(item.date)}: ${fields.title}`,
+      body: `${change} · עדכן/ה: ${req.user.firstName}`,
+      url: `/plan?day=${item.date}`,
+    });
+  }
 });
 
 // "אני מצטרף" / "לא מצטרף". withFamily: גם כל בני המשפחה הרשומים באתר
@@ -132,8 +146,19 @@ router.put('/:date/:id/join', async (req, res) => {
 
 router.delete('/:date/:id', async (req, res) => {
   if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(404).json(NOT_FOUND);
-  await PlanItem.deleteOne({ _id: req.params.id, date: req.params.date });
+  const item = await PlanItem.findOneAndDelete({ _id: req.params.id, date: req.params.date });
   res.json({ items: await dayItems(req.params.date, req.user) });
+
+  // מי שהצטרף לפריט שנמחק מקבל התראה
+  if (item?.joiners?.length) {
+    notify({
+      to: item.joiners,
+      except: req.user._id,
+      title: `📋 ירד מהתוכנית ${shortDate(item.date)}: ${item.title}`,
+      body: `${item.start} · מחק/ה: ${req.user.firstName}`,
+      url: `/plan?day=${item.date}`,
+    });
+  }
 });
 
 module.exports = router;
