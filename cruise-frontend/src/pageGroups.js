@@ -12,13 +12,14 @@ export const PAGE_GROUPS = {
       { path: '/route', label: 'מפה' },
     ],
   },
-  // כל מה שצריך לסגור לפני הטיול: המשימות המשותפות, הרשימה האישית והמסמכים
+  // כל מה שצריך לסגור לפני הטיול: המשימות המשותפות, הרשימה האישית, המסמכים והטיסות והלינה של המשפחה
   prep: {
     title: 'הכנות',
     tabs: [
       { path: '/tasks', label: 'משימות' },
       { path: '/personal-checklist', label: 'הצ׳ק ליסט שלי' },
       { path: '/documents', label: 'מסמכים' },
+      { path: '/travel', label: 'טיסות ולינה' },
     ],
   },
   cabin: {

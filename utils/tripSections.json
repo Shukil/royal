@@ -4,6 +4,7 @@
   { "key": "tasks", "label": "משימות", "paths": ["/tasks"] },
   { "key": "checklist", "label": "צ׳ק ליסט אישי", "paths": ["/personal-checklist"] },
   { "key": "documents", "label": "מסמכים", "paths": ["/documents"] },
+  { "key": "travel", "label": "טיסות ולינה", "paths": ["/travel"] },
   { "key": "polls", "label": "סקרים", "paths": ["/polls"] },
   { "key": "journal", "label": "יומן זיכרונות", "paths": ["/journal"] },
   { "key": "map", "label": "מפת המסלול", "paths": ["/route"] },
