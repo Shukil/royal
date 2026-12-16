@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import api from './api';
 import { useUser } from './session';
 import { buildSheet } from './printSheet';
-import { firstDay, lastDay, fullDate } from './tripSchedule';
+import { firstDay, lastDay, fullDate, features } from './tripSchedule';
+import { pathAllowed } from './tripFeatures';
+import { travelLine } from './travel';
 
-// דף לגיבוי בהדפסה: הימים, שעות החזרה לספינה (בהפלגה), החדר שלי, הטיסות של המשפחה ומספרי הטלפון החשובים,
+// דף לגיבוי בהדפסה: הימים, שעות החזרה לספינה (בהפלגה), החדר שלי, הטיסות והלינה של המשפחה ומספרי הטלפון החשובים,
 // לכל טיול לפי הסוג שלו (printSheet.js),
 // על דף A4 אחד. מדפיסים, או שומרים כ-PDF בטלפון, למקרה שהטלפון נגמר, נגנב או בלי קליטה.
 // הנתונים מהשרת (הלו״ז והפרטים לצ׳אט) נשמרים גם בלי אינטרנט, אז הדף עובד גם על הספינה
@@ -13,11 +15,14 @@ const PrintBackup = () => {
   const [events, setEvents] = useState(null);
   const [info, setInfo] = useState(null);
   const [missing, setMissing] = useState(false);
+  // הטיסות והלינה של המשפחה מהדף "טיסות ולינה" (Travel.jsx)
+  const [travel, setTravel] = useState([]);
 
   useEffect(() => {
     let alive = true;
-    Promise.allSettled([api.get('/events'), api.get('/helper/info')]).then(([ev, inf]) => {
+    Promise.allSettled([api.get('/events'), api.get('/helper/info'), api.get('/travel')]).then(([ev, inf, tr]) => {
       if (!alive) return;
+      setTravel(tr.status === 'fulfilled' ? tr.value.data.items.filter((i) => i.mine) : []);
       setEvents(ev.status === 'fulfilled' ? ev.value.data.events : []);
       setInfo(inf.status === 'fulfilled' ? inf.value.data : null);
       setMissing(ev.status === 'rejected' || inf.status === 'rejected');
@@ -72,6 +77,19 @@ const PrintBackup = () => {
                 {sheet.flights.map((f) => (
                   <li key={`${f.date}-${f.time}-${f.title}`}>
                     {f.title} · {f.date}{f.time && <> · <span dir="ltr">{f.time}</span></>}{f.note && <> · {f.note}</>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {travel.length > 0 && pathAllowed('/travel', features) && (
+            <section>
+              <h2 className="print-sheet__title">🧳 טיסות ולינה</h2>
+              <ul className="print-sheet__list">
+                {travel.map((t) => (
+                  <li key={t.id}>
+                    {travelLine(t)}{t.confirmation && <> · הזמנה <span dir="ltr">{t.confirmation}</span></>}
                   </li>
                 ))}
               </ul>

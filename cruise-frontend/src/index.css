@@ -42,3 +42,4 @@
 @import './styles/memory-book.css'; /* ספר זיכרונות להדפסה (MemoryBook.jsx) */
 @import './styles/shopping.css'; /* מזכרות וקניות (ShoppingList.jsx) */
 @import './styles/trips.css'; /* הטיולים שלי ומעבר בין טיולים (MyTrips.jsx, Join.jsx, TripSwitcher.jsx) */
+@import './styles/travel.css'; /* טיסות ולינה (Travel.jsx, TravelNow.jsx) */

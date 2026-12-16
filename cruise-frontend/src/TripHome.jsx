@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { at, findTripDay, useTripClock } from './tripDays';
 import TripNumbers from './TripNumbers';
 import QuickLinks from './QuickLinks';
+import TravelNow from './TravelNow';
 import { dateRangeLabel, features, firstDay, lastDay, trip } from './tripSchedule';
 import { KIND_LABELS } from './tripFeatures';
 
@@ -48,6 +49,7 @@ const TripHome = () => {
         </article>
       )}
 
+      <TravelNow />
       <QuickLinks />
     </div>
   );

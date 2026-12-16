@@ -15,7 +15,7 @@ describe('pageGroups', () => {
   });
 
   it('groups tasks, the personal checklist and documents as preparations', () => {
-    expect(tabsFor('prep', other).map((t) => t.path)).toEqual(['/tasks', '/personal-checklist', '/documents']);
+    expect(tabsFor('prep', other).map((t) => t.path)).toEqual(['/tasks', '/personal-checklist', '/documents', '/travel']);
     expect(inGroup('/documents', 'prep', other)).toBe(true);
   });
 

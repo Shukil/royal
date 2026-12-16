@@ -53,6 +53,7 @@ const AdminHome = lazy(() => import('./AdminHome'));
 const AdminReadiness = lazy(() => import('./AdminReadiness'));
 const AdminTrips = lazy(() => import('./AdminTrips'));
 const Documents = lazy(() => import('./Documents'));
+const Travel = lazy(() => import('./Travel'));
 // החיפוש טוען את תוכן כל הדפים, אז גם הוא נטען רק כשנכנסים אליו
 const Search = lazy(() => import('./Search'));
 const PrepareOffline = lazy(() => import('./PrepareOffline'));
@@ -273,6 +274,7 @@ const AppLayout = () => {
               <Route path="/updates" element={<Updates />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/documents" element={onlyFor('/documents', <Documents />)} />
+              <Route path="/travel" element={onlyFor('/travel', <Travel />)} />
               <Route path="/admin" element={<AdminHome />} />
               <Route path="/admin/families" element={<AdminFamilies />} />
               <Route path="/admin/announcements" element={<AdminAnnouncements />} />
