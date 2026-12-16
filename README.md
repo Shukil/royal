@@ -144,13 +144,14 @@ Open `http://localhost:5173`. Without `VITE_API_URL` the site talks to the produ
 ## Tests and CI
 
 ```bash
+npm run lint                  # server lint (ESLint)
 npm test                      # API tests against an in-memory MongoDB
 cd cruise-frontend && npm run lint && npm run build
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push to `main` and every pull request:
 
-- API tests (`npm test`)
+- Server lint (`npm run lint`) and API tests (`npm test`)
 - Site lint and production build
 - `npm audit` of production dependencies in both packages, failing on high severity. It also runs weekly, since new vulnerabilities appear without code changes.
 
