@@ -18,6 +18,9 @@ let mongo;
 before(async () => {
   mongo = await MongoMemoryServer.create();
   await mongoose.connect(mongo.getUri());
+  // ההפלגה כטיול הראשי במסד, כמו שהשרת עושה בהפעלה (server.js)
+  await require('../utils/primaryTrip').ensurePrimaryTrip();
+  await require('../utils/currentTrip').load();
   // נתוני הטיול לדוגמה (משפחות, חדרים וטיסות מומצאים), כמו שהשרת האמיתי מקבל מהמסד
   await require('../utils/tripData').importTripData(require('../trip-data.example.json'));
   await require('../utils/families').setupFamilies();
@@ -45,4 +48,16 @@ const signUp = async ({ firstName = 'בודק', lastName = 'בדיקות', email
   return { token, user, email: mail, password, as };
 };
 
-module.exports = { api, signUp };
+// משנה את הפרטים של משתמשים בהפלגה (משפחה, חדר, מנהל משפחה), כמו מנהל בדף ניהול המשפחות.
+// who: מזהה, מייל, או רשימה שלהם
+const setMember = async (who, fields) => {
+  const User = require('../models/User');
+  const TripMember = require('../models/TripMember');
+  const ids = await Promise.all([].concat(who).map(async (x) => (
+    String(x).includes('@') ? (await User.findOne({ email: x }).select('_id').lean())._id : x
+  )));
+  const trip = require('../utils/currentTrip').primaryTrip()._id;
+  await TripMember.updateMany({ trip, user: { $in: ids } }, { $set: fields });
+};
+
+module.exports = { api, signUp, setMember };

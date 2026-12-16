@@ -28,7 +28,7 @@ router.get('/:file', async (req, res, next) => {
   const feed = await CalendarFeed.findOne({ tokenHash: hashOf(m[1]) }).setOptions({ allTrips: true }).lean();
   if (!feed) return res.status(404).type('text/plain').send('not found');
 
-  // הטיול של הקישור. טיול שנמחק, או בלי טיול במסד (מצב קובץ): בלי הקשר של טיול
+  // הטיול של הקישור. טיול שנמחק: 404. קישור ישן שנוצר בלי טיול: ההפלגה (הטיול הראשי)
   const trip = feed.trip ? await currentTrip.byId(feed.trip) : null;
   if (feed.trip && !trip) return res.status(404).type('text/plain').send('not found');
 

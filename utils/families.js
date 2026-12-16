@@ -11,7 +11,7 @@ const { isSiteAdmin, tripUsers } = require('./members');
 const EMPTY = { labels: {}, byLastName: new Map() };
 let byTrip = new Map();
 
-// המפתח של הטיול בזיכרון. נתונים בלי טיול (לפני המעבר, ובבדיקות) הם של "file"
+// המפתח של הטיול בזיכרון (נתון בלי טיול, שלא אמור להיות, נשמר תחת "file")
 const tripKey = (id) => (id ? String(id) : 'file');
 const current = () => byTrip.get(tripKey(currentTrip.id())) || EMPTY;
 

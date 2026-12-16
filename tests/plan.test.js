@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { api, signUp } = require('./helpers');
+const { api, signUp, setMember } = require('./helpers');
 const { PLAN_DAYS } = require('../utils/trip');
 
 // כל בדיקה ביום משלה בתוכנית, כדי שלא יתערבבו פריטים
@@ -112,14 +112,13 @@ test('עריכה ומחיקה רק של פריט שקיים באותו יום', 
 });
 
 test('"אני מצטרף": נכנסים ויוצאים, רואים מי בפנים, ואפשר לצרף את כל המשפחה', async () => {
-  const User = require('../models/User');
   const DAY_F = PLAN_DAYS[5];
   const dana = await signUp({ firstName: 'דנה', lastName: 'מצטרפת' });
   const yoni = await signUp({ firstName: 'יוני', lastName: 'מצטרף' });
   const kid = await signUp({ firstName: 'ילד', lastName: 'מצטרף' });
   const stranger = await signUp({ firstName: 'זר', lastName: 'אחר' });
-  await User.updateMany({ _id: { $in: [dana.user.id, kid.user.id] } }, { family: 'join-test' });
-  await User.updateMany({ _id: { $in: [yoni.user.id, stranger.user.id] } }, { family: 'join-other' });
+  await setMember([dana.user.id, kid.user.id], { family: 'join-test' });
+  await setMember([yoni.user.id, stranger.user.id], { family: 'join-other' });
 
   const { body } = await dana.as('post', `/api/plan/${DAY_F}`).send(item({ title: 'שנירקול' }));
   const id = body.items[0].id;

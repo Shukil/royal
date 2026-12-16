@@ -5,22 +5,20 @@ const TripMember = require('../models/TripMember');
 const currentTrip = require('./currentTrip');
 
 // מי חבר באיזה טיול (models/TripMember.js), והפרטים של כל אחד בטיול הנוכחי.
-//
-// "מצב קובץ": כל עוד אין טיול במסד (בבדיקות הישנות, ולפני המעבר הראשון) יש טיול אחד, כולם חברים בו,
-// והפרטים (משפחה, חדר, מנהל משפחה, הרשימות האישיות) נשמרים אצל המשתמש עצמו, כמו קודם.
-//
-// כשיש טיול במסד, החברות בכל טיול שמורה ברשומה משלה. כל המשתמשים קיבלו רשומות בסקריפט המעבר
-// (המעבר הורץ ב-13.12.2026), ומי שנרשם או מצטרף מקבל רשומה מיד.
+// החברות בכל טיול שמורה ברשומה משלה, עם המשפחה, החדר וההרשאות של האדם באותו טיול.
+// כל המשתמשים הוותיקים קיבלו רשומות במעבר של 13.12.2026, ומי שנרשם או מצטרף מקבל רשומה מיד.
 // משתמש בלי אף רשומה לא חבר באף טיול
 
 const UNASSIGNED = 'לא שויך';
-// הפרטים של אדם בטיול. אותם שמות שדות אצל המשתמש (מצב קובץ) ובחברות
+// הפרטים של אדם בטיול (בחברות)
 const MEMBER_KEYS = ['family', 'cabinNumber', 'isAdmin', 'personalChecklist', 'shoppingList', 'readiness'];
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // "YYYY-MM-DD" בשעון ישראל
 const israelDate = (ms = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(ms);
 
+// עד שהטיול הראשי נטען מהמסד (השניות הראשונות אחרי הפעלת השרת) אין לו מזהה.
+// נשאר רק בשביל routes/auth.js, ויימחק משם אחרי שההתחברות עם גוגל תמוזג
 const fileMode = () => !currentTrip.primaryTrip()._id;
 const sameId = (a, b) => Boolean(a) && Boolean(b) && String(a) === String(b);
 
@@ -44,7 +42,6 @@ const overlay = (user, member) => ({
 
 // כל החברויות הפעילות של המשתמש: [{ member, trip }] (trip מ-currentTrip.byId)
 const membershipsOf = async (user) => {
-  if (fileMode()) return [];
   const active = await TripMember.find({ user: user._id, removedAt: null }).lean();
   const list = await Promise.all(active.map(async (member) => ({ member, trip: await currentTrip.byId(member.trip) })));
   return list.filter((x) => x.trip);
@@ -99,12 +96,6 @@ const memberMap = async (memberFilter = {}) => {
 // במקום User.find לאנשים של הטיול: רק חברי הטיול הנוכחי, עם הפרטים שלהם בטיול.
 // filter יכול לכלול שדות של המשתמש (_id, firstName, pushPrefs...) ושל החברות (family, cabinNumber...)
 const tripUsers = async (filter = {}, { select = '', sort = null } = {}) => {
-  if (fileMode()) {
-    let query = User.find(filter);
-    if (select) query = query.select(select);
-    if (sort) query = query.sort(sort);
-    return query.lean();
-  }
   const { member, user } = splitFilter(filter);
   const members = await memberMap(member);
   if (!members.size) return [];
@@ -121,7 +112,6 @@ const tripUsers = async (filter = {}, { select = '', sort = null } = {}) => {
 
 // המשפחה של כל אחד בטיול הנוכחי, למשתמשים שנטענו בדרך אחרת (למשל populate)
 const withTripFamilies = async (users) => {
-  if (fileMode()) return users;
   const members = await memberMap();
   return users.map((u) => (u && u._id ? { ...u, family: members.get(String(u._id))?.family ?? null } : u));
 };
@@ -129,20 +119,16 @@ const withTripFamilies = async (users) => {
 // ===== הפרטים של המשתמש המחובר בטיול הנוכחי =====
 
 // השדות של המשתמש בטיול הנוכחי (למשל personalChecklist)
-const myMember = async (userId, select) => {
-  if (fileMode()) return User.findById(userId).select(select).lean();
-  return TripMember.findOne({ trip: currentTrip.id(), user: userId, removedAt: null }).select(select).lean();
-};
+const myMember = async (userId, select) =>
+  TripMember.findOne({ trip: currentTrip.id(), user: userId, removedAt: null }).select(select).lean();
 
 // עדכון של השדות של משתמש בטיול הנוכחי. מחזיר את הרשומה אחרי העדכון (עם select), או null
-const updateMember = async (userId, update, select) => {
-  if (fileMode()) return User.findByIdAndUpdate(userId, update, { returnDocument: 'after' }).select(select).lean();
-  return TripMember.findOneAndUpdate(
+const updateMember = async (userId, update, select) =>
+  TripMember.findOneAndUpdate(
     { trip: currentTrip.id(), user: userId, removedAt: null },
     update,
     { returnDocument: 'after' },
   ).select(select).lean();
-};
 
 // ===== הצטרפות לטיול =====
 
@@ -180,12 +166,10 @@ const isEnvCode = (code) => {
 const inviteCodeOf = (trip) => trip?.inviteCode || (!trip?._id || currentTrip.isPrimary(trip._id) ? process.env.INVITE_CODE || null : null);
 
 // לאן הקוד מזמין: { trip, family, familyLabel }, או null. קוד של טיול מזמין לטיול (family: null),
-// וקוד של משפחה (Family.inviteCode) מזמין לטיול של המשפחה ולמשפחה עצמה.
-// בלי טיול במסד, הקוד הישן מזמין לטיול שמהקובץ
+// וקוד של משפחה (Family.inviteCode) מזמין לטיול של המשפחה ולמשפחה עצמה
 const inviteTarget = async (code) => {
   if (!normalizeCode(code)) return null;
   if (isEnvCode(code)) return { trip: currentTrip.primaryTrip(), family: null, familyLabel: null };
-  if (fileMode()) return null;
   const Trip = require('../models/Trip');
   const doc = await Trip.findOne({ inviteCode: normalizeCode(code) }).select('_id').lean();
   if (doc) {

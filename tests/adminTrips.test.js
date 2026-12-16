@@ -4,7 +4,6 @@ const { api, signUp } = require('./helpers');
 const Trip = require('../models/Trip');
 const TripMember = require('../models/TripMember');
 const currentTrip = require('../utils/currentTrip');
-const { migrateToTrips } = require('../utils/tripMigration');
 
 // מסך ניהול הטיולים (routes/adminTrips.js): רק מנהלי אתר יוצרים ועורכים טיולים,
 // טיול חדש לא משנה את מה שמוצג באתר, ובהפלגה (הטיול שמוצג) אפשר לשנות רק טקסט ושעות. הבדיקות רצות לפי הסדר
@@ -36,9 +35,7 @@ const editable = (trip) => ({
   })),
 });
 
-test('לפני הכול: ההפלגה עוברת למסד כמו באתר האמיתי', async () => {
-  await migrateToTrips({ apply: true });
-  await currentTrip.load();
+test('לפני הכול: ההפלגה במסד כמו באתר האמיתי', async () => {
   assert.ok(currentTrip.id());
 });
 

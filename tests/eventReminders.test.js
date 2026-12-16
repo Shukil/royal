@@ -1,6 +1,6 @@
 const { test, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { api, signUp } = require('./helpers');
+const { api, signUp, setMember } = require('./helpers');
 const Event = require('../models/Event');
 const User = require('../models/User');
 const ReminderLog = require('../models/ReminderLog');
@@ -93,8 +93,8 @@ test('people who can no longer see the event, or turned reminders off, are skipp
   const inFamily = await signUp();
   const left = await signUp();
   const quiet = await signUp();
-  await User.updateMany({ _id: { $in: [inFamily.user.id, quiet.user.id] } }, { family: 'alon' });
-  await User.updateOne({ _id: left.user.id }, { family: 'barak' });
+  await setMember([inFamily.user.id, quiet.user.id], { family: 'alon' });
+  await setMember(left.user.id, { family: 'barak' });
   await User.updateOne({ _id: quiet.user.id }, { 'pushPrefs.reminders': false });
   const ev = await makeEvent({
     type: 'family',
@@ -214,9 +214,9 @@ test('near all-aboard time, family admins hear who in their family is not marked
   const dad = await signUp({ firstName: 'אבא' });
   const other = await signUp({ firstName: 'שכן' });
   // משפחות נפרדות לבדיקה הזו, כדי שמשתמשים מבדיקות קודמות לא ייכנסו
-  await User.updateMany({ _id: { $in: [mom.user.id, kid.user.id, dad.user.id] } }, { family: 'late-a' });
-  await User.updateOne({ _id: mom.user.id }, { isAdmin: true });
-  await User.updateMany({ _id: other.user.id }, { family: 'late-b' });
+  await setMember([mom.user.id, kid.user.id, dad.user.id], { family: 'late-a' });
+  await setMember(mom.user.id, { isAdmin: true });
+  await setMember(other.user.id, { family: 'late-b' });
   await markAboard('2027-08-19', mom, dad, other);
 
   const early = collect();
@@ -239,7 +239,7 @@ test('near all-aboard time, family admins hear who in their family is not marked
 test('a family without an admin warns the members already aboard', async () => {
   const a = await signUp({ firstName: 'רון' });
   const b = await signUp({ firstName: 'גל' });
-  await User.updateMany({ _id: { $in: [a.user.id, b.user.id] } }, { family: 'late-c', isAdmin: false });
+  await setMember([a.user.id, b.user.id], { family: 'late-c', isAdmin: false });
   const { sent, send } = collect();
   // יום אחר מהבדיקה הקודמת (נאפולי, +02:00), כי כל יום נשלח פעם אחת
   await markAboard('2027-08-21', a);
@@ -253,8 +253,8 @@ test('a family without an admin warns the members already aboard', async () => {
 test('when the site admin turns back-to-ship alerts off, no reminders or late alerts go out, and on brings them back', async () => {
   const me = await signUp({ firstName: 'שוקי' });
   const kid = await signUp({ firstName: 'נועם' });
-  await User.updateMany({ _id: { $in: [me.user.id, kid.user.id] } }, { family: 'late-d' });
-  await User.updateOne({ _id: me.user.id }, { isAdmin: true });
+  await setMember([me.user.id, kid.user.id], { family: 'late-d' });
+  await setMember(me.user.id, { isAdmin: true });
   await markAboard('2027-08-19', me);
 
   await setBackAlerts(false, me.user.id);

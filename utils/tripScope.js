@@ -11,7 +11,6 @@ const { tripStore, inRequest } = require('./tripContext');
 //   allTrips: true באפשרויות (Model.find().setOptions({ allTrips: true })).
 // - בקשה בלי הקשר של טיול (נתיב בלי התחברות) שנוגעת בנתוני טיול בלי allTrips נכשלת (שגיאת שרת),
 //   במקום לקבל את הנתונים של כל הטיולים. כך נתיב חדש ששכח את middleware/auth.js לא חושף כלום.
-// כל עוד אין טיול במסד (לפני סקריפט המעבר, ובבדיקות הישנות) אין סינון והשדה נשאר ריק
 
 // שאילתה על נתוני טיול בבקשה שאין לה הקשר של טיול (utils/tripContext.js)
 class TripScopeError extends Error {
@@ -21,15 +20,15 @@ class TripScopeError extends Error {
   }
 }
 
-// עוצר שאילתה על נתוני טיול בבקשה בלי הקשר של טיול. בלי טיול במסד (מצב קובץ) יש רק טיול אחד, ואין מה לעצור
+// עוצר שאילתה על נתוני טיול בבקשה בלי הקשר של טיול
 const mustHaveTrip = (model, options) => {
-  if (options?.allTrips || tripStore() || !inRequest() || !currentTrip.primaryTrip()._id) return;
+  if (options?.allTrips || tripStore() || !inRequest()) return;
   throw new TripScopeError(model);
 };
 
 const hasTrip = (obj) => Boolean(obj) && Object.prototype.hasOwnProperty.call(obj, 'trip');
 
-// הטיול שהשאילתות מסוננות אליו עכשיו, או null (אין הקשר של טיול, או שאין טיול במסד)
+// הטיול שהשאילתות מסוננות אליו עכשיו, או null (אין הקשר של טיול)
 const scopeId = () => (tripStore() ? currentTrip.id() : null);
 
 // מוסיף את הטיול ל-update של upsert, רק למסמך שנוצר ($setOnInsert), ורק כשהשאילתה או ה-update לא קובעים טיול

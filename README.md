@@ -76,7 +76,7 @@ Security notes: rate-limited login and password reset, JWTs that are invalidated
 ├── models/                # Mongoose models
 ├── middleware/            # Auth, admin checks, rate limits, error handler
 ├── utils/                 # Trip dates, families and cabins, mailer, push, task reminders, data import
-│   └── tripSchedule.json  # The cruise as the first trip: days, ports, times; also the fallback before migration
+│   └── tripSchedule.json  # The cruise as the first trip: days, ports, times. The server creates it in a new database
 ├── scripts/
 │   ├── seed-trip-data.js  # Loads families, cabins and flights into the database
 ├── trip-data.example.json # Made-up example trip data (also used by the tests)

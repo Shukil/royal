@@ -1,13 +1,12 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { api, signUp } = require('./helpers');
-const User = require('../models/User');
+const { api, signUp, setMember } = require('./helpers');
 const { resultText } = require('../routes/polls');
 
 // כל השמות והמשפחות כאן מומצאים (trip-data.example.json)
 const inFamily = async (family, fields) => {
   const u = await signUp(fields);
-  await User.updateOne({ _id: u.user.id }, { family });
+  await setMember(u.user.id, { family });
   return u;
 };
 
