@@ -6,8 +6,7 @@ const mongoose = require('mongoose');
 // מנהלי האתר (ADMIN_EMAILS) הם מנהלים בכל טיול שהם חברים בו.
 // מי שהוסר מהטיול נשאר כאן עם removedAt, ולא רואה את הטיול (utils/members.js).
 //
-// לפני סקריפט המעבר (scripts/migrate-members.js) אין כאן אף רשומה: מי שאין לו אף רשומה נחשב חבר
-// בטיול הראשי (ההפלגה) עם הפרטים ששמורים אצלו ב-User, כך שאף אחד לא מאבד גישה עד שהמעבר רץ
+// הנוסעים שנרשמו לפני החברויות קיבלו כאן רשומה במעבר של 13.12.2026
 const memberSchema = new mongoose.Schema({
   trip: { type: mongoose.Schema.Types.ObjectId, ref: 'Trip', required: true },
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },

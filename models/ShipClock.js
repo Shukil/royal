@@ -11,7 +11,7 @@ const shipClockSchema = new mongoose.Schema({
 });
 
 // שייך לטיול (שדה trip, utils/tripScope.js)
-// ייחודי בתוך כל טיול (האינדקס הישן, בלי הטיול, נמחק בסקריפט המעבר scripts/migrate-members.js)
+// ייחודי בתוך כל טיול (האינדקס הישן, בלי הטיול, נמחק במעבר של 13.12.2026)
 shipClockSchema.index({ trip: 1, date: 1 }, { unique: true });
 shipClockSchema.plugin(tripScope);
 
