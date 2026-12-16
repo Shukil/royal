@@ -15,12 +15,12 @@
 }
 .shopping__title {
   margin: 0 0 0.4rem;
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
 }
 .shopping__meta {
   display: block;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 /* מעבר בין הרשימה שלי לרשימה של המשפחה */

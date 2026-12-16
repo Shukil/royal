@@ -27,7 +27,7 @@
 }
 .admin-family__title {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: var(--text-xl);
 }
 .admin-family__head .plan-badge {
   margin-inline-start: 0;
@@ -36,7 +36,7 @@
   display: flex;
   gap: 1rem;
   margin-inline-start: auto;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 .admin-family__delete {
   color: var(--danger);
@@ -78,7 +78,7 @@
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   cursor: pointer;
   opacity: 0.65;
 }
@@ -96,7 +96,7 @@
 }
 .admin-member__email {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   text-align: right;
   overflow-wrap: anywhere;
 }
@@ -107,13 +107,13 @@
 }
 .admin-member__label {
   color: var(--muted);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
 }
 .admin-member__admin {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   cursor: pointer;
   white-space: nowrap;
 }
@@ -195,7 +195,7 @@
   flex-wrap: wrap;
   gap: 0.3rem 1rem;
   margin: 0.35rem 0 0.2rem;
-  font-size: 0.92rem;
+  font-size: var(--text-md);
 }
 .readiness__ok {
   color: var(--success, #1b7f3b);
@@ -219,7 +219,7 @@
 }
 .admin-switch__title {
   margin: 0 0 0.25rem;
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
   color: var(--heading);
 }
 .admin-switch .field__hint {
@@ -385,7 +385,7 @@
 }
 .admin-home__tile small {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 /* קישור חזרה לכלי הניהול, בראש כל דף ניהול (AdminBack.jsx) */
 .admin-back {
@@ -428,5 +428,5 @@
 
 .family-invite__label {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }

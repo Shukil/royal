@@ -15,7 +15,7 @@
   padding: 0.5rem 0.85rem;
   border-radius: var(--radius-md);
   background: var(--gold-soft);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 .today__head {
   display: grid;
@@ -48,7 +48,7 @@
   background: var(--info-bg);
 }
 .today__status-title {
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
   color: var(--heading);
 }
 .today__status--ok {
@@ -88,7 +88,7 @@
   display: grid;
   gap: 0.2rem;
   margin: 0;
-  font-size: 0.92rem;
+  font-size: var(--text-md);
 }
 .notify__actions {
   display: flex;
@@ -105,7 +105,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 .notify__pref input {
   margin-top: 0.2rem;
@@ -141,10 +141,10 @@
   justify-self: start;
 }
 .ship-distance__main {
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
 }
 .ship-distance__hint {
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 .ship-distance__status {
@@ -160,18 +160,18 @@
 .ship-distance__title,
 .aboard__title {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
 }
 .meeting__place,
 .meeting__meta {
   margin: 0;
 }
 .meeting__place {
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 .meeting__meta {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 .meeting__form {
   display: flex;
@@ -199,7 +199,7 @@
   border-radius: var(--radius-pill);
   background: var(--sea-soft);
   color: var(--accent-text);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 .aboard__group {
@@ -209,7 +209,7 @@
 .aboard__family {
   margin: 0.25rem 0 0;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 .aboard__list {
   list-style: none;
@@ -247,14 +247,14 @@
 }
 .aboard__status {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 .aboard__person--late .aboard__status {
   color: inherit;
 }
 .aboard__undo {
   margin-inline-start: auto;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 .ship-clock {
   display: grid;
@@ -263,7 +263,7 @@
 .ship-clock__text {
   margin: 0;
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: var(--text-md);
 }
 .ship-clock__edit {
   display: grid;
@@ -290,9 +290,6 @@
   border: 0;
   cursor: pointer;
 }
-.link-btn:focus-visible {
-  box-shadow: var(--focus);
-}
 .today__clocks {
   display: flex;
   flex-wrap: wrap;
@@ -306,7 +303,7 @@
 }
 .today__subtitle {
   margin: 0;
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
   color: var(--heading);
 }
 .today__empty {
@@ -346,7 +343,7 @@
 }
 .today__event-where {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-weight: 400;
 }
 .today__links {
@@ -365,7 +362,7 @@
 .today__fineprint {
   margin: 0;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
 }
 .today__nowrap {
   white-space: nowrap;
@@ -379,7 +376,7 @@
   background: var(--danger-bg);
 }
 .today__sos-title {
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
   color: var(--danger);
 }
 .today__sos-list {
@@ -392,7 +389,7 @@
 .today__sos-number {
   margin-inline-end: 0.35rem;
   color: var(--danger);
-  font-size: 1.6rem;
+  font-size: var(--text-3xl);
   font-weight: 800;
   text-decoration: none;
 }
@@ -451,6 +448,6 @@
 }
 .port-checklist__hint {
   display: block;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   opacity: 0.75;
 }

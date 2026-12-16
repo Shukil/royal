@@ -7,11 +7,11 @@
 }
 .field__label {
   font-weight: 500;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
 }
 .field__hint {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .input {
@@ -82,7 +82,7 @@
 .alert {
   padding: 0.75rem 1rem;
   border-radius: var(--radius-md);
-  font-size: 0.95rem;
+  font-size: var(--text-md);
   border: 1px solid;
 }
 .alert--error {

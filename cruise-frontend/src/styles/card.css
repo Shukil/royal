@@ -34,7 +34,7 @@
   padding: 0.1rem 0.5rem;
   border-radius: var(--radius-sm);
   background: rgba(10, 30, 56, 0.6);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   color: #fff;
 }
 .card__title {
@@ -47,7 +47,7 @@
   color: rgba(255, 255, 255, 0.95);
   margin-top: 0.6rem;
   max-width: 62ch;
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
 }
 
 .card__body {
@@ -68,7 +68,7 @@
   margin-top: 2rem;
 }
 .section__title {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
   color: var(--heading);
   padding-bottom: 0.5rem;
   margin-bottom: 1rem;

@@ -23,10 +23,6 @@
 .chat-fab:hover {
   filter: brightness(1.12);
 }
-.chat-fab:focus-visible {
-  outline: none;
-  box-shadow: var(--focus);
-}
 
 /* חלון הצ׳אט */
 .chat {
@@ -59,12 +55,12 @@
 }
 .chat__title {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   color: inherit;
 }
 .chat__subtitle {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   opacity: 0.85;
 }
 .chat__close {
@@ -94,7 +90,7 @@
 }
 .chat__preview {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 .chat__msg {
@@ -153,7 +149,7 @@
   min-height: 40px;
   padding: 0.35rem 0.85rem;
   font: inherit;
-  font-size: 0.92rem;
+  font-size: var(--text-md);
   font-weight: 600;
   color: var(--accent-text);
   background: var(--surface);
@@ -176,14 +172,13 @@
   min-height: 44px;
   padding: 0.5rem 0.85rem;
   font: inherit;
-  font-size: 1rem; /* בלי הגדלה אוטומטית באייפון */
+  font-size: var(--text-base); /* בלי הגדלה אוטומטית באייפון */
   color: var(--ink);
   background: var(--paper);
   border: 1.5px solid var(--line);
   border-radius: var(--radius-pill);
 }
 .chat__input:focus {
-  outline: none;
   border-color: var(--sea);
 }
 .chat__send {
@@ -208,7 +203,7 @@
 .chat__fineprint {
   margin: 0;
   padding: 0 1rem 0.6rem;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   color: var(--muted);
   text-align: center;
 }

@@ -11,7 +11,7 @@
 }
 .sos__number {
   margin: 0;
-  font-size: 2.6rem;
+  font-size: var(--text-4xl);
   font-weight: 800;
   line-height: 1;
 }
@@ -39,7 +39,7 @@
 }
 .mission__name {
   margin: 0 0 0.2rem;
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
   display: flex;
   align-items: center;
   gap: 0.45rem;
@@ -47,7 +47,7 @@
 .mission__where {
   margin: 0 0 0.5rem;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
 }
 .mission__lines {
   list-style: none;
@@ -63,6 +63,6 @@
 }
 .mission__note {
   margin: 0.5rem 0 0;
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }

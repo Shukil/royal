@@ -9,7 +9,7 @@
 }
 .updates__date {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: var(--text-xl);
 }
 .updates__group {
   display: grid;
@@ -18,7 +18,7 @@
 .updates__area {
   margin: 0;
   color: var(--accent-text);
-  font-size: 0.95rem;
+  font-size: var(--text-md);
 }
 .updates__list {
   list-style: none;
@@ -53,11 +53,11 @@
 }
 .update__note {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 .update__link {
   justify-self: start;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 .plan-badge--danger {

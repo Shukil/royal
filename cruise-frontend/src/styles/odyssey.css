@@ -26,5 +26,5 @@
 .timeline__date {
   color: var(--accent-text);
   font-weight: 700;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }

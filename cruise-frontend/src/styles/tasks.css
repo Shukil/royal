@@ -16,7 +16,7 @@
 }
 .tasks__title {
   margin: 0;
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
 }
 .task-list {
   list-style: none;
@@ -78,7 +78,7 @@
   flex-wrap: wrap;
   gap: 0.2rem 0.9rem;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
 }
 .task-row--late .task-row__meta span:first-child {
   color: var(--danger);
@@ -86,10 +86,10 @@
 }
 .task-row__note {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 .task-row__actions {
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 .plan-link {
   margin: 0 0 1.25rem;
