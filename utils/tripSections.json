@@ -1,0 +1,12 @@
+[
+  { "key": "schedule", "label": "לו״ז", "paths": ["/schedule"] },
+  { "key": "plan", "label": "תוכנית הטיול", "paths": ["/plan"] },
+  { "key": "tasks", "label": "משימות", "paths": ["/tasks"] },
+  { "key": "checklist", "label": "צ׳ק ליסט אישי", "paths": ["/personal-checklist"] },
+  { "key": "documents", "label": "מסמכים", "paths": ["/documents"] },
+  { "key": "polls", "label": "סקרים", "paths": ["/polls"] },
+  { "key": "journal", "label": "יומן זיכרונות", "paths": ["/journal"] },
+  { "key": "map", "label": "מפת המסלול", "paths": ["/route"] },
+  { "key": "cabin", "label": "החדר", "paths": ["/cabin", "/cabin-checklist"] },
+  { "key": "shopping", "label": "מזכרות וקניות", "paths": ["/shopping"] }
+]

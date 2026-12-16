@@ -8,6 +8,7 @@ import {
 } from './tripEditor';
 import WeatherPlacePicker from './WeatherPlacePicker';
 import AdminBack from './AdminBack';
+import { SECTIONS } from './tripFeatures';
 
 const ROLE_LABELS = { before: 'לפני ההפלגה', embark: 'עלייה לספינה', sea: 'יום בים', port: 'יום בנמל' };
 
@@ -104,6 +105,8 @@ const AdminTrips = () => {
   const setLine = (i, patch) => setForm((f) => ({ ...f, emergencyLines: f.emergencyLines.map((l, j) => (j === i ? { ...l, ...patch } : l)) }));
   const addLine = () => setForm((f) => ({ ...f, emergencyLines: [...f.emergencyLines, blankLine()] }));
   const removeLine = (i) => setForm((f) => ({ ...f, emergencyLines: f.emergencyLines.filter((_, j) => j !== i) }));
+  // חלק באתר שמופעל או כבוי בטיול (off: מה שכבוי)
+  const setSection = (key, on) => setForm((f) => ({ ...f, off: on ? f.off.filter((k) => k !== key) : [...f.off, key] }));
 
   const save = async (e) => {
     e.preventDefault();
@@ -302,6 +305,22 @@ const AdminTrips = () => {
                 </ol>
               </section>
             )}
+
+            <section className="section">
+              <h2 className="section__title">מה יש באתר של הטיול</h2>
+              <p className="field__hint">
+                מה שמסומן מופיע בתפריט, בסרגל התחתון ובקיצורי הדרך. מורידים סימון מחלק שלא צריך בטיול הזה, למשל יומן או קניות.
+              </p>
+              <ul className="trip-sections">
+                {SECTIONS.map((x) => (
+                  <li key={x.key}>
+                    <label className="trip-sections__item">
+                      <input type="checkbox" checked={!form.off.includes(x.key)} onChange={(e) => setSection(x.key, e.target.checked)} /> {x.label}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </section>
 
             <section className="section">
               <h2 className="section__title">מספרי חירום וטלפונים חשובים</h2>

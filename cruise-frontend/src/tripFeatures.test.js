@@ -6,17 +6,17 @@ const MAIN = bundled.slug;
 
 describe('featuresFor', () => {
   it('treats the copy built with the site as our cruise', () => {
-    expect(featuresFor(bundled, MAIN)).toEqual({ kind: 'cruise', cruise: true, main: true });
-    expect(featuresFor({ kind: 'cruise' }, MAIN)).toEqual({ kind: 'cruise', cruise: true, main: true });
+    expect(featuresFor(bundled, MAIN)).toEqual({ kind: 'cruise', cruise: true, main: true, off: [] });
+    expect(featuresFor({ kind: 'cruise' }, MAIN)).toEqual({ kind: 'cruise', cruise: true, main: true, off: [] });
   });
 
   it('keeps another cruise a cruise, but not ours', () => {
-    expect(featuresFor({ kind: 'cruise', slug: 'cruise-2028-ab12' }, MAIN)).toEqual({ kind: 'cruise', cruise: true, main: false });
+    expect(featuresFor({ kind: 'cruise', slug: 'cruise-2028-ab12' }, MAIN)).toEqual({ kind: 'cruise', cruise: true, main: false, off: [] });
   });
 
   it('turns off the ship for flights and trips at home', () => {
-    expect(featuresFor({ kind: 'flight', slug: 'flight-2027-x' }, MAIN)).toEqual({ kind: 'flight', cruise: false, main: false });
-    expect(featuresFor({ kind: 'land', slug: MAIN }, MAIN)).toEqual({ kind: 'land', cruise: false, main: false });
+    expect(featuresFor({ kind: 'flight', slug: 'flight-2027-x' }, MAIN)).toEqual({ kind: 'flight', cruise: false, main: false, off: [] });
+    expect(featuresFor({ kind: 'land', slug: MAIN }, MAIN)).toEqual({ kind: 'land', cruise: false, main: false, off: [] });
   });
 
   it('falls back to a cruise for an unknown kind', () => {
@@ -55,5 +55,22 @@ describe('words', () => {
 
   it('names the month of the first day', () => {
     expect(monthLabel('2027-08-12')).toBe('אוגוסט 2027');
+  });
+});
+
+describe('sections turned off by the trip admin', () => {
+  it('keeps only known section keys', () => {
+    expect(featuresFor({ kind: 'land', off: ['journal', 'nope'] }, MAIN).off).toEqual(['journal']);
+    expect(featuresFor({ kind: 'land', off: 'journal' }, MAIN).off).toEqual([]);
+  });
+
+  it('hides the pages of a section that is off, and nothing else', () => {
+    const f = featuresFor({ kind: 'land', slug: 'land-2028-ab12', off: ['journal', 'cabin'] }, MAIN);
+    expect(pathAllowed('/journal', f)).toBe(false);
+    expect(pathAllowed('/journal/book', f)).toBe(false);
+    expect(pathAllowed('/cabin', f)).toBe(false);
+    expect(pathAllowed('/cabin-checklist', f)).toBe(false);
+    expect(pathAllowed('/plan', f)).toBe(true);
+    expect(pathAllowed('/shopping', f)).toBe(true);
   });
 });

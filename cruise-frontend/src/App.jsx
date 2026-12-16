@@ -188,7 +188,8 @@ const useSessionTimeout = (token) => {
   }, [token]);
 };
 
-// דפים שנכתבו להפלגה שלנו לא נפתחים בטיול אחר (tripFeatures.js), גם מקישור ישן: עוברים לדף הבית
+// דפים שנכתבו להפלגה שלנו לא נפתחים בטיול אחר, וחלק שמנהל הטיול כיבה לא נפתח בטיול הזה (tripFeatures.js),
+// גם מקישור ישן: עוברים לדף הבית
 const onlyFor = (path, element) => (pathAllowed(path, features) ? element : <Navigate to="/" replace />);
 
 const AppLayout = () => {
@@ -247,31 +248,31 @@ const AppLayout = () => {
           <Suspense fallback={<p className="empty" role="status">טוען…</p>}>
             <Routes>
               <Route path="/" element={<Home />} />
-              <Route path="/schedule" element={<Schedule />} />
-              <Route path="/schedule/:id" element={<EventPage />} />
+              <Route path="/schedule" element={onlyFor('/schedule', <Schedule />)} />
+              <Route path="/schedule/:id" element={onlyFor('/schedule', <EventPage />)} />
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
-              <Route path="/cabin" element={<CabinDetails />} />
-              <Route path="/personal-checklist" element={<PersonalChecklist />} />
+              <Route path="/cabin" element={onlyFor('/cabin', <CabinDetails />)} />
+              <Route path="/personal-checklist" element={onlyFor('/personal-checklist', <PersonalChecklist />)} />
               <Route path="/rome-guide" element={onlyFor('/rome-guide', <RomeGuide />)} />
               <Route path="/odyssey" element={onlyFor('/odyssey', <OdysseyInfo />)} />
               <Route path="/itinerary" element={onlyFor('/itinerary', <Itinerary />)} />
               <Route path="/guides" element={onlyFor('/guides', <Guides />)} />
               <Route path="/guide/:id" element={onlyFor('/guide', <DestinationGuide />)} />
-              <Route path="/cabin-checklist" element={<CabinChecklist />} />
+              <Route path="/cabin-checklist" element={onlyFor('/cabin-checklist', <CabinChecklist />)} />
               <Route path="/emergency" element={<Emergency />} />
               <Route path="/install" element={<Install />} />
-              <Route path="/plan" element={<Plan />} />
-              <Route path="/tasks" element={<Tasks />} />
-              <Route path="/polls" element={<Polls />} />
-              <Route path="/journal" element={<Journal />} />
-              <Route path="/route" element={<RouteMap />} />
-              <Route path="/journal/book" element={<MemoryBook />} />
+              <Route path="/plan" element={onlyFor('/plan', <Plan />)} />
+              <Route path="/tasks" element={onlyFor('/tasks', <Tasks />)} />
+              <Route path="/polls" element={onlyFor('/polls', <Polls />)} />
+              <Route path="/journal" element={onlyFor('/journal', <Journal />)} />
+              <Route path="/route" element={onlyFor('/route', <RouteMap />)} />
+              <Route path="/journal/book" element={onlyFor('/journal/book', <MemoryBook />)} />
               <Route path="/updates" element={<Updates />} />
               <Route path="/profile" element={<Profile />} />
-              <Route path="/documents" element={<Documents />} />
+              <Route path="/documents" element={onlyFor('/documents', <Documents />)} />
               <Route path="/admin" element={<AdminHome />} />
               <Route path="/admin/families" element={<AdminFamilies />} />
               <Route path="/admin/announcements" element={<AdminAnnouncements />} />
@@ -282,7 +283,7 @@ const AppLayout = () => {
               <Route path="/search" element={<Search />} />
               <Route path="/prepare" element={<PrepareOffline />} />
               <Route path="/print" element={<PrintBackup />} />
-              <Route path="/shopping" element={<ShoppingList />} />
+              <Route path="/shopping" element={onlyFor('/shopping', <ShoppingList />)} />
               <Route path="/trips" element={<MyTrips />} />
               <Route path="/join" element={<Join />} />
             </Routes>
