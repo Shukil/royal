@@ -39,7 +39,7 @@ const signToken = (user, remember, now = Date.now()) =>
 
 // הפרטים הבסיסיים של המשתמש המחובר נטענים כאן פעם אחת לכל בקשה ונשמרים ב-req.user,
 // כדי שהנתיבים לא יפנו שוב למסד בשביל השם, המשפחה או החדר (בלי סיסמה ובלי הרשימה האישית)
-const USER_FIELDS = 'tokenVersion firstName lastName email family isAdmin cabinNumber createdAt';
+const USER_FIELDS = 'tokenVersion firstName lastName email emailVerified family isAdmin cabinNumber createdAt';
 
 // הטיול שהאתר מבקש: ?trip=<id> (כך התשובות של כל טיול נשמרות בנפרד בעותק ללא אינטרנט של האתר),
 // או הכותרת X-Trip. בלי בקשה: הטיול שמוצג כברירת מחדל (utils/members.js)

@@ -41,6 +41,7 @@ const Emergency = lazy(() => import('./Emergency'));
 const Install = lazy(() => import('./Install'));
 const ForgotPassword = lazy(() => import('./ForgotPassword'));
 const ResetPassword = lazy(() => import('./ResetPassword'));
+const VerifyEmail = lazy(() => import('./VerifyEmail'));
 const Plan = lazy(() => import('./Plan'));
 const Tasks = lazy(() => import('./Tasks'));
 const Updates = lazy(() => import('./Updates'));
@@ -64,7 +65,7 @@ const Join = lazy(() => import('./Join'));
 const RouteMap = lazy(() => import('./RouteMap'));
 
 // עמודים שמוצגים בלי התפריט הצדדי. רק הם פתוחים למי שלא מחובר; כל השאר מעבירים להתחברות
-const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'];
+const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password', '/verify-email'];
 
 // מעבר לדף חדש מתחיל מראש הדף. לא בקישור לעוגן בתוך הדף (#), ולא בחזרה אחורה,
 // שבה נשארים במקום שבו היינו
@@ -255,6 +256,7 @@ const AppLayout = () => {
               <Route path="/register" element={<Register />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/verify-email" element={<VerifyEmail />} />
               <Route path="/cabin" element={onlyFor('/cabin', <CabinDetails />)} />
               <Route path="/personal-checklist" element={onlyFor('/personal-checklist', <PersonalChecklist />)} />
               <Route path="/rome-guide" element={onlyFor('/rome-guide', <RomeGuide />)} />

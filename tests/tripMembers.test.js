@@ -38,7 +38,7 @@ let northCode;
 let cruiser;
 let veteran;
 
-test('לפני הכול: ההפלגה עוברת למסד, ונוסע ותיק בלי רשומת חברות', async () => {
+test('לפני הכול: ההפלגה עוברת למסד, ונוסע ותיק מקבל חברות בסקריפט המעבר', async () => {
   await migrateToTrips({ apply: true });
   await currentTrip.load();
   cruiseId = currentTrip.id();
@@ -49,6 +49,7 @@ test('לפני הכול: ההפלגה עוברת למסד, ונוסע ותיק �
     firstName: 'ותיק', lastName: 'אלון', email: 'veteran@test.com', password: await bcrypt.hash('secret123', 4),
     family: 'alon', cabinNumber: '9001', isAdmin: true,
   });
+  await migrateMembers({ apply: true });
   veteran = await login('veteran@test.com');
   assert.equal(veteran.user.family, 'alon');
   assert.equal(veteran.user.cabinNumber, '9001');
@@ -56,7 +57,7 @@ test('לפני הכול: ההפלגה עוברת למסד, ונוסע ותיק �
   assert.equal(veteran.user.tripId, cruiseId);
   assert.equal(veteran.user.trips.length, 1);
   assert.equal(veteran.user.trips[0].primary, true);
-  assert.equal(await TripMember.countDocuments({ user: veteran.user.id }), 0);
+  assert.equal(await TripMember.countDocuments({ user: veteran.user.id }), 1);
 });
 
 test('הרשמה עם הקוד הישן של ההפלגה: חבר בהפלגה בלבד', async () => {
@@ -181,7 +182,7 @@ test('משתמש קיים מצטרף לטיול נוסף עם הקוד, ועוב
   assert.equal(tasks.status, 200);
   assert.ok(tasks.body.tasks.some((t) => t.title === 'לקנות מפות'));
 
-  // נוסע ותיק שמצטרף: קודם נשמרת החברות שלו בהפלגה, עם הפרטים שהיו לו
+  // נוסע ותיק שמצטרף לטיול נוסף: החברות שלו בהפלגה נשארת עם הפרטים שהיו לו
   assert.equal((await veteran.as('post', '/api/trips/join').send({ code: northCode })).status, 201);
   const old = await TripMember.findOne({ user: veteran.user.id, trip: cruiseId }).lean();
   assert.equal(old.family, 'alon');

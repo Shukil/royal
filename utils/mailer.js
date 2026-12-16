@@ -48,4 +48,17 @@ const sendResetEmail = (to, firstName, link) =>
     ),
   });
 
-module.exports = { sendResetEmail };
+const sendVerifyEmail = (to, firstName, link) =>
+  sendMail({
+    to,
+    link,
+    subject: 'אימות כתובת המייל · Odyssey of the Seas',
+    html: layout(
+      `היי ${firstName},`,
+      'נרשמת לאתר של הטיול. כדי לוודא שהמייל הזה שלך, צריך ללחוץ על הכפתור. הקישור תקף לשבוע. אם לא נרשמת, אפשר להתעלם מהמייל הזה.',
+      link,
+      'אימות המייל'
+    ),
+  });
+
+module.exports = { sendResetEmail, sendVerifyEmail };

@@ -68,6 +68,7 @@ const TITLES = {
   '/register': 'הרשמה',
   '/forgot-password': 'שחזור סיסמה',
   '/reset-password': 'איפוס סיסמה',
+  '/verify-email': 'אימות המייל',
 };
 
 export const pageTitle = (pathname) => {
