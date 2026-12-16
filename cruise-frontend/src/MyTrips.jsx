@@ -8,9 +8,9 @@ import InviteShare from './InviteShare';
 import { switchTrip } from './tripSwitch';
 
 // "הטיולים שלי": כל הטיולים שהמשתמש חבר בהם (routes/trips.js בשרת), מעבר ביניהם, הצטרפות לטיול
-// נוסף עם קוד הזמנה, וקוד ההזמנה של כל טיול שהוא מנהל. טיול שהסתיים עובר לארכיון, ומשם אפשר
+// נוסף עם קוד הזמנה, פתיחה של טיול חדש (כל אחד יכול, ונעשה מנהל הטיול), עריכה וקוד ההזמנה של כל טיול שהוא מנהל. טיול שהסתיים עובר לארכיון, ומשם אפשר
 // לפתוח את יומן הזיכרונות ואת ספר הזיכרונות שלו
-const TripRow = ({ trip, current, busy, onSwitch, onNewCode }) => {
+const TripRow = ({ trip, current, busy, siteAdmin, onSwitch, onNewCode }) => {
   const dates = trip.start && trip.end ? dateRangeLabel(trip.start, trip.end) : '';
 
   return (
@@ -30,6 +30,10 @@ const TripRow = ({ trip, current, busy, onSwitch, onNewCode }) => {
           </>
         ) : (
           !current && <button type="button" className="btn btn--primary btn--sm" onClick={() => onSwitch(trip, '/')} disabled={busy}>לעבור לטיול הזה</button>
+        )}
+        {/* מנהל הטיול עורך את הימים, הערים ומספרי החירום. את ההפלגה עורכים רק מנהלי האתר */}
+        {trip.admin && !trip.archived && (!trip.primary || siteAdmin) && (
+          <Link className="btn btn--outline btn--sm" to={`/admin/trips?edit=${trip.id}`}>עריכת הטיול</Link>
         )}
       </div>
 
@@ -113,7 +117,7 @@ const MyTrips = () => {
   const active = (trips || []).filter((t) => !t.archived);
   const archived = (trips || []).filter((t) => t.archived);
   const row = (t) => (
-    <TripRow key={t.id} trip={t} current={t.id === current?.id} busy={busy} onSwitch={onSwitch} onNewCode={onNewCode} />
+    <TripRow key={t.id} trip={t} current={t.id === current?.id} busy={busy} siteAdmin={Boolean(user?.isSiteAdmin)} onSwitch={onSwitch} onNewCode={onNewCode} />
   );
 
   return (
@@ -132,6 +136,12 @@ const MyTrips = () => {
             {trips === null && !error && <p className="field__hint">טוען…</p>}
             {trips !== null && active.length === 0 && <p className="field__hint">אין כרגע טיול פעיל.</p>}
             {active.length > 0 && <ul className="my-trips">{active.map(row)}</ul>}
+          </section>
+
+          <section className="section">
+            <h2 className="section__title">פתיחת טיול חדש</h2>
+            <p className="field__hint">מארגנים טיול משלכם? פותחים אותו כאן, ממלאים את הימים ושולחים למשתתפים את קוד ההזמנה.</p>
+            <Link className="btn btn--outline" to="/admin/trips?new=1">＋ פתיחת טיול חדש</Link>
           </section>
 
           <section className="section">

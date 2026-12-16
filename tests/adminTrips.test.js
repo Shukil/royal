@@ -42,20 +42,25 @@ test('לפני הכול: ההפלגה עוברת למסד כמו באתר האמ
   assert.ok(currentTrip.id());
 });
 
-test('ניהול הטיולים סגור לכל מי שאינו מנהל אתר', async () => {
+test('מי שאינו מנהל אתר לא רואה ולא עורך טיולים שאינם שלו', async () => {
   assert.equal((await api().get('/api/admin/trips')).status, 401);
 
   const user = await signUp();
-  assert.equal((await user.as('get', '/api/admin/trips')).status, 404);
-  assert.equal((await user.as('post', '/api/admin/trips').send(northTrip)).status, 404);
+  const list = await user.as('get', '/api/admin/trips');
+  assert.equal(list.status, 200);
+  assert.deepEqual(list.body.trips, []);
+  assert.equal(list.body.siteAdmin, false);
   assert.equal((await user.as('get', '/api/auth/me')).body.user.isSiteAdmin, false);
+  const cruiseId = String(currentTrip.id());
+  assert.equal((await user.as('get', `/api/admin/trips/${cruiseId}`)).status, 404);
+  assert.equal((await user.as('put', `/api/admin/trips/${cruiseId}`).send(northTrip)).status, 404);
+  assert.equal((await user.as('post', `/api/admin/trips/${cruiseId}/join`)).status, 403);
 
-  // מנהל משפחה הוא מנהל, אבל לא מנהל אתר
+  // מנהל משפחה בהפלגה הוא לא מנהל הטיול, ולכן גם הוא לא עורך אותה
   const famAdmin = await signUp();
   // אחרי המעבר המשפחה וההרשאות שמורות בחברות בטיול (models/TripMember.js)
   await TripMember.updateOne({ user: famAdmin.user.id }, { $set: { isAdmin: true, family: 'alon' } });
-  const res = await famAdmin.as('post', '/api/admin/trips').send(northTrip);
-  assert.equal(res.status, 403);
+  assert.equal((await famAdmin.as('get', `/api/admin/trips/${cruiseId}`)).status, 404);
   assert.equal(await Trip.countDocuments(), 1);
 
   const boss = await admin();
@@ -216,4 +221,57 @@ test('טיול שלא קיים', async () => {
   assert.equal((await boss.as('get', '/api/admin/trips/nope')).status, 404);
   assert.equal((await boss.as('get', '/api/admin/trips/64b000000000000000000000')).status, 404);
   assert.equal((await boss.as('put', '/api/admin/trips/64b000000000000000000000').send(northTrip)).status, 404);
+});
+
+test('כל אחד פותח טיול, נעשה מנהל הטיול, ורואה ועורך רק את הטיולים שלו', async () => {
+  const dana = await signUp({ firstName: 'דנה' });
+  const res = await dana.as('post', '/api/admin/trips').send({ ...northTrip, name: 'סופ״ש באילת' });
+  assert.equal(res.status, 201);
+  const id = res.body.trip.id;
+
+  const member = await TripMember.findOne({ user: dana.user.id, trip: id }).lean();
+  assert.equal(member.role, 'admin');
+  // הטיול מופיע ב"הטיולים שלי" עם קוד הזמנה, כי דנה מנהלת אותו
+  const mine = (await dana.as('get', '/api/trips')).body.trips.find((t) => t.id === id);
+  assert.ok(mine.admin);
+  assert.ok(mine.inviteCode);
+
+  const list = (await dana.as('get', '/api/admin/trips')).body.trips;
+  assert.deepEqual(list.map((t) => t.id), [id]);
+  assert.equal(list[0].editable, true);
+
+  const trip = (await dana.as('get', `/api/admin/trips/${id}`)).body.trip;
+  const body = editable(trip);
+  body.name = 'סופ״ש ארוך באילת';
+  const saved = await dana.as('put', `/api/admin/trips/${id}`).send(body);
+  assert.equal(saved.status, 200);
+  assert.equal(saved.body.trip.name, 'סופ״ש ארוך באילת');
+
+  // מישהו אחר לא רואה את הטיול ולא עורך אותו
+  const other = await signUp();
+  assert.equal((await other.as('get', `/api/admin/trips/${id}`)).status, 404);
+  assert.equal((await other.as('put', `/api/admin/trips/${id}`).send(body)).status, 404);
+  // מנהל האתר רואה את כל הטיולים
+  const all = (await (await admin()).as('get', '/api/admin/trips')).body.trips;
+  assert.ok(all.some((t) => t.id === id));
+});
+
+test('את ההפלגה עורכים רק מנהלי האתר, גם כשיש לה מנהל טיול', async () => {
+  const cruiseId = String(currentTrip.id());
+  const helper = await signUp();
+  await TripMember.updateOne({ user: helper.user.id, trip: cruiseId }, { $set: { role: 'admin' } });
+  const list = (await helper.as('get', '/api/admin/trips')).body.trips;
+  assert.deepEqual(list.map((t) => [t.id, t.editable]), [[cruiseId, false]]);
+  const trip = (await helper.as('get', `/api/admin/trips/${cruiseId}`)).body.trip;
+  const res = await helper.as('put', `/api/admin/trips/${cruiseId}`).send(editable(trip));
+  assert.equal(res.status, 403);
+});
+
+test('אדם אחד פותח עד 20 טיולים', async () => {
+  const busy = await signUp();
+  await Trip.insertMany(Array.from({ length: 20 }, (_, i) => ({
+    slug: `land-2028-x${i}`, name: `טיול ${i}`, kind: 'land', days: northTrip.days.map((d, j) => ({ ...d, id: `day-${j + 1}` })), createdBy: busy.user.id,
+  })));
+  const res = await busy.as('post', '/api/admin/trips').send(northTrip);
+  assert.equal(res.status, 429);
 });

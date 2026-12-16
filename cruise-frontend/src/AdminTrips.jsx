@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import api, { errorMessage } from './api';
 import { saveUser, useUser } from './session';
 import { fullDate, shortDate, weekdayOf } from './tripSchedule';
@@ -13,9 +13,11 @@ const ROLE_LABELS = { before: 'לפני ההפלגה', embark: 'עלייה לס�
 
 const rangeLabel = (t) => (t.start ? `${fullDate(t.start)} עד ${fullDate(t.end)} · ${t.dayCount} ימים` : 'בלי ימים');
 
-// ניהול הטיולים: יצירה של טיול חדש (שם, סוג, תאריכים וימים) ועריכה של טיול קיים, בלי לגעת בקוד.
-// רק למנהלי האתר. טיול חדש לא משנה את מה שמוצג באתר: האתר מציג את הטיול שמסומן "מוצג באתר" (ההפלגה).
-// בטיול הזה אפשר לשנות טקסטים ושעות, אבל לא את התאריכים ואת הימים עצמם (השרת שומר על זה, utils/tripInput.js)
+// ניהול הטיולים: פתיחה של טיול חדש (שם, סוג, תאריכים וימים) ועריכה של טיול קיים, בלי לגעת בקוד.
+// כל מי שמחובר פותח טיול ונעשה מנהל הטיול. ברשימה מופיעים רק הטיולים שהוא מנהל (למנהל אתר כולם).
+// את ההפלגה (הטיול שמסומן "מוצג באתר") עורכים רק מנהלי האתר, ובה אפשר לשנות טקסטים ושעות, אבל לא את
+// התאריכים ואת הימים עצמם (השרת שומר על זה, routes/adminTrips.js ו-utils/tripInput.js).
+// מ"הטיולים שלי" מגיעים לכאן עם ?new=1 (טיול חדש) או ?edit=<מזהה> (עריכת טיול)
 const AdminTrips = () => {
   const user = useUser();
   const [trips, setTrips] = useState(null);
@@ -23,16 +25,32 @@ const AdminTrips = () => {
   const [errors, setErrors] = useState([]);
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const siteAdmin = Boolean(user?.isSiteAdmin);
 
   const loadList = useCallback(() => api.get('/admin/trips')
     .then((res) => setTrips(res.data.trips))
     .catch(() => setErrors(['לא הצלחנו לטעון את הטיולים. צריך חיבור לאינטרנט.'])), []);
 
+  const signedIn = Boolean(user);
   useEffect(() => {
-    if (user?.isSiteAdmin) loadList();
-  }, [user?.isSiteAdmin, loadList]);
+    if (signedIn) loadList();
+  }, [signedIn, loadList]);
 
-  if (user && !user.isSiteAdmin) return <Navigate to="/" replace />;
+  // כניסה מ"הטיולים שלי": פותחים ישר את הטופס (טיול חדש או עריכה)
+  const wantNew = params.get('new') === '1';
+  const wantEdit = params.get('edit') || '';
+  useEffect(() => {
+    if (!signedIn || (!wantNew && !wantEdit)) return;
+    setParams({}, { replace: true });
+    if (wantNew) {
+      Promise.resolve().then(() => setForm(newForm()));
+      return;
+    }
+    api.get(`/admin/trips/${wantEdit}`)
+      .then((res) => setForm(fromTrip(res.data.trip)))
+      .catch(() => setErrors(['לא הצלחנו לטעון את הטיול. אולי הוא לא בניהול שלך, או שאין חיבור לאינטרנט.']));
+  }, [signedIn, wantNew, wantEdit, setParams]);
 
   // הצטרפות לטיול (רק למנהלי האתר). אחרי זה הטיול מופיע ב"הטיולים שלי" ובמתג שבתפריט
   const joinTrip = async (t) => {
@@ -102,9 +120,14 @@ const AdminTrips = () => {
       const saved = res.data.trip;
       setNotice(form.id
         ? (saved.primary ? `השינויים ב"${saved.name}" נשמרו. הם יופיעו אצל כולם בפתיחה הבאה של האתר.` : `השינויים ב"${saved.name}" נשמרו.`)
-        : `הטיול "${saved.name}" נוצר. בשלב הבא אפשר יהיה להזמין אליו משתתפים ולעבור אליו מהתפריט.`);
+        : `הטיול "${saved.name}" נפתח, ואת/ה מנהל/ת אותו. ב"הטיולים שלי" אפשר לעבור אליו ולשלוח את קוד ההזמנה למשתתפים.`);
       setForm(null);
       loadList();
+      // טיול חדש מופיע מיד במתג הטיולים שבתפריט
+      if (!form.id) {
+        const me = await api.get('/auth/me').catch(() => null);
+        if (me) saveUser(me.data.user);
+      }
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       const data = err?.response?.data;
@@ -334,24 +357,24 @@ const AdminTrips = () => {
 
   return (
     <div className="page">
-      <AdminBack />
+      {user?.isAdmin ? <AdminBack /> : <Link to="/trips" className="admin-back">→ הטיולים שלי</Link>}
       <article className="card">
         <header className="card__header">
-          <h1 className="card__title">טיולים</h1>
+          <h1 className="card__title">{siteAdmin ? 'טיולים' : 'הטיולים שאני מנהל/ת'}</h1>
           <p className="card__lead">
-            יצירה של טיול חדש ועריכה של טיול קיים. האתר מציג את הטיול שמסומן ״מוצג באתר״.
-            טיול חדש נשמר כאן, ובהמשך יהיה אפשר להזמין אליו משתתפים ולעבור אליו מהתפריט.
+            פתיחה של טיול חדש ועריכה של טיול שאת/ה מנהל/ת: הימים, הערים, השעות ומספרי החירום.
+            מי שפותח טיול הוא מנהל הטיול, ומזמין אליו משתתפים עם קוד ההזמנה שב״הטיולים שלי״.
           </p>
         </header>
         <div className="card__body">
           {errorBox}
           {notice && <p className="alert alert--success" role="status">{notice}</p>}
 
-          <button type="button" className="btn btn--gold btn--block" onClick={startNew} disabled={busy}>＋ טיול חדש</button>
+          <button type="button" className="btn btn--gold btn--block" onClick={startNew} disabled={busy}>＋ פתיחת טיול חדש</button>
 
           <section className="section">
             {trips === null && !errors.length && <p className="field__hint">טוען…</p>}
-            {trips?.length === 0 && <p className="field__hint">עוד אין טיולים שמורים.</p>}
+            {trips?.length === 0 && <p className="field__hint">עוד אין טיול שאת/ה מנהל/ת. אפשר לפתוח אחד בכפתור למעלה.</p>}
             {trips?.length > 0 && (
               <ul className="tasks">
                 {trips.map((t) => (
@@ -367,10 +390,12 @@ const AdminTrips = () => {
                       </span>
                     </div>
                     {/* מנהל האתר יכול להצטרף לטיול כדי לראות אותו מבפנים ולמנות לו מנהלים */}
-                    {t.joined === false && (
+                    {siteAdmin && t.joined === false && (
                       <button type="button" className="btn btn--ghost btn--sm" onClick={() => joinTrip(t)} disabled={busy}>להצטרף</button>
                     )}
-                    <button type="button" className="btn btn--outline btn--sm" onClick={() => startEdit(t.id)} disabled={busy}>עריכה</button>
+                    {t.editable !== false && (
+                      <button type="button" className="btn btn--outline btn--sm" onClick={() => startEdit(t.id)} disabled={busy}>עריכה</button>
+                    )}
                   </li>
                 ))}
               </ul>

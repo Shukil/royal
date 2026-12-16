@@ -8,8 +8,8 @@ export const ADMIN_PAGES = [
   { path: '/admin/readiness', label: 'מי מוכן לטיול', hint: 'מי הפעיל התראות, התקין ושמר הכול', icon: ClipboardCheck },
   { path: '/admin/helper', label: 'פרטים לצ׳אט', hint: 'מה עוזר הטיול יודע לענות', icon: MessageCircleQuestionMark },
   { path: '/admin/errors', label: 'תקלות באתר', hint: 'שגיאות שקרו אצל הנוסעים', icon: Bug },
-  // רק למנהלי האתר (ADMIN_EMAILS), לא למנהלי משפחות
-  { path: '/admin/trips', label: 'טיולים', hint: 'טיולים חדשים, ימים, ערים והגדרות', icon: Luggage, siteAdminOnly: true },
+  // כל אחד פותח טיולים ועורך את אלה שהוא מנהל (מנהל אתר את כולם). גם מ"הטיולים שלי"
+  { path: '/admin/trips', label: 'טיולים', hint: 'פתיחת טיול חדש ועריכת הטיולים שבניהולך', icon: Luggage },
   { path: '/updates', label: 'עדכוני האתר', hint: 'מה השתנה באתר ומה עוד צריך הגדרה', icon: Wrench },
 ];
 
