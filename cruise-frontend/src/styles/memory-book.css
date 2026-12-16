@@ -7,7 +7,7 @@
   margin-bottom: 1.5rem;
 }
 .memory-book__sharp {
-  font-size: 0.92rem;
+  font-size: var(--text-md);
 }
 .memory-book__cover {
   padding: 2rem 0 1.5rem;
@@ -21,19 +21,19 @@
 }
 .memory-book__title {
   margin: 0.4rem 0;
-  font-size: 1.8rem;
+  font-size: var(--text-3xl);
 }
 .memory-book__small {
   display: block;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 .memory-book__day {
   padding-top: 1.5rem;
 }
 .memory-book__day-title {
   margin: 0 0 0.6rem;
-  font-size: 1.25rem;
+  font-size: var(--text-xl);
 }
 .memory-book__notes {
   margin: 0 0 1rem;
@@ -64,14 +64,14 @@
   display: inline-block;
   margin-bottom: 0.35rem;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
 }
 .memory-book__photo figcaption {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
   margin-top: 0.35rem;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 
 /* בהדפסה מופיע רק הספר: בלי התפריט, הפסים, ההודעות וכפתור הצ׳אט, בשחור על לבן.
@@ -145,7 +145,7 @@
   margin: 1rem 0 1.5rem;
 }
 .trip-numbers__title {
-  font-size: 1.15rem;
+  font-size: var(--text-lg);
   margin: 0 0 0.75rem;
 }
 .trip-numbers__grid {
@@ -167,15 +167,15 @@
 .trip-numbers__value {
   order: -1;
   margin: 0;
-  font-size: 1.8rem;
+  font-size: var(--text-3xl);
   font-weight: 700;
   line-height: 1.1;
 }
 .trip-numbers__label {
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 .trip-numbers__note {
   margin: 0.25rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
   opacity: 0.8;
 }

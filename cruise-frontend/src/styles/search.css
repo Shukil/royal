@@ -4,13 +4,13 @@
   gap: 0.9rem;
 }
 .search__input {
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 .search__examples,
 .search__count {
   margin: 0;
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: var(--text-md);
 }
 .search__results {
   list-style: none;
@@ -32,12 +32,9 @@
 .search-result:hover {
   border-color: var(--sea);
 }
-.search-result:focus-visible {
-  box-shadow: var(--focus);
-}
 .search-result__where {
   color: var(--accent-text);
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
   font-weight: 500;
 }
 .search-result__title {
@@ -45,7 +42,7 @@
 }
 .search-result__text {
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: var(--text-md);
   overflow-wrap: anywhere;
 }
 .search-result mark {

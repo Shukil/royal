@@ -7,12 +7,12 @@
 }
 .print-sheet__title {
   margin: 1.25rem 0 0.5rem;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 .print-sheet__note {
   margin: 0 0 0.5rem;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 .print-sheet__list {
   margin: 0;
@@ -28,7 +28,7 @@
 .print-sheet__table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.92rem;
+  font-size: var(--text-md);
 }
 .print-sheet__table th,
 .print-sheet__table td {
@@ -39,7 +39,7 @@
 }
 .print-sheet__small {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
 }
 .print-sheet__blank {
   display: inline-block;
