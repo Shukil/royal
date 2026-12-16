@@ -158,65 +158,77 @@ const Profile = () => {
             <p className="field__hint">כל האתר גדל, גם התפריט והצ׳אט. נשמר בטלפון הזה בלבד, אז בכל מכשיר אפשר לבחור אחרת.</p>
           </section>
 
-          <section className="section">
-            <h2 className="section__title">החלפת סיסמה</h2>
-            <form onSubmit={handleSubmit}>
+          {user.hasPassword === false ? (
+            <section className="section">
+              <h2 className="section__title">סיסמה</h2>
               {error && <p className="alert alert--error" role="alert">{error}</p>}
-              {done && <p className="alert alert--success" role="status">{done}</p>}
+              {/* נרשמו עם גוגל: אין סיסמה להחליף. "שכחתי סיסמה" שולח קישור למייל, וכך יוצרים סיסמה ראשונה */}
+              <p className="field__hint">
+                נרשמת עם חשבון גוגל, ומתחברים בכפתור של גוגל. אם תרצה להתחבר גם עם מייל וסיסמה, אפשר ליצור סיסמה בדף{' '}
+                <Link to="/forgot-password">שכחתי סיסמה</Link>: נשלח קישור אל {user.email}.
+              </p>
+            </section>
+          ) : (
+            <section className="section">
+              <h2 className="section__title">החלפת סיסמה</h2>
+              <form onSubmit={handleSubmit}>
+                {error && <p className="alert alert--error" role="alert">{error}</p>}
+                {done && <p className="alert alert--success" role="status">{done}</p>}
 
-              <div className="field">
-                <label className="field__label" htmlFor="profile-current">הסיסמה הנוכחית</label>
-                <input
-                  id="profile-current"
-                  className="input"
-                  type="password"
-                  dir="ltr"
-                  autoComplete="current-password"
-                  value={current}
-                  onChange={(e) => setCurrent(e.target.value)}
-                  required
-                />
-              </div>
+                <div className="field">
+                  <label className="field__label" htmlFor="profile-current">הסיסמה הנוכחית</label>
+                  <input
+                    id="profile-current"
+                    className="input"
+                    type="password"
+                    dir="ltr"
+                    autoComplete="current-password"
+                    value={current}
+                    onChange={(e) => setCurrent(e.target.value)}
+                    required
+                  />
+                </div>
 
-              <div className="field">
-                <label className="field__label" htmlFor="profile-password">סיסמה חדשה</label>
-                <input
-                  id="profile-password"
-                  className="input"
-                  type="password"
-                  dir="ltr"
-                  autoComplete="new-password"
-                  aria-describedby="profile-password-hint"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                  minLength="8"
-                />
-                <span id="profile-password-hint" className="field__hint">
-                  לפחות 8 תווים. אחרי ההחלפה כל שאר המכשירים שלך יתנתקו.
-                </span>
-              </div>
+                <div className="field">
+                  <label className="field__label" htmlFor="profile-password">סיסמה חדשה</label>
+                  <input
+                    id="profile-password"
+                    className="input"
+                    type="password"
+                    dir="ltr"
+                    autoComplete="new-password"
+                    aria-describedby="profile-password-hint"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    minLength="8"
+                  />
+                  <span id="profile-password-hint" className="field__hint">
+                    לפחות 8 תווים. אחרי ההחלפה כל שאר המכשירים שלך יתנתקו.
+                  </span>
+                </div>
 
-              <div className="field">
-                <label className="field__label" htmlFor="profile-confirm">אימות הסיסמה החדשה</label>
-                <input
-                  id="profile-confirm"
-                  className="input"
-                  type="password"
-                  dir="ltr"
-                  autoComplete="new-password"
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                  required
-                  minLength="8"
-                />
-              </div>
+                <div className="field">
+                  <label className="field__label" htmlFor="profile-confirm">אימות הסיסמה החדשה</label>
+                  <input
+                    id="profile-confirm"
+                    className="input"
+                    type="password"
+                    dir="ltr"
+                    autoComplete="new-password"
+                    value={confirm}
+                    onChange={(e) => setConfirm(e.target.value)}
+                    required
+                    minLength="8"
+                  />
+                </div>
 
-              <button type="submit" className="btn btn--primary btn--block" disabled={loading}>
-                {loading ? 'שומר…' : 'החלפת הסיסמה'}
-              </button>
-            </form>
-          </section>
+                <button type="submit" className="btn btn--primary btn--block" disabled={loading}>
+                  {loading ? 'שומר…' : 'החלפת הסיסמה'}
+                </button>
+              </form>
+            </section>
+          )}
 
           <section className="section">
             <h2 className="section__title">התנתקות מכל המכשירים</h2>

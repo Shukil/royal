@@ -7,7 +7,9 @@ const Trip = require('../models/Trip');
 const TripMember = require('../models/TripMember');
 const auth = require('../middleware/auth');
 const { signToken } = require('../middleware/auth');
-const { loginLimits, forgotPasswordLimits, verifyEmailLimits, registerLimits, changePasswordLimits } = require('../middleware/rateLimits');
+const {
+  loginLimits, forgotPasswordLimits, verifyEmailLimits, registerLimits, changePasswordLimits, googleLimits,
+} = require('../middleware/rateLimits');
 const { sendResetEmail, sendVerifyEmail } = require('../utils/mailer');
 const { cabinFor, cabinTypes, UNASSIGNED } = require('../utils/cabins');
 const { familyLabel, familyForNewUser, isAdminUser, isSiteAdmin, isTripAdmin } = require('../utils/families');
@@ -15,6 +17,7 @@ const {
   tripUsers, inviteTarget, inviteCodeOf, tripSummary, resolveTrip, overlay, fileMode,
 } = require('../utils/members');
 const { runInTrip } = require('../utils/tripContext');
+const { verifyGoogleToken, isConfigured: googleConfigured, clientId: googleClientId, GoogleTokenError } = require('../utils/googleAuth');
 const router = express.Router();
 
 const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
@@ -30,6 +33,10 @@ const BAD_LOGIN = 'המייל או הסיסמה שגויים';
 // עד 128 תווים: bcrypt מתעלם ממה שאחרי 72 בתים, ואין סיבה לקבל קלט ענק
 const MAX_PASSWORD = 128;
 const SHORT_PASSWORD = `הסיסמה צריכה להכיל לפחות ${MIN_PASSWORD} תווים (ועד ${MAX_PASSWORD})`;
+
+// חשבון שנפתח עם גוגל: יוצרים סיסמה בפעם הראשונה דרך "שכחתי סיסמה", שמוודא שהמייל שייך למי שמבקש
+const NO_PASSWORD_YET = 'נרשמת עם גוגל, אז לחשבון עוד אין סיסמה. אפשר ליצור סיסמה דרך "שכחתי סיסמה" בדף ההתחברות.';
+const GOOGLE_FAILED = 'ההתחברות עם גוגל נכשלה. אפשר לנסות שוב, או להתחבר עם מייל וסיסמה.';
 
 const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
@@ -78,7 +85,9 @@ const cabinRoster = async () => {
 // (ומשתנים בדף ניהול המשפחות, routes/admin.js). user: המשתמש עם הפרטים שלו בטיול (middleware/auth.js).
 // trips: כל הטיולים שלו ([{ member, trip }]), ו-trip הטיול שמוצג עכשיו
 const userPayload = async (user, { trip = null, trips = [] } = {}) => {
-  const [{ byCabin: cabins, users: roster }, types] = await Promise.all([cabinRoster(), cabinTypes()]);
+  const [{ byCabin: cabins, users: roster }, types, account] = await Promise.all([
+    cabinRoster(), cabinTypes(), User.findById(user._id).select('password googleId').lean(),
+  ]);
   return {
     id: user._id,
     name: `${user.firstName} ${user.lastName}`,
@@ -87,6 +96,9 @@ const userPayload = async (user, { trip = null, trips = [] } = {}) => {
     email: user.email,
     // false רק למי שנרשם ועוד לא אישר את הקישור מהמייל (משתמשים ותיקים נחשבים מאומתים)
     emailVerified: user.emailVerified !== false,
+    // מי שנרשם עם גוגל ועוד לא יצר סיסמה: הפרופיל מציע ליצור אותה דרך "שכחתי סיסמה" במקום להחליף
+    hasPassword: Boolean(account?.password),
+    googleLinked: Boolean(account?.googleId),
     cabinNumber: user.cabinNumber,
     cabinGuests: cabins[user.cabinNumber] || [],
     // השותפים לחדר, בלי המשתמש עצמו. אם אף שותף עוד לא נרשם לאתר, הרשימה ריקה
@@ -120,6 +132,40 @@ const payloadFor = async (user, requested = '') => {
   return runInTrip(target.trip, () => userPayload(overlay(user, target.member), { trip: target.trip, trips: target.list }));
 };
 
+// יוצר נוסע חדש בטיול של קוד ההזמנה (target מ-inviteTarget, utils/members.js).
+// account: שדות החשבון, סיסמה או חשבון גוגל ואימות המייל. מחזיר { user, cabin }, או { duplicate: true }
+// כשכבר יש משתמש עם המייל (גם כששתי הרשמות מגיעות באותו רגע: האינדקס הייחודי תופס את השנייה)
+const createTraveler = async ({ firstName, lastName, email, target, account }) => {
+  const { trip } = target;
+  // החדר והמשפחה: ניחוש ראשוני לפי השם, מהחדרים והמשפחות של הטיול; מנהל יכול לשנות בדף ניהול המשפחות
+  const guess = async () => ({ cabinNumber: await cabinFor(firstName), family: target.family || await familyForNewUser(lastName) });
+
+  // בלי טיול במסד: הפרטים נשמרים אצל המשתמש, כמו קודם
+  if (!trip._id) {
+    try {
+      const user = await User.create({ firstName, lastName, email, ...account, ...(await guess()) });
+      return { user, cabin: user.cabinNumber };
+    } catch (error) {
+      if (error.code === 11000) return { duplicate: true };
+      throw error;
+    }
+  }
+
+  // החברות בטיול נוצרת לפני המשתמש, כדי שלא יישאר משתמש בלי טיול אם משהו נכשל באמצע
+  const userId = new mongoose.Types.ObjectId();
+  const fields = await runInTrip(trip, guess);
+  await TripMember.create({ trip: trip._id, user: userId, ...fields });
+  try {
+    // משפחה וחדר שמורים בחברות. אצל המשתמש null, כדי שההקמה בהפעלת השרת לא תשייך אותו (utils/families.js)
+    const user = await User.create({ _id: userId, firstName, lastName, email, family: null, ...account });
+    return { user, cabin: fields.cabinNumber };
+  } catch (error) {
+    await TripMember.deleteMany({ user: userId });
+    if (error.code === 11000) return { duplicate: true };
+    throw error;
+  }
+};
+
 // הרשמת נוסע חדש, לטיול של קוד ההזמנה
 router.post('/register', registerLimits, async (req, res) => {
   const firstName = String(req.body.firstName || '').trim();
@@ -139,45 +185,23 @@ router.post('/register', registerLimits, async (req, res) => {
   const duplicate = { message: 'כבר קיים משתמש עם כתובת המייל הזו. אפשר להתחבר ולהצטרף לטיול מהקישור.' };
   if (await User.exists({ email })) return res.status(400).json(duplicate);
 
-  // החדר והמשפחה: ניחוש ראשוני לפי השם, מהחדרים והמשפחות של הטיול; מנהל יכול לשנות בדף ניהול המשפחות
-  const guess = async () => ({ cabinNumber: await cabinFor(firstName), family: target.family || await familyForNewUser(lastName) });
   const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
   const verification = newVerification();
+  const created = await createTraveler({ firstName, lastName, email, target, account: { password: hash, ...verification.fields } });
+  if (created.duplicate) return res.status(400).json(duplicate);
 
-  // בלי טיול במסד: הפרטים נשמרים אצל המשתמש, כמו קודם
-  if (!trip._id) {
-    try {
-      const user = await User.create({ firstName, lastName, email, password: hash, ...verification.fields, ...(await guess()) });
-      const verifySent = await sendVerification(user, verification.token);
-      return res.status(201).json({ message: 'נרשמת בהצלחה!', cabin: user.cabinNumber, verifySent });
-    } catch (error) {
-      // שתי הרשמות באותו רגע עם אותו מייל: האינדקס הייחודי תופס את השנייה
-      if (error.code === 11000) return res.status(400).json(duplicate);
-      throw error;
-    }
-  }
-
-  // החברות בטיול נוצרת לפני המשתמש, כדי שלא יישאר משתמש בלי טיול אם משהו נכשל באמצע
-  const userId = new mongoose.Types.ObjectId();
-  const fields = await runInTrip(trip, guess);
-  await TripMember.create({ trip: trip._id, user: userId, ...fields });
-  try {
-    // משפחה וחדר שמורים בחברות. אצל המשתמש null, כדי שההקמה בהפעלת השרת לא תשייך אותו (utils/families.js)
-    await User.create({ _id: userId, firstName, lastName, email, password: hash, family: null, ...verification.fields });
-  } catch (error) {
-    await TripMember.deleteMany({ user: userId });
-    if (error.code === 11000) return res.status(400).json(duplicate);
-    throw error;
-  }
-  const verifySent = await sendVerification({ email, firstName }, verification.token);
-  res.status(201).json({ message: 'נרשמת בהצלחה!', cabin: fields.cabinNumber, trip: trip.name, family: target.familyLabel || null, verifySent });
+  const verifySent = await sendVerification(created.user, verification.token);
+  // בלי טיול במסד אין שם טיול ומשפחה להחזיר
+  const joined = trip._id ? { trip: trip.name, family: target.familyLabel || null } : {};
+  res.status(201).json({ message: 'נרשמת בהצלחה!', cabin: created.cabin, ...joined, verifySent });
 });
 
 // התחברות
 router.post('/login', loginLimits, async (req, res) => {
   const user = await User.findOne({ email: normalizeEmail(req.body.email) });
-  const isMatch = await bcrypt.compare(String(req.body.password || ''), user ? user.password : DUMMY_HASH);
-  if (!user || !isMatch) return res.status(400).json({ message: BAD_LOGIN });
+  // מי שנרשם עם גוגל ועוד לא יצר סיסמה: אין סיסמה, והתשובה זהה לסיסמה שגויה
+  const isMatch = await bcrypt.compare(String(req.body.password || ''), user?.password || DUMMY_HASH);
+  if (!user?.password || !isMatch) return res.status(400).json({ message: BAD_LOGIN });
 
   res.json({ token: signToken(user, Boolean(req.body.remember)), user: await payloadFor(user.toObject(), req.body.trip) });
 });
@@ -208,6 +232,7 @@ router.put('/password', auth, changePasswordLimits, async (req, res) => {
 
   const user = await User.findById(req.userId);
   if (!user) return res.status(401).json({ message: 'יש להתחבר' });
+  if (!user.password) return res.status(400).json({ message: NO_PASSWORD_YET });
   if (!(await bcrypt.compare(String(currentPassword || ''), user.password))) {
     return res.status(400).json({ message: 'הסיסמה הנוכחית שגויה' });
   }
@@ -216,6 +241,86 @@ router.put('/password', auth, changePasswordLimits, async (req, res) => {
   user.tokenVersion = (user.tokenVersion || 0) + 1;
   await user.save();
   res.json({ message: 'הסיסמה עודכנה. שאר המכשירים שלך נותקו.', token: signToken(user, req.remember) });
+});
+
+// ===== התחברות והרשמה עם גוגל =====
+// האתר מציג את הכפתור רק כשיש מזהה (GOOGLE_CLIENT_ID בשרת). המזהה ציבורי: גוגל מציג אותו לכל מי שלוחץ
+router.get('/google-config', (req, res) => {
+  res.json({ clientId: googleConfigured() ? googleClientId() : null });
+});
+
+// credential: ה-ID token שגוגל נתן לאתר. מי שכבר רשום (לפי חשבון הגוגל או לפי המייל) מתחבר.
+// מי שלא רשום נרשם, רק עם קוד הזמנה (inviteCode), כמו בהרשמה הרגילה
+router.post('/google', googleLimits, async (req, res) => {
+  if (!googleConfigured()) return res.status(503).json({ message: 'ההתחברות עם גוגל עוד לא הוגדרה באתר.' });
+
+  let account;
+  try {
+    account = await verifyGoogleToken(req.body.credential);
+  } catch (err) {
+    // טוקן לא תקין הוא תשובה רגילה. תקלה אחרת (למשל המפתחות של גוגל לא נטענו) נרשמת ביומן
+    if (!(err instanceof GoogleTokenError)) console.error('Google sign-in check failed', err.message);
+    return res.status(400).json({ message: GOOGLE_FAILED });
+  }
+  // מחברים לחשבון לפי המייל רק כשגוגל מאשר שהמייל שייך לבעל החשבון
+  if (!account.emailVerified || !EMAIL_RE.test(account.email)) {
+    return res.status(400).json({ message: 'בחשבון הגוגל הזה אין כתובת מייל מאומתת. אפשר להירשם ולהתחבר עם מייל וסיסמה.' });
+  }
+  const remember = Boolean(req.body.remember);
+
+  let user = await User.findOne({ googleId: account.googleId });
+  if (!user) {
+    user = await User.findOne({ email: account.email });
+    // המייל כבר מחובר לחשבון גוגל אחר (נדיר: גוגל העביר את הכתובת לחשבון אחר)
+    if (user?.googleId) return res.status(400).json({ message: 'כתובת המייל הזו כבר מחוברת לחשבון גוגל אחר. אפשר להתחבר עם מייל וסיסמה.' });
+    if (user) {
+      // משתמש קיים עם אותו מייל: מחברים אליו את חשבון הגוגל, והמייל מאומת
+      user.googleId = account.googleId;
+      if (user.emailVerified === false) {
+        // מי שנרשם עם המייל לא הוכיח שהוא שלו, ואולי זה מישהו אחר. בעל המייל האמיתי (שהתחבר עכשיו עם גוגל)
+        // מקבל את החשבון: הסיסמה של ההרשמה נמחקת וכל המכשירים מתנתקים. סיסמה חדשה יוצרים דרך "שכחתי סיסמה"
+        user.password = undefined;
+        user.tokenVersion = (user.tokenVersion || 0) + 1;
+      }
+      user.emailVerified = true;
+      user.verifyTokenHash = undefined;
+      user.verifyTokenExpires = undefined;
+      await user.save();
+    }
+  }
+  if (user) {
+    return res.json({ token: signToken(user, remember), user: await payloadFor(user.toObject(), req.body.trip), created: false });
+  }
+
+  // עוד אין חשבון: הרשמה, רק עם קוד הזמנה
+  if (!String(req.body.inviteCode || '').trim()) {
+    return res.status(404).json({
+      code: 'GOOGLE_NO_ACCOUNT',
+      message: `עוד אין באתר חשבון עם ${account.email}. ההרשמה היא עם קוד הזמנה ממארגני הטיול: בדף ההרשמה מקלידים את הקוד ואז לוחצים על ההרשמה עם גוגל.`,
+    });
+  }
+  if (!(await registrationOpen())) return res.status(403).json({ message: 'ההרשמה סגורה כרגע. כדאי לפנות למארגני הטיול.' });
+  const target = await inviteTarget(req.body.inviteCode);
+  if (!target?.trip) return res.status(403).json({ message: 'קוד ההזמנה שגוי. את הקוד מקבלים ממארגני הטיול.' });
+
+  // השם מהטופס אם מולא, ואחרת מחשבון הגוגל
+  const firstName = String(req.body.firstName || '').trim() || account.firstName;
+  const lastName = String(req.body.lastName || '').trim() || account.lastName;
+  if (!firstName || !lastName) {
+    return res.status(400).json({ message: 'בחשבון הגוגל חסר שם פרטי או שם משפחה. אפשר למלא אותם בטופס ההרשמה ואז ללחוץ שוב על ההרשמה עם גוגל.' });
+  }
+
+  const created = await createTraveler({
+    firstName, lastName, email: account.email, target, account: { googleId: account.googleId, emailVerified: true },
+  });
+  if (created.duplicate) return res.status(400).json({ message: 'כבר קיים משתמש עם כתובת המייל הזו. אפשר להתחבר עם גוגל.' });
+
+  res.status(201).json({
+    token: signToken(created.user, remember),
+    user: await payloadFor(created.user.toObject(), target.trip._id ? String(target.trip._id) : ''),
+    created: true,
+    family: target.familyLabel || null,
+  });
 });
 
 // אימות המייל בעזרת הקישור מהמייל. עובד גם בלי להתחבר (הקישור נפתח לפעמים בטלפון אחר)

@@ -40,6 +40,12 @@ const verifyEmailLimits = [
 // הרשמה: קוד ההזמנה הוא ההגנה העיקרית. המגבלה נדיבה, כי משפחה שלמה עשויה להירשם יחד מאותו Wi-Fi
 const registerLimits = [limiter({ minutes: 60, limit: 30, key: ipOf, message: TRY_LATER(60) })];
 
+// התחברות והרשמה עם גוגל (routes/auth.js): רק ניסיונות שנכשלו נספרים. בלי טוקן חתום של גוגל אי אפשר
+// לנחש כלום, אז זו בעיקר הגנה מפני הצפה, ונדיבה כי על הספינה כולם גולשים מאותה כתובת
+const googleLimits = [
+  limiter({ minutes: 15, limit: 50, onlyFailures: true, key: ipOf, message: TRY_LATER(15) }),
+];
+
 // החלפת סיסמה מתוך האתר: ניחוש של הסיסמה הנוכחית
 const changePasswordLimits = [
   limiter({ minutes: 15, limit: 10, onlyFailures: true, key: (req) => `user|${req.userId}`, message: TRY_LATER(15) }),
@@ -62,4 +68,4 @@ const helperQuestionLimits = [
 // על הספינה כולם גולשים מאותה כתובת, ולכן המגבלה נדיבה
 const clientErrorLimits = [limiter({ minutes: 60, limit: 60, key: ipOf, message: TRY_LATER(60) })];
 
-module.exports = { loginLimits, forgotPasswordLimits, verifyEmailLimits, registerLimits, changePasswordLimits, joinTripLimits, helperQuestionLimits, clientErrorLimits };
+module.exports = { loginLimits, googleLimits, forgotPasswordLimits, verifyEmailLimits, registerLimits, changePasswordLimits, joinTripLimits, helperQuestionLimits, clientErrorLimits };
