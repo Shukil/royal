@@ -7,7 +7,6 @@ const User = require('../models/User');
 const Task = require('../models/Task');
 const TripMember = require('../models/TripMember');
 const currentTrip = require('../utils/currentTrip');
-const { migrateToTrips } = require('../utils/tripMigration');
 
 // חברות בטיולים: לכל טיול קוד הזמנה ומנהלים משלו, אדם אחד יכול להיות בכמה טיולים,
 // ואף אחד לא רואה נתונים של טיול שהוא לא חבר בו (השרת בודק). הקוד הישן של ההפלגה ממשיך לעבוד.
@@ -36,9 +35,7 @@ let northCode;
 let cruiser;
 let veteran;
 
-test('לפני הכול: ההפלגה עוברת למסד, ונוסע ותיק עם חברות בהפלגה', async () => {
-  await migrateToTrips({ apply: true });
-  await currentTrip.load();
+test('לפני הכול: ההפלגה במסד, ונוסע ותיק עם חברות בהפלגה', async () => {
   cruiseId = currentTrip.id();
   assert.ok(cruiseId);
 

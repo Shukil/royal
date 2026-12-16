@@ -4,14 +4,15 @@ const { tripStore } = require('./tripContext');
 
 // הטיול שהשרת עובד איתו עכשיו.
 // - בתוך בקשה של משתמש מחובר (או עבודת רקע של טיול מסוים): הטיול שנבחר לה (utils/tripContext.js).
-// - מחוץ לבקשה: הטיול הראשי (primary), שנטען מהמסד בהפעלת השרת ומתרענן כל כמה דקות.
-// כל עוד אין טיול במסד (לפני סקריפט המעבר, ובבדיקות) השרת עובד עם utils/tripSchedule.json, כמו קודם.
+// - מחוץ לבקשה: הטיול הראשי (primary), שנטען מהמסד בהפעלת השרת ומתרענן כל כמה דקות
+//   (השרת יוצר אותו קודם אם המסד חדש, utils/primaryTrip.js).
 // get() מחזיר את הטיול מהזיכרון, בלי לפנות למסד, כך שאפשר לקרוא לו בכל בקשה
 const REFRESH_MS = 5 * 60 * 1000;
 
 // המודל נטען רק כשצריך את המסד: הבדיקות של האתר (cruise-frontend) קוראות את utils/trip.js בלי mongoose
 const Trip = () => require('../models/Trip');
 
+// עד שהטיול נטען מהמסד (השניות הראשונות אחרי הפעלת השרת) יש את הלוח מהקובץ, בלי מזהה
 const FALLBACK = Object.freeze(plainTrip(fileTrip));
 const fileErrors = validateTrip(FALLBACK);
 if (fileErrors.length) throw new Error(`utils/tripSchedule.json לא תקין:\n${fileErrors.join('\n')}`);
@@ -25,10 +26,10 @@ let timer = null;
 const cache = new Map();
 
 const get = () => tripStore()?.trip || primary;
-// המזהה של הטיול במסד, או null כשעובדים עם הקובץ
+// המזהה של הטיול במסד (בבקשה של משתמש בלי אף טיול: NO_TRIP)
 const id = () => {
   const store = tripStore();
-  if (store) return store.trip ? store.trip._id : (primary._id ? NO_TRIP : null);
+  if (store) return store.trip ? store.trip._id : NO_TRIP;
   return primary._id;
 };
 const primaryTrip = () => primary;
@@ -44,11 +45,7 @@ const load = async () => {
     console.error(`Trip ${trip.slug} in the database is not valid, keeping the previous one:\n${errors.join('\n')}`);
     return primary;
   }
-  const changed = trip._id !== primary._id;
   primary = trip;
-  // טיול חדש (בפעם הראשונה אחרי המעבר, או בהפעלת השרת): נתונים שנוצרו בלי טיול משויכים אליו.
-  // בדרך כלל אין כאלה, חוץ ממה שנוצר באתר בזמן שסקריפט המעבר רץ
-  if (changed) await require('./tripMigration').assignTrip(trip._id);
   return primary;
 };
 
@@ -76,17 +73,11 @@ const byId = async (tripId) => {
 // אחרי עריכה של טיול (routes/adminTrips.js): הגרסה החדשה נטענת בבקשה הבאה
 const forget = (tripId) => cache.delete(String(tripId));
 
-// רענון מדי פעם, כדי ששינוי בטיול (או הרצת סקריפט המעבר) ייכנס בלי להפעיל מחדש את השרת
+// רענון מדי פעם, כדי ששינוי בטיול ייכנס בלי להפעיל מחדש את השרת
 const startRefresh = () => {
   if (timer) return;
   timer = setInterval(() => load().catch((err) => console.error('Trip refresh failed', err.message)), REFRESH_MS);
   timer.unref();
 };
 
-// לבדיקות: חזרה לטיול מהקובץ
-const reset = () => {
-  primary = FALLBACK;
-  cache.clear();
-};
-
-module.exports = { get, id, load, byId, forget, primaryTrip, isPrimary, startRefresh, reset, FALLBACK, NO_TRIP };
+module.exports = { get, id, load, byId, forget, primaryTrip, isPrimary, startRefresh, NO_TRIP };

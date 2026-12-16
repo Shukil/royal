@@ -13,7 +13,7 @@ const auth = require('../middleware/auth');
 const { loadAdmin, requireAdmin, requireSiteAdmin, requireTripAdmin, TRIP_ADMIN_ONLY } = require('../middleware/admin');
 const { UNASSIGNED } = require('../utils/cabins');
 const { loadFamilies, familyExists, isSiteAdmin, isTripAdmin, isAdminUser } = require('../utils/families');
-const { tripUsers, updateMember, fileMode, newInviteCode } = require('../utils/members');
+const { tripUsers, updateMember, newInviteCode } = require('../utils/members');
 const Trip = require('../models/Trip');
 const currentTrip = require('../utils/currentTrip');
 const { backAlertsOn, setBackAlerts } = require('../utils/eventReminders');
@@ -83,8 +83,6 @@ router.get('/families', async (req, res) => {
     siteAdmin: req.isSiteAdmin,
     // מנהל הטיול: רואה את הכפתורים של כל המשפחות (האתר מציג לפי זה)
     tripAdmin: req.isTripAdmin,
-    // אפשר למנות מנהלי טיול רק כשיש טיולים במסד
-    tripAdmins: !fileMode(),
     myFamily: req.me.family || null,
     // המתג של התזכורות לחזור לספינה מוצג רק למנהלי האתר
     ...(req.isSiteAdmin ? { backAlerts: await backAlertsOn() } : {}),
@@ -137,9 +135,8 @@ router.put('/families/:key', requireTripAdmin, async (req, res) => {
 });
 
 // קישור הזמנה למשפחה: קוד חדש (גם במקום קוד קודם, שמפסיק לעבוד). מי שנרשם או מצטרף איתו נכנס
-// ישר למשפחה. מנהל הטיול לכל משפחה, ומנהל משפחה לשלו. בלי טיול במסד אין קישורים למשפחות
+// ישר למשפחה. מנהל הטיול לכל משפחה, ומנהל משפחה לשלו
 router.post('/families/:key/invite', async (req, res) => {
-  if (fileMode()) return res.status(400).json({ message: 'קישור למשפחה עובד רק אחרי שהטיול נשמר במסד' });
   const { key } = req.params;
   if (!canInvite(req, key)) return res.status(403).json({ message: 'רק מנהלי הטיול ומנהלי המשפחה יכולים לשלוח קישור למשפחה' });
   if (!(await Family.exists({ key }))) return res.status(404).json({ message: 'המשפחה לא נמצאה' });
@@ -220,7 +217,6 @@ router.patch('/users/:id', async (req, res) => {
   }
 
   if ('tripAdmin' in req.body) {
-    if (fileMode()) return res.status(400).json({ message: 'אפשר למנות מנהלי טיול רק אחרי שהטיול עבר למסד' });
     trip.role = req.body.tripAdmin ? 'admin' : 'member';
   }
 
@@ -267,14 +263,12 @@ router.delete('/users/:id', async (req, res) => {
     PortDay.updateMany({}, { $pull: { aboard: { user: id } } }),
   ]);
 
-  if (!fileMode()) {
-    const others = await TripMember.countDocuments({ user: id, trip: { $ne: currentTrip.id() }, removedAt: null });
-    if (others) {
-      await TripMember.updateOne({ user: id, trip: currentTrip.id() }, { $set: { removedAt: new Date() } });
-      return res.json({ ok: true, removedFromTrip: true });
-    }
-    await TripMember.deleteMany({ user: id });
+  const others = await TripMember.countDocuments({ user: id, trip: { $ne: currentTrip.id() }, removedAt: null });
+  if (others) {
+    await TripMember.updateOne({ user: id, trip: currentTrip.id() }, { $set: { removedAt: new Date() } });
+    return res.json({ ok: true, removedFromTrip: true });
   }
+  await TripMember.deleteMany({ user: id });
   await PushSubscription.deleteMany({ user: id });
   await User.deleteOne({ _id: id });
   res.json({ ok: true });

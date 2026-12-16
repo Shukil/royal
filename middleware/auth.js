@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const trip = require('../utils/trip');
-const { resolveTrip, overlay, fileMode } = require('../utils/members');
+const { resolveTrip, overlay } = require('../utils/members');
 const { runInTrip } = require('../utils/tripContext');
 
 const EXPIRED = { message: 'פג תוקף ההתחברות, יש להתחבר מחדש' };
@@ -74,13 +74,6 @@ const auth = async (req, res, next) => {
   req.userId = payload.userId;
   // טוקנים מלפני שנוספה האפשרות (בלי r) היו של 30 יום, אז הם נחשבים "השאר אותי מחובר"
   req.remember = payload.r !== false;
-
-  // בלי טיול במסד: טיול אחד, והפרטים אצל המשתמש (כמו קודם)
-  if (fileMode()) {
-    req.user = user;
-    req.trips = [];
-    return next();
-  }
 
   const chosen = await resolveTrip(user, requestedTrip(req));
   if (chosen.error) return res.status(403).json(NO_ACCESS);

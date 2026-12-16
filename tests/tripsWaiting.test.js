@@ -2,7 +2,6 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { signUp } = require('./helpers');
 const currentTrip = require('../utils/currentTrip');
-const { migrateToTrips } = require('../utils/tripMigration');
 
 // "הטיולים שלי" (routes/trips.js): לכל טיול פעיל, מה מחכה לי בו. סקרים פתוחים שעוד לא הצבעתי בהם,
 // ומשימות פתוחות שמוטלות עליי, כל טיול בנפרד. הבדיקות רצות לפי הסדר
@@ -24,8 +23,6 @@ let north;
 let cruiseId;
 
 test('לפני הכול: ההפלגה במסד, וטיול חדש עם שני משתתפים', async () => {
-  await migrateToTrips({ apply: true });
-  await currentTrip.load();
   cruiseId = String(currentTrip.id());
   owner = await signUp({ firstName: 'מארגנת' });
   friend = await signUp({ firstName: 'חבר' });

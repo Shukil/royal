@@ -13,7 +13,7 @@ const NO_FAMILY = '';
 // המפתח של השורה כולל את מספר החדר, כך ששדה החדר מתאפס לערך מהשרת אחרי כל שמירה
 // can: מה מותר למנהל המחובר לעשות בשורה הזו (השרת אוכף את אותם כללים):
 // edit = שם וחדר, manage = משפחה ומנהל (רק מנהל אתר), remove = מחיקה
-const MemberRow = ({ member, families, isMe, can, tripAdmins, onSave, onDelete }) => {
+const MemberRow = ({ member, families, isMe, can, onSave, onDelete }) => {
   const [cabin, setCabin] = useState(member.cabinNumber);
   const [busy, setBusy] = useState(false);
   // תיקון שם: נפתח בלחיצה על ✏️
@@ -143,7 +143,7 @@ const MemberRow = ({ member, families, isMe, can, tripAdmins, onSave, onDelete }
       </label>
 
       {/* מנהל הטיול מזמין אנשים לטיול ומנהל את כל המשפחות שלו (רק כשהטיולים שמורים במסד) */}
-      {tripAdmins && can.manage && !member.siteAdmin && (
+      {can.manage && !member.siteAdmin && (
         <label className="admin-member__admin">
           <input
             type="checkbox"
@@ -436,7 +436,6 @@ const AdminFamilies = () => {
                             families={families}
                             isMe={m.id === data.me}
                             can={permissionsFor(m)}
-                            tripAdmins={Boolean(data.tripAdmins)}
                             onSave={saveMember}
                             onDelete={deleteMember}
                           />

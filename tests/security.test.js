@@ -5,7 +5,6 @@ const { api, signUp } = require('./helpers');
 const User = require('../models/User');
 const Event = require('../models/Event');
 const currentTrip = require('../utils/currentTrip');
-const { migrateToTrips } = require('../utils/tripMigration');
 const { runInRequest, runInTrip } = require('../utils/tripContext');
 const { corsOrigin } = require('../middleware/cors');
 
@@ -111,11 +110,9 @@ test('איפוס סיסמה מהקישור במייל מאמת גם את המי�
   assert.equal((await User.findOne({ email: person.email }).lean()).emailVerified, true);
 });
 
-// ===== מכאן הטיול במסד =====
+// ===== הטיול במסד =====
 
 test('בקשה בלי טיול לא מגיעה לנתוני טיול, אלא אם ביקשה את כל הטיולים במפורש', async () => {
-  await migrateToTrips({ apply: true });
-  await currentTrip.load();
   assert.ok(currentTrip.id());
 
   // בתוך בקשה, בלי התחברות: נכשל במקום להחזיר את הנתונים של כל הטיולים.

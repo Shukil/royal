@@ -1,7 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { api, signUp } = require('./helpers');
-const User = require('../models/User');
+const { api, signUp, setMember } = require('./helpers');
 const PlanItem = require('../models/PlanItem');
 const Event = require('../models/Event');
 const Poll = require('../models/Poll');
@@ -12,7 +11,7 @@ const { readSince } = require('../routes/whatsNew');
 // כל השמות והמשפחות כאן מומצאים (trip-data.example.json)
 const inFamily = async (family, fields) => {
   const u = await signUp(fields);
-  await User.updateOne({ _id: u.user.id }, { family });
+  await setMember(u.user.id, { family });
   return u;
 };
 const HOUR = 60 * 60 * 1000;

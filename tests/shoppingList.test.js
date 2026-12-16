@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { api, signUp } = require('./helpers');
+const { api, signUp, setMember } = require('./helpers');
 
 test('רשימת המזכרות דורשת התחברות', async () => {
   assert.equal((await api().get('/api/shopping-list')).status, 401);
@@ -43,10 +43,9 @@ test('רשימת המזכרות דוחה פריט ריק, יום שלא בטיו
   assert.equal((await put('nope')).status, 400);
 });
 
-const User = require('../models/User');
 const inFamily = async (family) => {
   const u = await signUp({ firstName: `בודק${family}` });
-  await User.updateOne({ _id: u.user.id }, { family });
+  await setMember(u.user.id, { family });
   return u;
 };
 
@@ -55,7 +54,7 @@ test('רשימה משותפת למשפחה: כל בני המשפחה רואים,
   const roni = await inFamily('alon');
   const other = await inFamily('barak');
   const lonely = await signUp();
-  await User.updateOne({ _id: lonely.user.id }, { family: null });
+  await setMember(lonely.user.id, { family: null });
 
   assert.deepEqual((await lonely.as('get', '/api/shopping-list/family')).body, { items: [], family: null });
   assert.equal((await lonely.as('post', '/api/shopping-list/family').send({ text: 'מגנט' })).status, 400);

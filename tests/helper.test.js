@@ -1,8 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { signUp } = require('./helpers');
+const { signUp, setMember } = require('./helpers');
 const UnansweredQuestion = require('../models/UnansweredQuestion');
-const User = require('../models/User');
 
 // מנהל האתר (ADMIN_EMAILS בבדיקות), ממשפחת אלון שבנתונים לדוגמה
 let bossOnce;
@@ -15,7 +14,8 @@ test('שאלה שהצ׳אט לא ענה עליה נשמרת בלי פרטים ע
 
   const saved = await UnansweredQuestion.findOne({ text: 'איפה הספא בספינה?' }).lean();
   assert.ok(saved);
-  assert.deepEqual(Object.keys(saved).sort(), ['__v', '_id', 'createdAt', 'key', 'text']);
+  // רק השאלה והטיול שבו נשאלה, בלי מי ששאל
+  assert.deepEqual(Object.keys(saved).sort(), ['__v', '_id', 'createdAt', 'key', 'text', 'trip']);
   assert.equal(saved.key, 'איפה הספא בספינה');
 });
 
@@ -161,14 +161,14 @@ test('הטלפונים והביטוח של משפחה נראים רק לבני �
 
   // מנהל משפחה (לא מנהל אתר) מעדכן רק את המשפחה שלו
   const barakAdmin = await signUp({ lastName: 'ברק' });
-  await User.updateOne({ email: barakAdmin.email }, { isAdmin: true });
+  await setMember(barakAdmin.email, { isAdmin: true });
   await put(barakAdmin, { phones: [{ name: 'סבא', number: '+972 50 333 3333' }] });
   assert.equal((await outsider.as('get', '/api/helper/info')).body.family.phones[0].name, 'סבא');
   assert.equal((await relative.as('get', '/api/helper/info')).body.family.phones[0].name, 'אבא');
 
   // מנהל בלי משפחה
   const lonely = await signUp({ lastName: 'בודד' });
-  await User.updateOne({ email: lonely.email }, { isAdmin: true });
+  await setMember(lonely.email, { isAdmin: true });
   assert.equal((await put(lonely, { phones: [] })).status, 400);
   assert.equal((await lonely.as('get', '/api/helper/admin/details')).body.family, null);
 });

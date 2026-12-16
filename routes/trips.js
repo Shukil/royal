@@ -8,7 +8,7 @@ const { joinTripLimits } = require('../middleware/rateLimits');
 const { isTripAdmin, familyForNewUser } = require('../utils/families');
 const { cabinFor } = require('../utils/cabins');
 const {
-  tripSummary, inviteTarget, addMember, newInviteCode, inviteCodeOf, fileMode,
+  tripSummary, inviteTarget, addMember, newInviteCode, inviteCodeOf,
 } = require('../utils/members');
 const currentTrip = require('../utils/currentTrip');
 const { runInTrip } = require('../utils/tripContext');
@@ -17,8 +17,6 @@ const router = express.Router();
 // "הטיולים שלי": כל הטיולים שהמשתמש חבר בהם, הצטרפות לטיול נוסף עם קוד הזמנה,
 // והחלפת קוד ההזמנה של טיול (למנהלי הטיול). מי חבר באיזה טיול: models/TripMember.js
 router.use(auth);
-
-const NO_TRIPS = { message: 'אפשר להצטרף לטיולים נוספים רק אחרי שהטיול נשמר במסד' };
 
 // כל הטיולים שלי, מהקרוב לרחוק, והטיולים שהסתיימו בסוף (הארכיון)
 // מה מחכה לי בטיול (לשורה של הטיול ב"הטיולים שלי"): סקרים פתוחים שעוד לא הצבעתי בהם ושאני רואה
@@ -34,7 +32,6 @@ const waitingIn = async (trip, member, userId) => {
 };
 
 router.get('/', async (req, res) => {
-  if (fileMode()) return res.json({ trips: [], current: null });
   const userId = (req.account || req.user)._id;
   const list = await Promise.all((req.trips || []).map(async ({ trip, member }) => {
     const summary = tripSummary(trip, member, req.account);
@@ -53,7 +50,6 @@ router.get('/', async (req, res) => {
 
 // הצטרפות לטיול נוסף עם קוד ההזמנה שלו. מי שכבר חבר בטיול מקבל אותו בחזרה בלי שינוי
 router.post('/join', joinTripLimits, async (req, res) => {
-  if (fileMode()) return res.status(400).json(NO_TRIPS);
   const target = await inviteTarget(req.body?.code);
   const trip = target?.trip;
   if (!trip?._id) return res.status(404).json({ message: 'קוד ההזמנה לא נמצא. כדאי לבדוק אותו מול מי ששלח אותו.' });
@@ -79,7 +75,6 @@ router.post('/join', joinTripLimits, async (req, res) => {
 // קוד הזמנה חדש לטיול הנוכחי (למשל אם הקוד הגיע למי שלא צריך). הקוד הקודם מפסיק לעבוד.
 // הקוד הישן של ההפלגה (INVITE_CODE ב-Render) נשאר בשליטת מי שמנהל את השרת
 router.post('/invite', async (req, res) => {
-  if (fileMode()) return res.status(400).json(NO_TRIPS);
   if (!isTripAdmin(req.user)) return res.status(403).json({ message: 'רק מנהלי הטיול יכולים להחליף את קוד ההזמנה' });
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const code = newInviteCode();

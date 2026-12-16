@@ -3,8 +3,6 @@ const assert = require('node:assert/strict');
 const { api, signUp } = require('./helpers');
 const TripMember = require('../models/TripMember');
 const Family = require('../models/Family');
-const currentTrip = require('../utils/currentTrip');
-const { migrateToTrips } = require('../utils/tripMigration');
 
 // קישור הזמנה לכל משפחה (routes/admin.js, utils/members.js): מי שנרשם או מצטרף עם הקוד של המשפחה
 // נכנס ישר אליה, בלי ניחוש לפי שם המשפחה. מנהל הטיול שולח לכל משפחה, ומנהל משפחה רק לשלו.
@@ -25,8 +23,6 @@ let levi;
 let leviCode;
 
 test('לפני הכול: ההפלגה במסד, וטיול חדש עם משפחה', async () => {
-  await migrateToTrips({ apply: true });
-  await currentTrip.load();
   owner = await signUp({ firstName: 'מארגנת', lastName: 'טיולים' });
   const res = await owner.as('post', '/api/admin/trips').send(northTrip);
   assert.equal(res.status, 201);
