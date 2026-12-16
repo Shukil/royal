@@ -1,6 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
-const cors = require('cors');
+const { corsMiddleware } = require('./middleware/cors');
+const { markRequest } = require('./utils/tripContext');
 
 // האפליקציה עצמה, בלי התחברות למסד ובלי האזנה לפורט (server.js עושה את זה),
 // כדי שהבדיקות (tests/) יוכלו לטעון אותה מול מסד זמני
@@ -15,28 +16,21 @@ app.use((req, res, next) => {
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'no-referrer',
     'Content-Security-Policy': "default-src 'none'; frame-ancestors 'none'",
+    // הדפדפן יפנה לשרת רק בחיבור מוצפן (https) במשך שנה, גם אם מישהו ינסה להפנות אותו לכתובת http
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   });
   next();
 });
+
+// כל בקשה מסומנת, כדי שנתיב בלי הקשר של טיול לא יגיע בטעות לנתונים של כל הטיולים (utils/tripScope.js)
+app.use(markRequest);
 
 // השרת ב-Render יושב מאחורי פרוקסי, ובלי זה כל הבקשות נראות כאילו הגיעו מאותה כתובת IP
 // (וההגבלה על ניסיונות התחברות הייתה חוסמת את כולם יחד)
 app.set('trust proxy', Number(process.env.TRUST_PROXY ?? 1));
 
-// רק האתר שלנו יכול לקרוא לשרת מהדפדפן. הכתובות נלקחות מ-CORS_ORIGINS או מ-CLIENT_URL
-// (מופרדות בפסיק), ובנוסף שרת הפיתוח המקומי. בלי אף אחד מהם השרת נשאר פתוח, עם אזהרה
-const DEV_ORIGINS = ['http://localhost:5173', 'http://localhost:4173'];
-const configuredOrigins = String(process.env.CORS_ORIGINS || process.env.CLIENT_URL || '')
-  .split(',')
-  .map((o) => o.trim().replace(/\/+$/, ''))
-  .filter(Boolean);
-if (!configuredOrigins.length && process.env.NODE_ENV !== 'test') {
-  console.warn('CORS_ORIGINS / CLIENT_URL is not set: the API accepts requests from any website');
-}
-const allowedOrigins = new Set([...configuredOrigins, ...DEV_ORIGINS]);
-app.use(cors({
-  origin: configuredOrigins.length ? (origin, done) => done(null, !origin || allowedOrigins.has(origin)) : true,
-}));
+// רק האתר שלנו יכול לקרוא לשרת מהדפדפן (middleware/cors.js)
+app.use(corsMiddleware());
 
 app.use(express.json({ limit: '100kb' }));
 

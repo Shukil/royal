@@ -7,8 +7,8 @@ const Trip = require('../models/Trip');
 const TripMember = require('../models/TripMember');
 const auth = require('../middleware/auth');
 const { signToken } = require('../middleware/auth');
-const { loginLimits, forgotPasswordLimits, registerLimits, changePasswordLimits } = require('../middleware/rateLimits');
-const { sendResetEmail } = require('../utils/mailer');
+const { loginLimits, forgotPasswordLimits, verifyEmailLimits, registerLimits, changePasswordLimits } = require('../middleware/rateLimits');
+const { sendResetEmail, sendVerifyEmail } = require('../utils/mailer');
 const { cabinFor, cabinTypes, UNASSIGNED } = require('../utils/cabins');
 const { familyLabel, familyForNewUser, isAdminUser, isSiteAdmin, isTripAdmin } = require('../utils/families');
 const {
@@ -21,6 +21,7 @@ const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8; // רק לסיסמה חדשה; מי שכבר נרשם עם סיסמה קצרה יותר ממשיך להתחבר איתה
 const RESET_TTL = 60 * 60 * 1000; // שעה
+const VERIFY_TTL = 7 * 24 * 60 * 60 * 1000; // שבוע
 const BCRYPT_ROUNDS = 10;
 // hash מזויף להשוואה כשאין משתמש עם המייל: כך התחברות עם מייל שלא קיים לוקחת אותו זמן כמו עם סיסמה שגויה,
 // ואי אפשר לגלות לפי מהירות התשובה אילו מיילים רשומים
@@ -39,6 +40,23 @@ const isValidPassword = (password) =>
 const createToken = () => {
   const token = crypto.randomBytes(32).toString('hex');
   return { token, hash: hashToken(token) };
+};
+
+// אימות המייל: שדות למשתמש חדש (או לשליחה חוזרת), והקישור שנשלח במייל. ה-hash בלבד נשמר במסד
+const newVerification = () => {
+  const { token, hash } = createToken();
+  return { token, fields: { emailVerified: false, verifyTokenHash: hash, verifyTokenExpires: new Date(Date.now() + VERIFY_TTL) } };
+};
+
+// מייל שלא נשלח (תקלה ב-SMTP) לא מכשיל את ההרשמה: אפשר לבקש מייל חדש מהפרופיל
+const sendVerification = async (user, token) => {
+  try {
+    await sendVerifyEmail(user.email, user.firstName, `${CLIENT_URL}/verify-email?token=${token}`);
+    return true;
+  } catch (err) {
+    console.error('Sending the verification email failed', err.message);
+    return false;
+  }
 };
 
 // קוד ההזמנה להרשמה: לכל טיול קוד משלו (מנהל הטיול מעביר אותו הלאה, routes/trips.js), והקוד הישן
@@ -67,6 +85,8 @@ const userPayload = async (user, { trip = null, trips = [] } = {}) => {
     firstName: user.firstName,
     lastName: user.lastName,
     email: user.email,
+    // false רק למי שנרשם ועוד לא אישר את הקישור מהמייל (משתמשים ותיקים נחשבים מאומתים)
+    emailVerified: user.emailVerified !== false,
     cabinNumber: user.cabinNumber,
     cabinGuests: cabins[user.cabinNumber] || [],
     // השותפים לחדר, בלי המשתמש עצמו. אם אף שותף עוד לא נרשם לאתר, הרשימה ריקה
@@ -122,12 +142,14 @@ router.post('/register', registerLimits, async (req, res) => {
   // החדר והמשפחה: ניחוש ראשוני לפי השם, מהחדרים והמשפחות של הטיול; מנהל יכול לשנות בדף ניהול המשפחות
   const guess = async () => ({ cabinNumber: await cabinFor(firstName), family: target.family || await familyForNewUser(lastName) });
   const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  const verification = newVerification();
 
   // בלי טיול במסד: הפרטים נשמרים אצל המשתמש, כמו קודם
   if (!trip._id) {
     try {
-      const user = await User.create({ firstName, lastName, email, password: hash, ...(await guess()) });
-      return res.status(201).json({ message: 'נרשמת בהצלחה!', cabin: user.cabinNumber });
+      const user = await User.create({ firstName, lastName, email, password: hash, ...verification.fields, ...(await guess()) });
+      const verifySent = await sendVerification(user, verification.token);
+      return res.status(201).json({ message: 'נרשמת בהצלחה!', cabin: user.cabinNumber, verifySent });
     } catch (error) {
       // שתי הרשמות באותו רגע עם אותו מייל: האינדקס הייחודי תופס את השנייה
       if (error.code === 11000) return res.status(400).json(duplicate);
@@ -142,13 +164,14 @@ router.post('/register', registerLimits, async (req, res) => {
   await TripMember.create({ trip: trip._id, user: userId, ...fields });
   try {
     // משפחה וחדר שמורים בחברות. אצל המשתמש null, כדי שההקמה בהפעלת השרת לא תשייך אותו (utils/families.js)
-    await User.create({ _id: userId, firstName, lastName, email, password: hash, family: null });
+    await User.create({ _id: userId, firstName, lastName, email, password: hash, family: null, ...verification.fields });
   } catch (error) {
     await TripMember.deleteMany({ user: userId });
     if (error.code === 11000) return res.status(400).json(duplicate);
     throw error;
   }
-  res.status(201).json({ message: 'נרשמת בהצלחה!', cabin: fields.cabinNumber, trip: trip.name, family: target.familyLabel || null });
+  const verifySent = await sendVerification({ email, firstName }, verification.token);
+  res.status(201).json({ message: 'נרשמת בהצלחה!', cabin: fields.cabinNumber, trip: trip.name, family: target.familyLabel || null, verifySent });
 });
 
 // התחברות
@@ -196,6 +219,34 @@ router.put('/password', auth, changePasswordLimits, async (req, res) => {
   res.json({ message: 'הסיסמה עודכנה. שאר המכשירים שלך נותקו.', token: signToken(user, req.remember) });
 });
 
+// אימות המייל בעזרת הקישור מהמייל. עובד גם בלי להתחבר (הקישור נפתח לפעמים בטלפון אחר)
+router.post('/verify-email', async (req, res) => {
+  const { token } = req.body;
+  const invalid = { message: 'קישור האימות אינו תקין או שפג תוקפו. אפשר לבקש קישור חדש מהפרופיל באתר.' };
+  if (!token || typeof token !== 'string') return res.status(400).json(invalid);
+
+  const user = await User.findOneAndUpdate(
+    { verifyTokenHash: hashToken(token), verifyTokenExpires: { $gt: new Date() } },
+    { $set: { emailVerified: true }, $unset: { verifyTokenHash: 1, verifyTokenExpires: 1 } },
+  );
+  if (!user) return res.status(400).json(invalid);
+  res.json({ message: 'המייל אומת, תודה!' });
+});
+
+// שליחה חוזרת של מייל האימות, מהפרופיל
+router.post('/resend-verification', auth, verifyEmailLimits, async (req, res) => {
+  const user = await User.findById(req.userId).select('email firstName emailVerified').lean();
+  if (!user) return res.status(401).json({ message: 'יש להתחבר' });
+  if (user.emailVerified !== false) return res.status(400).json({ message: 'המייל שלך כבר מאומת' });
+
+  const verification = newVerification();
+  await User.updateOne({ _id: user._id }, { $set: verification.fields });
+  if (!(await sendVerification(user, verification.token))) {
+    return res.status(503).json({ message: 'שליחת המייל נכשלה. אפשר לנסות שוב מאוחר יותר.' });
+  }
+  res.json({ message: `שלחנו קישור לאימות אל ${user.email}. כדאי לבדוק גם בספאם.` });
+});
+
 // בקשה לשחזור סיסמה
 router.post('/forgot-password', forgotPasswordLimits, async (req, res) => {
   const user = await User.findOne({ email: normalizeEmail(req.body.email) });
@@ -227,6 +278,12 @@ router.post('/reset-password', async (req, res) => {
   user.password = await bcrypt.hash(password, BCRYPT_ROUNDS);
   user.resetTokenHash = undefined;
   user.resetTokenExpires = undefined;
+  // הקישור הגיע למייל, אז המייל שייך למי שאיפס: הוא גם מאומת
+  if (user.emailVerified === false) {
+    user.emailVerified = true;
+    user.verifyTokenHash = undefined;
+    user.verifyTokenExpires = undefined;
+  }
   // מי שאיפס סיסמה כנראה חושש שמישהו אחר נכנס לחשבון: מנתקים את כל המכשירים
   user.tokenVersion = (user.tokenVersion || 0) + 1;
   await user.save();

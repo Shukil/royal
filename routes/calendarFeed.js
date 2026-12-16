@@ -24,7 +24,8 @@ const sameId = (a, b) => Boolean(a) && Boolean(b) && String(a._id || a) === Stri
 router.get('/:file', async (req, res, next) => {
   const m = FILE_RE.exec(req.params.file);
   if (!m) return next();
-  const feed = await CalendarFeed.findOne({ tokenHash: hashOf(m[1]) }).lean();
+  // הקישור עצמו קובע את הטיול, ולכן החיפוש בכל הטיולים (אין כאן התחברות, utils/tripScope.js)
+  const feed = await CalendarFeed.findOne({ tokenHash: hashOf(m[1]) }).setOptions({ allTrips: true }).lean();
   if (!feed) return res.status(404).type('text/plain').send('not found');
 
   // הטיול של הקישור. טיול שנמחק, או בלי טיול במסד (מצב קובץ): בלי הקשר של טיול

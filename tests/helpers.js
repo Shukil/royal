@@ -31,11 +31,13 @@ after(async () => {
 const api = () => request(app);
 
 let counter = 0;
-// נרשם ומתחבר. מחזיר את הטוקן, פרטי המשתמש ופונקציה לבקשות מחוברות
-const signUp = async ({ firstName = 'בודק', lastName = 'בדיקות', email, password = 'secret123' } = {}) => {
+// נרשם ומתחבר. מחזיר את הטוקן, פרטי המשתמש ופונקציה לבקשות מחוברות.
+// verified: כאילו אישר את הקישור מהמייל (ברירת המחדל, כמו רוב המשתמשים). false: עוד לא אישר
+const signUp = async ({ firstName = 'בודק', lastName = 'בדיקות', email, password = 'secret123', verified = true } = {}) => {
   const mail = email || `user${++counter}@test.com`;
   const reg = await api().post('/api/auth/register').send({ firstName, lastName, email: mail, password, inviteCode: 'Odyssey2027' });
   if (reg.status !== 201) throw new Error(`register failed: ${reg.status} ${JSON.stringify(reg.body)}`);
+  if (verified) await require('../models/User').updateOne({ email: mail }, { $set: { emailVerified: true } });
   const login = await api().post('/api/auth/login').send({ email: mail, password });
   if (login.status !== 200) throw new Error(`login failed: ${login.status}`);
   const { token, user } = login.body;

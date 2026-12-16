@@ -32,6 +32,11 @@ const forgotPasswordLimits = [
   limiter({ minutes: 60, limit: 20, key: ipOf, message: TRY_LATER(60) }),
 ];
 
+// שליחה חוזרת של מייל האימות (routes/auth.js): עד 3 בשעה לכל משתמש, כדי שאי אפשר יהיה להציף תיבת מייל
+const verifyEmailLimits = [
+  limiter({ minutes: 60, limit: 3, key: (req) => `user|${req.userId}`, message: 'כבר נשלחו כמה מיילים. כדאי לבדוק גם בספאם, או לנסות שוב בעוד שעה.' }),
+];
+
 // הרשמה: קוד ההזמנה הוא ההגנה העיקרית. המגבלה נדיבה, כי משפחה שלמה עשויה להירשם יחד מאותו Wi-Fi
 const registerLimits = [limiter({ minutes: 60, limit: 30, key: ipOf, message: TRY_LATER(60) })];
 
@@ -57,4 +62,4 @@ const helperQuestionLimits = [
 // על הספינה כולם גולשים מאותה כתובת, ולכן המגבלה נדיבה
 const clientErrorLimits = [limiter({ minutes: 60, limit: 60, key: ipOf, message: TRY_LATER(60) })];
 
-module.exports = { loginLimits, forgotPasswordLimits, registerLimits, changePasswordLimits, joinTripLimits, helperQuestionLimits, clientErrorLimits };
+module.exports = { loginLimits, forgotPasswordLimits, verifyEmailLimits, registerLimits, changePasswordLimits, joinTripLimits, helperQuestionLimits, clientErrorLimits };

@@ -17,6 +17,18 @@ const Profile = () => {
   const [done, setDone] = useState('');
   const [loading, setLoading] = useState(false);
   const [textSize, setTextSizeState] = useState(readTextSize);
+  const [verify, setVerify] = useState({ sending: false, message: '', error: false });
+
+  // שליחה חוזרת של מייל האימות (מי שנרשם ועוד לא לחץ על הקישור)
+  const resendVerification = async () => {
+    setVerify({ sending: true, message: '', error: false });
+    try {
+      const res = await api.post('/auth/resend-verification');
+      setVerify({ sending: false, message: res.data.message, error: false });
+    } catch (err) {
+      setVerify({ sending: false, message: errorMessage(err, 'השליחה נכשלה. צריך חיבור לאינטרנט.'), error: true });
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -88,6 +100,20 @@ const Profile = () => {
                 <dt>אימייל</dt>
                 <dd className="fact__ltr" dir="ltr">{user.email}</dd>
               </div>
+              {user.emailVerified === false && (
+                <div className="fact fact--wide">
+                  <dt>אימות המייל</dt>
+                  <dd>
+                    <p className="field__hint">עוד לא אישרת את הקישור ששלחנו למייל בהרשמה. האימות מוודא שהמייל שלך, כדי ששחזור סיסמה יגיע אליך.</p>
+                    <button type="button" className="btn btn--outline" onClick={resendVerification} disabled={verify.sending}>
+                      {verify.sending ? 'שולחים…' : 'לשלוח שוב את מייל האימות'}
+                    </button>
+                    {verify.message && (
+                      <p className={verify.error ? 'alert alert--error' : 'alert alert--success'} role={verify.error ? 'alert' : 'status'}>{verify.message}</p>
+                    )}
+                  </dd>
+                </div>
+              )}
               <div className="fact">
                 <dt>חדר</dt>
                 <dd>{user.cabinNumber || 'לא שויך'}</dd>
