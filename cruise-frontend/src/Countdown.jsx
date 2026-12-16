@@ -8,7 +8,6 @@ import { photos } from './photos';
 import { thumb } from './thumb';
 import { embarkDay, firstDay, fullDate } from './tripSchedule';
 import QuickLinks from './QuickLinks';
-import TravelNow from './TravelNow';
 import { countdownFlight } from './travel';
 
 // שעת ההפלגה מלוח הטיול, באזור הזמן של יום העלייה (רומא), כך שהספירה נכונה מכל מקום
@@ -294,7 +293,6 @@ const Countdown = () => {
 
       {user && <MyTodo user={user} events={events} />}
 
-      <TravelNow />
       <QuickLinks />
     </div>
   );

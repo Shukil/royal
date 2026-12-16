@@ -281,6 +281,38 @@
   font-size: clamp(2.8rem, 8.5vw, 4.5rem);
 }
 
+/* כרטיס הטיסה בצבעי כרטיס ההפלגה: כחול כהה, פס זהב בצד והספרות בזהב */
+.flight--mine {
+  background: linear-gradient(135deg, var(--navy-800), var(--sea-dark));
+  color: #fff;
+  border-inline-start: 6px solid var(--gold);
+}
+.flight--mine .flight__meta,
+.flight--mine .flight__times {
+  color: rgba(255, 255, 255, 0.85);
+}
+.flight--mine .flight__times strong {
+  color: #fff;
+}
+.flight--mine .flight__line {
+  border-top-color: rgba(255, 255, 255, 0.45);
+}
+.flight--mine .timer--small {
+  border-top-color: rgba(255, 255, 255, 0.25);
+}
+.flight--mine .timer--small .timer__unit {
+  border-inline-start-color: rgba(255, 255, 255, 0.25);
+}
+.flight--mine .timer--small .timer__value {
+  color: var(--gold);
+}
+.flight--mine .timer--small .timer__label {
+  color: rgba(255, 255, 255, 0.85);
+}
+.flight--mine .flight__done {
+  color: var(--gold);
+}
+
 /* האייקון של קיצור הדרך (lucide) */
 .quick-link svg {
   flex: none;
