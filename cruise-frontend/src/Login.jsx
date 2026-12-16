@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import AuthShell from './AuthShell';
+import GoogleButton from './GoogleButton';
 import api, { errorMessage } from './api';
 import { saveSession } from './session';
 
@@ -9,15 +10,20 @@ const Login = () => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  // התחברו עם גוגל ועוד אין חשבון: קישור להרשמה (עם הקוד, אם הגיעו מקישור הזמנה)
+  const [noAccount, setNoAccount] = useState(false);
   // בלי הסימון: ניתוק אחרי 15 דקות בלי פעילות. עם הסימון: 30 יום שמתחדשים כשמשתמשים באתר, ולפני הטיול עד אחרי הטיול
   const [remember, setRemember] = useState(true);
   const navigate = useNavigate();
   // הדף שניסו להיכנס אליו לפני ההתחברות (App.jsx)
   const from = useLocation().state?.from || '/';
+  const joinCode = from.startsWith('/join') ? new URLSearchParams(from.split('?')[1] || '').get('code') : null;
+  const registerLink = joinCode ? `/register?code=${encodeURIComponent(joinCode)}` : '/register';
 
   const handleLogin = async (e) => {
     e.preventDefault();
     setError(''); // איפוס שגיאות קודמות
+    setNoAccount(false);
     setLoading(true);
 
     try {
@@ -35,12 +41,41 @@ const Login = () => {
     }
   };
 
+  // התחברות עם גוגל: השרת בודק את הטוקן ומחבר לחשבון עם אותו מייל
+  const handleGoogle = async (credential) => {
+    setError('');
+    setNoAccount(false);
+    setLoading(true);
+    try {
+      const { data } = await api.post('/auth/google', { credential, remember });
+      saveSession(data.token, data.user);
+      navigate(from, { replace: true });
+    } catch (err) {
+      setNoAccount(err?.response?.data?.code === 'GOOGLE_NO_ACCOUNT');
+      setError(errorMessage(err, 'ההתחברות עם גוגל נכשלה. צריך חיבור לאינטרנט.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <AuthShell>
       <form className="card__body" onSubmit={handleLogin}>
         <h1 className="auth__title">התחברות לנוסעים</h1>
 
-        {error && <p className="alert alert--error" role="alert">{error}</p>}
+        {error && (
+          <p className="alert alert--error" role="alert">
+            {error}
+            {noAccount && (
+              <>
+                {' '}
+                <Link to={registerLink}>להרשמה</Link>
+              </>
+            )}
+          </p>
+        )}
+
+        <GoogleButton text="signin_with" onCredential={handleGoogle} disabled={loading} />
 
         <div className="field">
           <label className="field__label" htmlFor="login-email">כתובת אימייל</label>
@@ -88,7 +123,7 @@ const Login = () => {
         </button>
 
         <p className="auth__switch">
-          עדיין אין לך חשבון? <Link to="/register">להרשמה</Link>
+          עדיין אין לך חשבון? <Link to={registerLink}>להרשמה</Link>
         </p>
       </form>
     </AuthShell>

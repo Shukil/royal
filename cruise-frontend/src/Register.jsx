@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import AuthShell from './AuthShell';
+import GoogleButton from './GoogleButton';
 import api, { errorMessage } from './api';
+import { saveSession } from './session';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -39,6 +41,28 @@ const Register = () => {
     }
   };
 
+  // הרשמה עם גוגל: השם והמייל מחשבון הגוגל (או השם מהטופס, אם מולא), והמייל כבר מאומת.
+  // מי שכבר רשום עם המייל הזה מתחבר, וממשיך להצטרפות לטיול של הקוד
+  const handleGoogle = async (credential) => {
+    setError('');
+    const inviteCode = form.inviteCode.trim();
+    if (!inviteCode) {
+      setError('קודם מקלידים את קוד ההזמנה, ואז לוחצים על ההרשמה עם גוגל.');
+      return;
+    }
+    setLoading(true);
+    try {
+      const { data } = await api.post('/auth/google', {
+        credential, inviteCode, firstName: form.firstName, lastName: form.lastName, remember: true,
+      });
+      saveSession(data.token, data.user);
+      navigate(data.created ? '/' : `/join?code=${encodeURIComponent(inviteCode)}`, { replace: true });
+    } catch (err) {
+      setError(errorMessage(err, 'ההרשמה עם גוגל נכשלה. צריך חיבור לאינטרנט.'));
+      setLoading(false);
+    }
+  };
+
   return (
     <AuthShell>
       <form className="card__body" onSubmit={handleRegister}>
@@ -46,6 +70,24 @@ const Register = () => {
 
         {error && <p className="alert alert--error" role="alert">{error}</p>}
         {success && <p className="alert alert--success" role="status">{success}</p>}
+
+        <div className="field">
+          <label className="field__label" htmlFor="reg-code">קוד הזמנה</label>
+          <input
+            id="reg-code"
+            className="input"
+            type="text"
+            dir="ltr"
+            autoComplete="off"
+            aria-describedby="reg-code-hint"
+            value={form.inviteCode}
+            onChange={update('inviteCode')}
+            required
+          />
+          <span id="reg-code-hint" className="field__hint">האתר רק למשפחה. את הקוד מקבלים ממארגני הטיול.</span>
+        </div>
+
+        <GoogleButton text="signup_with" onCredential={handleGoogle} disabled={loading} />
 
         <div className="field-row">
           <div className="field">
@@ -103,22 +145,6 @@ const Register = () => {
             minLength="8"
           />
           <span id="reg-password-hint" className="field__hint">לפחות 8 תווים</span>
-        </div>
-
-        <div className="field">
-          <label className="field__label" htmlFor="reg-code">קוד הזמנה</label>
-          <input
-            id="reg-code"
-            className="input"
-            type="text"
-            dir="ltr"
-            autoComplete="off"
-            aria-describedby="reg-code-hint"
-            value={form.inviteCode}
-            onChange={update('inviteCode')}
-            required
-          />
-          <span id="reg-code-hint" className="field__hint">האתר רק למשפחה. את הקוד מקבלים ממארגני הטיול.</span>
         </div>
 
         <button type="submit" className="btn btn--gold btn--block" disabled={loading}>
