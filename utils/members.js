@@ -17,9 +17,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // "YYYY-MM-DD" בשעון ישראל
 const israelDate = (ms = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(ms);
 
-// עד שהטיול הראשי נטען מהמסד (השניות הראשונות אחרי הפעלת השרת) אין לו מזהה.
-// נשאר רק בשביל routes/auth.js, ויימחק משם אחרי שההתחברות עם גוגל תמוזג
-const fileMode = () => !currentTrip.primaryTrip()._id;
 const sameId = (a, b) => Boolean(a) && Boolean(b) && String(a) === String(b);
 
 // מנהלי האתר: רשימת מיילים במשתנה הסביבה ADMIN_EMAILS (המאגר ציבורי, אז לא בקוד).
@@ -169,7 +166,11 @@ const inviteCodeOf = (trip) => trip?.inviteCode || (!trip?._id || currentTrip.is
 // וקוד של משפחה (Family.inviteCode) מזמין לטיול של המשפחה ולמשפחה עצמה
 const inviteTarget = async (code) => {
   if (!normalizeCode(code)) return null;
-  if (isEnvCode(code)) return { trip: currentTrip.primaryTrip(), family: null, familyLabel: null };
+  // הקוד הישן של ההפלגה. עד שהטיול נטען מהמסד (השניות הראשונות אחרי הפעלת השרת) אין לאן להצטרף
+  if (isEnvCode(code)) {
+    const trip = currentTrip.primaryTrip();
+    return trip._id ? { trip, family: null, familyLabel: null } : null;
+  }
   const Trip = require('../models/Trip');
   const doc = await Trip.findOne({ inviteCode: normalizeCode(code) }).select('_id').lean();
   if (doc) {
@@ -204,7 +205,6 @@ module.exports = {
   isSiteAdmin,
   israelDate,
   isArchived,
-  fileMode,
   membershipsOf,
   defaultOf,
   resolveTrip,

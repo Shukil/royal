@@ -29,6 +29,22 @@ test('בלי INVITE_CODE בשרת ההרשמה סגורה', async () => {
   }
 });
 
+test('בשניות שעד שהטיול נטען מהמסד ההרשמה סגורה, ולא נוצר משתמש', async () => {
+  const currentTrip = require('../utils/currentTrip');
+  const User = require('../models/User');
+  const real = currentTrip.primaryTrip;
+  // כמו מיד אחרי הפעלת השרת: הטיול עוד לא נטען, ואין לו מזהה
+  currentTrip.primaryTrip = () => ({ ...real(), _id: undefined });
+  const body = newUser({ inviteCode: process.env.INVITE_CODE });
+  try {
+    const res = await api().post('/api/auth/register').send(body);
+    assert.equal(res.status, 403);
+  } finally {
+    currentTrip.primaryTrip = real;
+  }
+  assert.equal(await User.exists({ email: body.email }), null);
+});
+
 test('התחברות מחזירה חדר, שותפים ומשפחה מהשרת', async () => {
   await signUp({ firstName: 'מאיה', lastName: 'בדיקה' });
   const { user, as } = await signUp({ firstName: 'רון', lastName: 'אלון' });

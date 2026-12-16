@@ -14,9 +14,10 @@ const { sendResetEmail, sendVerifyEmail } = require('../utils/mailer');
 const { cabinFor, cabinTypes, UNASSIGNED } = require('../utils/cabins');
 const { familyLabel, familyForNewUser, isAdminUser, isSiteAdmin, isTripAdmin } = require('../utils/families');
 const {
-  tripUsers, inviteTarget, inviteCodeOf, tripSummary, resolveTrip, overlay, fileMode,
+  tripUsers, inviteTarget, inviteCodeOf, tripSummary, resolveTrip, overlay,
 } = require('../utils/members');
 const { runInTrip } = require('../utils/tripContext');
+const currentTrip = require('../utils/currentTrip');
 const { verifyGoogleToken, isConfigured: googleConfigured, clientId: googleClientId, GoogleTokenError } = require('../utils/googleAuth');
 const router = express.Router();
 
@@ -67,9 +68,11 @@ const sendVerification = async (user, token) => {
 };
 
 // קוד ההזמנה להרשמה: לכל טיול קוד משלו (מנהל הטיול מעביר אותו הלאה, routes/trips.js), והקוד הישן
-// של ההפלגה (INVITE_CODE ב-Render) ממשיך לעבוד להפלגה. ההשוואה לא תלויה ברישיות וברווחים (utils/members.js)
+// של ההפלגה (INVITE_CODE ב-Render) ממשיך לעבוד להפלגה. ההשוואה לא תלויה ברישיות וברווחים (utils/members.js).
+// בשניות הראשונות אחרי הפעלת השרת, עד שהטיול נטען מהמסד (utils/currentTrip.js), ההרשמה סגורה
 const registrationOpen = async () =>
-  Boolean(process.env.INVITE_CODE) || (!fileMode() && Boolean(await Trip.exists({ inviteCode: { $type: 'string' } })));
+  Boolean(currentTrip.primaryTrip()._id)
+  && (Boolean(process.env.INVITE_CODE) || Boolean(await Trip.exists({ inviteCode: { $type: 'string' } })));
 
 // כל החדרים ומי גר בכל אחד (שמות פרטיים), לפי מה שנשמר במסד.
 // מחזיר גם את רשימת המשתמשים עצמה, כדי לדעת מי השותפים לחדר של משתמש מסוים לפי המזהה שלו
@@ -118,7 +121,7 @@ const userPayload = async (user, { trip = null, trips = [] } = {}) => {
     isTripAdmin: isTripAdmin(user),
     // קוד ההרשמה של הטיול מוצג רק למנהלים (מנהלי האתר, הטיול והמשפחות), כדי שרק הם יעבירו אותו הלאה
     inviteCode: isAdminUser(user) ? inviteCodeOf(trip) : null,
-    // הטיול שמוצג עכשיו וכל הטיולים של המשתמש (להחלפה בתפריט). בלי טיול במסד: ריק
+    // הטיול שמוצג עכשיו וכל הטיולים של המשתמש (להחלפה בתפריט). למשתמש שלא חבר באף טיול: ריק
     tripId: trip?._id ? String(trip._id) : null,
     trips: trips.map(({ trip: t, member }) => tripSummary(t, member, user)),
   };
@@ -126,7 +129,6 @@ const userPayload = async (user, { trip = null, trips = [] } = {}) => {
 
 // הטיול שמוצג למשתמש שהתחבר עכשיו (ברירת המחדל), עם הפרטים שלו בו
 const payloadFor = async (user, requested = '') => {
-  if (fileMode()) return userPayload(user);
   const chosen = await resolveTrip(user, requested);
   const target = chosen.error ? await resolveTrip(user, '') : chosen;
   return runInTrip(target.trip, () => userPayload(overlay(user, target.member), { trip: target.trip, trips: target.list }));
@@ -139,17 +141,6 @@ const createTraveler = async ({ firstName, lastName, email, target, account }) =
   const { trip } = target;
   // החדר והמשפחה: ניחוש ראשוני לפי השם, מהחדרים והמשפחות של הטיול; מנהל יכול לשנות בדף ניהול המשפחות
   const guess = async () => ({ cabinNumber: await cabinFor(firstName), family: target.family || await familyForNewUser(lastName) });
-
-  // בלי טיול במסד: הפרטים נשמרים אצל המשתמש, כמו קודם
-  if (!trip._id) {
-    try {
-      const user = await User.create({ firstName, lastName, email, ...account, ...(await guess()) });
-      return { user, cabin: user.cabinNumber };
-    } catch (error) {
-      if (error.code === 11000) return { duplicate: true };
-      throw error;
-    }
-  }
 
   // החברות בטיול נוצרת לפני המשתמש, כדי שלא יישאר משתמש בלי טיול אם משהו נכשל באמצע
   const userId = new mongoose.Types.ObjectId();
@@ -191,9 +182,9 @@ router.post('/register', registerLimits, async (req, res) => {
   if (created.duplicate) return res.status(400).json(duplicate);
 
   const verifySent = await sendVerification(created.user, verification.token);
-  // בלי טיול במסד אין שם טיול ומשפחה להחזיר
-  const joined = trip._id ? { trip: trip.name, family: target.familyLabel || null } : {};
-  res.status(201).json({ message: 'נרשמת בהצלחה!', cabin: created.cabin, ...joined, verifySent });
+  res.status(201).json({
+    message: 'נרשמת בהצלחה!', cabin: created.cabin, trip: trip.name, family: target.familyLabel || null, verifySent,
+  });
 });
 
 // התחברות
@@ -317,7 +308,7 @@ router.post('/google', googleLimits, async (req, res) => {
 
   res.status(201).json({
     token: signToken(created.user, remember),
-    user: await payloadFor(created.user.toObject(), target.trip._id ? String(target.trip._id) : ''),
+    user: await payloadFor(created.user.toObject(), String(target.trip._id)),
     created: true,
     family: target.familyLabel || null,
   });
