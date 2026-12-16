@@ -6,6 +6,7 @@ import { dateRangeLabel } from './tripSchedule';
 import { shownTrip } from './tripSelection';
 import InviteShare from './InviteShare';
 import { switchTrip } from './tripSwitch';
+import { waitingParts } from './tripWaiting';
 
 // "הטיולים שלי": כל הטיולים שהמשתמש חבר בהם (routes/trips.js בשרת), מעבר ביניהם, הצטרפות לטיול
 // נוסף עם קוד הזמנה, פתיחה של טיול חדש (כל אחד יכול, ונעשה מנהל הטיול), עריכה וקוד ההזמנה של כל טיול שהוא מנהל. טיול שהסתיים עובר לארכיון, ומשם אפשר
@@ -21,6 +22,8 @@ const TripRow = ({ trip, current, busy, siteAdmin, onSwitch, onNewCode }) => {
         {trip.admin && <span className="plan-badge">מנהל/ת</span>}
       </div>
       {dates && <span className="my-trip__dates" dir="ltr">{dates}</span>}
+      {/* מה מחכה לי בטיול: ימים עד הטיול, סקרים בלי הצבעה שלי ומשימות עליי (tripWaiting.js) */}
+      {waitingParts(trip).length > 0 && <p className="my-trip__waiting">{waitingParts(trip).join(' · ')}</p>}
 
       <div className="my-trip__actions">
         {trip.archived ? (

@@ -1,6 +1,8 @@
 const express = require('express');
 const Trip = require('../models/Trip');
 const TripMember = require('../models/TripMember');
+const Poll = require('../models/Poll');
+const Task = require('../models/Task');
 const auth = require('../middleware/auth');
 const { joinTripLimits } = require('../middleware/rateLimits');
 const { isTripAdmin, familyForNewUser } = require('../utils/families');
@@ -19,12 +21,30 @@ router.use(auth);
 const NO_TRIPS = { message: 'אפשר להצטרף לטיולים נוספים רק אחרי שהטיול נשמר במסד' };
 
 // כל הטיולים שלי, מהקרוב לרחוק, והטיולים שהסתיימו בסוף (הארכיון)
+// מה מחכה לי בטיול (לשורה של הטיול ב"הטיולים שלי"): סקרים פתוחים שעוד לא הצבעתי בהם ושאני רואה
+// (לכולם, או למשפחה שלי בטיול הזה), ומשימות פתוחות שמוטלות עליי. השאילתות על טיול אחר מהטיול של הבקשה,
+// ולכן עם allTrips וסינון מפורש לטיול (utils/tripScope.js)
+const waitingIn = async (trip, member, userId) => {
+  const audience = member?.family ? [{ audience: 'all' }, { audience: 'family', family: member.family }] : [{ audience: 'all' }];
+  const [polls, tasks] = await Promise.all([
+    Poll.countDocuments({ trip: trip._id, closedAt: null, 'votes.user': { $ne: userId }, $or: audience }).setOptions({ allTrips: true }),
+    Task.countDocuments({ trip: trip._id, done: false, assignee: userId }).setOptions({ allTrips: true }),
+  ]);
+  return { polls, tasks };
+};
+
 router.get('/', async (req, res) => {
   if (fileMode()) return res.json({ trips: [], current: null });
-  const list = (req.trips || []).map(({ trip, member }) => ({
-    ...tripSummary(trip, member, req.account),
-    // קוד ההזמנה מוצג רק למי שמנהל את הטיול
-    inviteCode: member?.role === 'admin' || isTripAdmin(req.account) ? inviteCodeOf(trip) : null,
+  const userId = (req.account || req.user)._id;
+  const list = await Promise.all((req.trips || []).map(async ({ trip, member }) => {
+    const summary = tripSummary(trip, member, req.account);
+    return {
+      ...summary,
+      // קוד ההזמנה מוצג רק למי שמנהל את הטיול
+      inviteCode: member?.role === 'admin' || isTripAdmin(req.account) ? inviteCodeOf(trip) : null,
+      // בטיול שהסתיים כבר לא מחכה כלום
+      waiting: summary.archived ? null : await waitingIn(trip, member, userId),
+    };
   }));
   list.sort((a, b) => Number(a.archived) - Number(b.archived)
     || (a.archived ? String(b.start).localeCompare(String(a.start)) : String(a.start).localeCompare(String(b.start))));
