@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { api, signUp } = require('./helpers');
 const CalendarFeed = require('../models/CalendarFeed');
-const { icsFeed, fold } = require('../utils/ics');
+const { icsFeed, fold, escapeIcs } = require('../utils/ics');
 
 const pathOf = (url) => new URL(url).pathname;
 
@@ -26,6 +26,13 @@ test('קובץ היומן: אירועים בשעה מקומית, יום שלם, 
   assert.match(text, /DTEND:20270819T003000/);
   for (const line of text.split('\r\n')) assert.ok(Buffer.byteLength(line) <= 75, line);
   assert.equal(fold('א'.repeat(60)).split('\r\n').length, 2);
+});
+
+test('קובץ היומן: נקודה-פסיק, פסיק, לוכסן ושורה חדשה נשמרים כמו שהם', () => {
+  // ביומנים, נקודה-פסיק בלי לוכסן לפניה מפרידה בין ערכים, וחלק מהטקסט היה נעלם
+  assert.equal(escapeIcs('ארוחה; שתייה, קינוח'), 'ארוחה\\; שתייה\\, קינוח');
+  assert.equal(escapeIcs('a\\b'), 'a\\\\b');
+  assert.equal(escapeIcs('שורה\nשנייה'), 'שורה\\nשנייה');
 });
 
 test('כל אחד יוצר קישור אישי, והיומן מראה רק מה שהוא רואה באתר', async () => {

@@ -19,6 +19,7 @@ The interface is in Hebrew and right-to-left. Sign-up needs an invite code, so t
 - **Trips:** site admins create and edit trips (name, type: cruise, flight or a trip at home, dates, time zones and what happens each day, with port and back-on-board times on cruises) on the **טיולים** page, without touching code. In the primary trip only names, texts and times can change, since the schedule, plans and reminders are stored by its dates and days.
 - **Weather on every trip:** on the **טיולים** page, site admins pick a city for each day (free Open-Meteo geocoding, saved as latitude and longitude). From 16 days before, the Today screen and the quick-questions chat show that day's forecast, with the sunset time for that place (`src/tripForecast.js`, `src/geocode.js`, `src/WeatherPlacePicker.jsx`). The cruise keeps its guide-based weather.
 - **Local holidays:** when a trip day falls on a national public holiday in that day's country (Ferragosto in Italy on 15 August, for example), the plan, the Today screen (from the day before) and the chat say so, with a reminder that shops and sites may be closed. Holidays come from the free Nager.Date API in the browser and are kept on the device for a month, so they also work offline (`src/holidays.js`). The cruise days carry their country; on other trips it comes from the city picked for the weather.
+- **Sign in with Google:** people can sign up and sign in with their Google account next to email and password. Sign-up with Google still needs an invite code, and the name comes from Google (or from the form). The server checks Google's signed ID token itself (`utils/googleAuth.js`: RS256 signature against Google's published keys, audience, issuer, expiry, verified email), so only the client ID is needed. A Google account with the same email as an existing account is linked to it; if that account's email was never verified, its password is dropped and its sessions are signed out, since whoever registered it did not prove the address. Accounts made with Google have no password until the person creates one through "forgot password".
 - **Trip members and invites:** each trip has its own members, its own invite code and its own trip admins, and one person can belong to several trips. Whoever creates a trip becomes its admin; trip admins can show and replace the trip's invite code and make other members admins. Someone who already has an account joins another trip with its code. Every request runs in one trip (`?trip=<id>` or the `X-Trip` header, else the person's default trip, the cruise for its members), and the server filters every query to that trip and answers 403 for a trip the person is not a member of. The old `INVITE_CODE` keeps working for the cruise, so links already sent still work.
 - **Emergency and quick questions by trip:** on trips other than the primary cruise, the emergency page and the quick-questions chat follow the trip's type: Israeli emergency numbers on a trip at home, 112, the Foreign Ministry situation room and travel warnings abroad, and ship-only questions only on cruises. Site admins add each trip's own emergency numbers (local police, embassy, guide, hotel) and a note on the **טיולים** page; they show on that trip's emergency page and in its chat.
 - **My trips:** the site keeps the chosen trip on the device and sends it with every request (`src/tripSelection.js`, `src/api.js`). Members of more than one trip get a trip switcher in the menu, and "My trips" (`/trips`) lists the active trips, the finished ones (with their journal and memory book) and a form to join with a code. Invite links open `/join?code=…`, which joins a signed-in user or offers sign-up with the code. A share button next to each invite code sends the link with the trip's name and dates through the phone's share sheet, or as a ready WhatsApp message on a computer (`src/InviteShare.jsx`). Everything the site stores on the device for offline use (the trip days, the offline queue, the shopping list) is kept per trip; the cruise keeps its existing keys.
@@ -112,7 +113,8 @@ Create a `.env` file in the project root:
 | `CORS_ORIGINS` | Optional | Comma-separated allowed origins, if different from `CLIENT_URL` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional | Email for password reset (port defaults to 587). Without them, emails are printed to the console |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional | Push notifications. Generate keys with `npx web-push generate-vapid-keys`. Without them, notifications are off |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional | Google Drive storage for the memories journal (see below). Without them, the journal shows only the daily lines |
+| `GOOGLE_CLIENT_ID` | Optional | Turns on "Sign in with Google" (see below); the site reads it from `GET /api/auth/google-config`, so Vercel needs no setting. Also used, with `GOOGLE_CLIENT_SECRET`, for the memories journal |
+| `GOOGLE_CLIENT_SECRET` | Optional | Google Drive storage for the memories journal (see below). Without it, the journal shows only the daily lines |
 | `GOOGLE_REDIRECT_URI` | Optional | Defaults to `<API URL>/api/journal/drive/callback` |
 | `PORT` | Optional | Defaults to 5000 |
 | `TRUST_PROXY` | Optional | Number of proxies in front of the API (defaults to 1) |
@@ -140,13 +142,14 @@ Open `http://localhost:5173`. Without `VITE_API_URL` the site talks to the produ
 ## Tests and CI
 
 ```bash
+npm run lint                  # server lint (ESLint)
 npm test                      # API tests against an in-memory MongoDB
 cd cruise-frontend && npm run lint && npm run build
 ```
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push to `main` and every pull request:
 
-- API tests (`npm test`)
+- Server lint (`npm run lint`) and API tests (`npm test`)
 - Site lint and production build
 - `npm audit` of production dependencies in both packages, failing on high severity. It also runs weekly, since new vulnerabilities appear without code changes.
 
@@ -164,4 +167,8 @@ A second workflow (`backup.yml`) takes a nightly `mongodump`, encrypts it with a
   5. Sign in to the site as a site admin, open **יומן זיכרונות** and press **לחבר את Google Drive**. Google may warn that the app isn't verified: choose *Advanced* and continue, since it's your own app.
 
   The app asks only for the `drive.file` scope, so it sees only the folder it creates (*יומן ההפלגה 2027*), not the rest of the Drive. The refresh token is stored encrypted with a key derived from `JWT_SECRET`, so changing `JWT_SECRET` means connecting again.
+- **Sign in with Google (one time):**
+  1. In [Google Cloud Console](https://console.cloud.google.com/), use the journal's project if there is one, or create a project. Under **Google Auth Platform**, set up the consent screen as **External** with the app name and support email, and publish it (*In production*). Sign-in asks only for name and email, which needs no Google review.
+  2. Under **Clients**, open the journal's *Web application* client or create one, and add the site's addresses under **Authorized JavaScript origins**: `https://royalshuki-wj5f.vercel.app` and, for local work, `http://localhost:5173` and `http://localhost`.
+  3. Put the client ID in Render as `GOOGLE_CLIENT_ID` (it is probably there already for the journal). No secret is needed for sign-in.
 - **Trip data:** run `npm run seed` once against the production database with the real `trip-data.json`. Add `--add-only` to keep records that already exist.
