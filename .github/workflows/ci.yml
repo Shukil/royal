@@ -1,5 +1,5 @@
 # בדיקות אוטומטיות בכל push ל-main ובכל Pull Request:
-# בדיקות השרת (npm test, מול מסד זמני בזיכרון), ובדיקת קוד, בדיקות ובנייה של האתר.
+# בדיקת קוד ובדיקות של השרת (npm run lint, npm test מול מסד זמני בזיכרון), ובדיקת קוד, בדיקות ובנייה של האתר.
 # אם משהו נכשל, GitHub מסמן את ה-commit ב-❌ ושולח מייל
 name: CI
 
@@ -28,6 +28,7 @@ jobs:
           path: ~/.cache/mongodb-binaries
           key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npm ci
+      - run: npm run lint
       - run: npm test
 
   frontend:
