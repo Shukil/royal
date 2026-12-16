@@ -79,11 +79,9 @@ Security notes: rate-limited login and password reset, JWTs that are invalidated
 │   └── tripSchedule.json  # The cruise as the first trip: days, ports, times; also the fallback before migration
 ├── scripts/
 │   ├── seed-trip-data.js  # Loads families, cabins and flights into the database
-│   ├── migrate-trip.js    # Creates the trip in the database and links existing data to it
-│   └── migrate-members.js # Makes existing users members of the cruise and switches unique indexes to per trip
 ├── trip-data.example.json # Made-up example trip data (also used by the tests)
 ├── tests/                 # API tests
-├── .github/workflows/     # CI, a nightly encrypted database backup, and the trip migration
+├── .github/workflows/     # CI and a nightly encrypted database backup
 └── cruise-frontend/       # The React site
     ├── src/               # Pages and components (one .jsx per page), data files, styles/
     ├── public/            # Icons and the push service worker
@@ -167,5 +165,3 @@ A second workflow (`backup.yml`) takes a nightly `mongodump`, encrypts it with a
 
   The app asks only for the `drive.file` scope, so it sees only the folder it creates (*יומן ההפלגה 2027*), not the rest of the Drive. The refresh token is stored encrypted with a key derived from `JWT_SECRET`, so changing `JWT_SECRET` means connecting again.
 - **Trip data:** run `npm run seed` once against the production database with the real `trip-data.json`. Add `--add-only` to keep records that already exist.
-- **Trip in the database (one time):** in GitHub, open **Actions → Migrate trip → Run workflow**. `dry-run` only reports what would change. `apply` first saves an encrypted backup (kept 90 days under the run's Artifacts) and then creates the cruise as the first trip and links every family, event, task, photo and so on to it. It is safe to run again. Until it runs, the server works from `utils/tripSchedule.json` exactly as before. It uses the same `MONGO_URI` and `BACKUP_PASSPHRASE` secrets as the nightly backup.
-- **Trip members (one time, after the trip migration):** open **Actions → Migrate members → Run workflow**, `dry-run` first and then `apply` (backup first, like the trip migration). It makes every existing user a member of the cruise with their family, cabin, admin flag and personal lists (those stay on the user too), and replaces the old unique indexes (cabin number, system event key, port day date and so on) with per-trip ones. It is safe to run again. Until it runs, users without a membership count as cruise members with the details stored on them, so the cruise keeps working as before.

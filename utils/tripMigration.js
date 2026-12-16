@@ -2,7 +2,7 @@ const Trip = require('../models/Trip');
 const fileTrip = require('./tripSchedule.json');
 const { validateTrip } = require('./tripDefinition');
 
-// המעבר לטיול במסד (scripts/migrate-trip.js): יוצר את הטיול מ-utils/tripSchedule.json,
+// יצירת הטיול הראשון במסד מ-utils/tripSchedule.json (בבדיקות. במסד האמיתי זה קרה ב-13.12.2026),
 // ומשייך אליו את כל הנתונים שכבר קיימים. אפשר להריץ שוב ושוב: טיול קיים לא נדרס,
 // ורק נתונים שעוד אין להם טיול מקבלים אותו. בלי apply רק מדווח מה היה קורה, בלי לשנות כלום
 

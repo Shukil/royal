@@ -5,11 +5,9 @@ const { api, signUp } = require('./helpers');
 const Trip = require('../models/Trip');
 const User = require('../models/User');
 const Task = require('../models/Task');
-const Cabin = require('../models/Cabin');
 const TripMember = require('../models/TripMember');
 const currentTrip = require('../utils/currentTrip');
 const { migrateToTrips } = require('../utils/tripMigration');
-const { migrateMembers } = require('../utils/memberMigration');
 
 // חברות בטיולים: לכל טיול קוד הזמנה ומנהלים משלו, אדם אחד יכול להיות בכמה טיולים,
 // ואף אחד לא רואה נתונים של טיול שהוא לא חבר בו (השרת בודק). הקוד הישן של ההפלגה ממשיך לעבוד.
@@ -38,18 +36,17 @@ let northCode;
 let cruiser;
 let veteran;
 
-test('לפני הכול: ההפלגה עוברת למסד, ונוסע ותיק מקבל חברות בסקריפט המעבר', async () => {
+test('לפני הכול: ההפלגה עוברת למסד, ונוסע ותיק עם חברות בהפלגה', async () => {
   await migrateToTrips({ apply: true });
   await currentTrip.load();
   cruiseId = currentTrip.id();
   assert.ok(cruiseId);
 
-  // נוסע שנרשם לפני החברויות: הפרטים שלו שמורים אצלו
-  await User.create({
+  // נוסע ותיק: המשפחה, החדר וההרשאה שלו שמורים בחברות שלו בהפלגה
+  const vet = await User.create({
     firstName: 'ותיק', lastName: 'אלון', email: 'veteran@test.com', password: await bcrypt.hash('secret123', 4),
-    family: 'alon', cabinNumber: '9001', isAdmin: true,
   });
-  await migrateMembers({ apply: true });
+  await TripMember.create({ trip: cruiseId, user: vet._id, family: 'alon', cabinNumber: '9001', isAdmin: true });
   veteran = await login('veteran@test.com');
   assert.equal(veteran.user.family, 'alon');
   assert.equal(veteran.user.cabinNumber, '9001');
@@ -251,37 +248,3 @@ test('הסרה מטיול אחד משאירה את המשתמש בטיול הא�
   assert.equal((await again.as('get', `/api/tasks?trip=${north}`)).status, 403);
 });
 
-test('סקריפט המעבר: נוסעים ותיקים נעשים חברים בהפלגה, ואפשר להריץ שוב', async () => {
-  await User.create({
-    firstName: 'עוד', lastName: 'ותיק', email: 'veteran2@test.com', password: await bcrypt.hash('secret123', 4),
-    family: 'alon', cabinNumber: '9002',
-  });
-  // אינדקס ייחודי ישן (מספר חדר ייחודי בכל המסד), כמו במסד האמיתי
-  await Cabin.collection.createIndex({ number: 1 }, { unique: true, name: 'number_1' });
-
-  const dry = await migrateMembers();
-  assert.equal(dry.apply, false);
-  assert.equal(dry.withoutMembership, 1);
-  assert.equal(dry.indexes.Cabin.legacy, true);
-  assert.equal(await TripMember.countDocuments({ user: (await User.findOne({ email: 'veteran2@test.com' }))._id }), 0);
-
-  const report = await migrateMembers({ apply: true });
-  assert.equal(report.created, 1);
-  assert.equal(report.indexes.Cabin.dropped, true);
-  const member = await TripMember.findOne({ trip: cruiseId, user: (await User.findOne({ email: 'veteran2@test.com' }))._id }).lean();
-  assert.equal(member.family, 'alon');
-  assert.equal(member.cabinNumber, '9002');
-  const names = (await Cabin.collection.indexes()).map((i) => i.name);
-  assert.ok(!names.includes('number_1'));
-  assert.ok(names.includes('trip_1_number_1'));
-
-  const second = await migrateMembers({ apply: true });
-  assert.equal(second.withoutMembership, 0);
-  assert.equal(second.created, 0);
-  assert.equal(second.indexes.Cabin.legacy, false);
-
-  // אחרי המעבר הכול ממשיך לעבוד כמו קודם
-  const vet2 = await login('veteran2@test.com');
-  assert.equal(vet2.user.family, 'alon');
-  assert.equal(vet2.user.tripId, cruiseId);
-});

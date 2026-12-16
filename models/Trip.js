@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 
 // טיול: הפרטים, הימים והשעות שהיו כתובים קודם בקוד (utils/tripSchedule.json).
 // כל הנתונים של הטיול (משפחות, אירועים, משימות, תמונות...) מצביעים עליו בשדה trip (utils/tripScope.js).
-// הטיול הראשון הוא ההפלגה של 2027, והוא נוצר מ-utils/tripSchedule.json בסקריפט המעבר (scripts/migrate-trip.js).
+// הטיול הראשון הוא ההפלגה של 2027, והוא נוצר מ-utils/tripSchedule.json במעבר של 13.12.2026.
 // כל עוד אין טיול במסד, השרת עובד עם הקובץ כמו קודם (utils/currentTrip.js)
 const TIME = /^\d{2}:\d{2}$/;
 const time = { type: String, match: TIME };
