@@ -4,7 +4,10 @@ const userSchema = new mongoose.Schema({
   firstName: { type: String, required: true, trim: true },
   lastName: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-  password: { type: String, required: true },
+  // מי שנרשם עם גוגל ועוד לא יצר סיסמה: אין סיסמה (אפשר ליצור דרך "שכחתי סיסמה")
+  password: { type: String, required() { return !this.googleId; } },
+  // מזהה חשבון הגוגל (sub מה-ID token), אחרי הרשמה או התחברות עם גוגל (routes/auth.js)
+  googleId: { type: String, default: undefined, index: { unique: true, sparse: true } },
   cabinNumber: { type: String, default: 'לא שויך' },
   // המפתח של המשפחה (models/Family.js), או null. נקבע בהרשמה ומשתנה בדף ניהול המשפחות.
   // אצל משתמשים מלפני שהשדה נוסף הוא חסר, ו-utils/families.js ממלא אותו פעם אחת

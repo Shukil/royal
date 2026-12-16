@@ -27,7 +27,7 @@ const range = (ev) => {
   };
 };
 
-const escapeIcs = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+const escapeIcs = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 
 // אף שורה לא עוברת 75 בתים ב-UTF-8, ולא חותכים באמצע תו
 const fold = (line) => {

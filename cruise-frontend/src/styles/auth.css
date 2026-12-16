@@ -63,3 +63,32 @@
   margin-top: 0.6rem;
   color: var(--muted);
 }
+
+/* "התחברות עם גוגל" (GoogleButton.jsx): הכפתור של גוגל במרכז, וקו "או" מתחתיו */
+.google-signin {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+.google-signin__button {
+  display: flex;
+  justify-content: center;
+  min-height: 0;
+}
+.google-signin--busy .google-signin__button {
+  opacity: 0.5;
+  pointer-events: none;
+}
+.auth__or {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.auth__or::before,
+.auth__or::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
