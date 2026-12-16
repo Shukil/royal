@@ -20,7 +20,7 @@
   align-items: center;
   gap: 0.75rem;
   color: rgba(255, 255, 255, 0.92);
-  font-size: var(--text-md);
+  font-size: 0.95rem;
 }
 .pass__route-line {
   flex: 1;
@@ -42,7 +42,7 @@
 .pass__subtitle {
   color: #fff;
   font-weight: 400;
-  font-size: var(--text-lg);
+  font-size: 1.05rem;
 }
 
 .timer {
@@ -75,7 +75,7 @@
   display: block;
   margin-top: 0.4rem;
   color: rgba(255, 255, 255, 0.92);
-  font-size: var(--text-sm);
+  font-size: 0.9rem;
 }
 
 .pass__stub {
@@ -105,12 +105,12 @@
 }
 .pass__field dt {
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: 0.85rem;
 }
 .pass__field dd {
   margin: 0;
   font-weight: 700;
-  font-size: var(--text-lg);
+  font-size: 1.1rem;
 }
 .pass__stub dl {
   margin: 0;
@@ -162,7 +162,7 @@
   margin: 1.5rem auto 0;
 }
 .flights__title {
-  font-size: var(--text-2xl);
+  font-size: 1.3rem;
   color: var(--heading);
   margin-bottom: 0.75rem;
 }
@@ -189,11 +189,11 @@
   gap: 0.75rem;
 }
 .flight__family {
-  font-size: var(--text-xl);
+  font-size: 1.2rem;
 }
 .flight__meta {
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: 0.9rem;
   margin-top: 0.15rem;
 }
 .flight__times {
@@ -202,7 +202,7 @@
   gap: 0.6rem;
   margin-top: 1rem;
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: 0.9rem;
 }
 .flight__times strong {
   color: var(--ink);
@@ -215,11 +215,11 @@
   margin-top: 1rem;
   color: var(--success);
   font-weight: 700;
-  font-size: var(--text-lg);
+  font-size: 1.1rem;
 }
 .flights__note {
   color: var(--muted);
-  font-size: var(--text-sm);
+  font-size: 0.85rem;
   margin-top: 0.6rem;
 }
 .timer--small {
@@ -236,7 +236,7 @@
   font-size: clamp(2rem, 7vw, 2.75rem);
 }
 .timer--small .timer__label {
-  font-size: var(--text-sm);
+  font-size: 0.85rem;
   color: var(--muted);
 }
 
@@ -264,7 +264,7 @@
   border-color: var(--sea);
 }
 .quick-link span[aria-hidden] {
-  font-size: var(--text-2xl);
+  font-size: 1.4rem;
 }
 
 /* הספרות של הספירה לאחור ב-Rubik: ב-Karantina הספרות קשות לקריאה בגודל הזה */
@@ -297,7 +297,7 @@
   background: var(--surface);
 }
 .todo__title {
-  font-size: var(--text-2xl);
+  font-size: 1.35rem;
 }
 .todo__list {
   display: grid;
@@ -347,7 +347,7 @@
     flex-direction: column;
     gap: 0.35rem;
     padding: 0.8rem 0.4rem;
-    font-size: var(--text-sm);
+    font-size: 0.88rem;
     text-align: center;
   }
 }
