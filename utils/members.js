@@ -9,14 +9,13 @@ const currentTrip = require('./currentTrip');
 // "מצב קובץ": כל עוד אין טיול במסד (בבדיקות הישנות, ולפני המעבר הראשון) יש טיול אחד, כולם חברים בו,
 // והפרטים (משפחה, חדר, מנהל משפחה, הרשימות האישיות) נשמרים אצל המשתמש עצמו, כמו קודם.
 //
-// "חברים ותיקים": לפני סקריפט המעבר (scripts/migrate-members.js) אין רשומות חברות. מי שאין לו אף רשומה
-// נחשב חבר בטיול הראשי (ההפלגה) עם הפרטים ששמורים אצלו. כל מי שנרשם או מצטרף מעכשיו מקבל רשומה,
-// ולפני כל שינוי (הצטרפות לטיול נוסף, עדכון הצ'ק ליסט...) הרשומה של חבר ותיק נוצרת מהפרטים שלו (materialize)
+// כשיש טיול במסד, החברות בכל טיול שמורה ברשומה משלה. כל המשתמשים קיבלו רשומות בסקריפט המעבר
+// (scripts/migrate-members.js, הורץ ב-13.12.2026), ומי שנרשם או מצטרף מקבל רשומה מיד.
+// משתמש בלי אף רשומה לא חבר באף טיול
 
 const UNASSIGNED = 'לא שויך';
-// הפרטים של אדם בטיול. אותם שמות שדות אצל המשתמש (מצב קובץ, חברים ותיקים) ובחברות
+// הפרטים של אדם בטיול. אותם שמות שדות אצל המשתמש (מצב קובץ) ובחברות
 const MEMBER_KEYS = ['family', 'cabinNumber', 'isAdmin', 'personalChecklist', 'shoppingList', 'readiness'];
-const LEGACY_SELECT = MEMBER_KEYS.join(' ');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 // "YYYY-MM-DD" בשעון ישראל
@@ -29,23 +28,6 @@ const sameId = (a, b) => Boolean(a) && Boolean(b) && String(a) === String(b);
 const siteAdminEmails = () =>
   String(process.env.ADMIN_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
 const isSiteAdmin = (user) => Boolean(user?.email) && siteAdminEmails().includes(user.email);
-
-// חבר ותיק: רשומה מהפרטים ששמורים אצל המשתמש
-const legacyMember = (user, tripId) => ({
-  trip: tripId,
-  user: user._id,
-  role: 'member',
-  family: user.family ?? null,
-  cabinNumber: user.cabinNumber || UNASSIGNED,
-  isAdmin: Boolean(user.isAdmin),
-  personalChecklist: user.personalChecklist,
-  shoppingList: user.shoppingList,
-  readiness: user.readiness,
-  joinedAt: user.createdAt,
-  legacy: true,
-});
-
-const hasAnyMembership = async (userId) => Boolean(await TripMember.exists({ user: userId }));
 
 // המשתמש עם הפרטים שלו בטיול (משפחה, חדר, מנהל משפחה, מנהל טיול)
 const overlay = (user, member) => ({
@@ -62,10 +44,7 @@ const overlay = (user, member) => ({
 // כל החברויות הפעילות של המשתמש: [{ member, trip }] (trip מ-currentTrip.byId)
 const membershipsOf = async (user) => {
   if (fileMode()) return [];
-  const docs = await TripMember.find({ user: user._id }).lean();
-  const active = docs.filter((d) => !d.removedAt);
-  const primary = currentTrip.primaryTrip();
-  if (!docs.length) active.push(legacyMember(user, primary._id));
+  const active = await TripMember.find({ user: user._id, removedAt: null }).lean();
   const list = await Promise.all(active.map(async (member) => ({ member, trip: await currentTrip.byId(member.trip) })));
   return list.filter((x) => x.trip);
 };
@@ -109,22 +88,11 @@ const splitFilter = (filter = {}) => {
   return { member, user };
 };
 
-// החברים הוותיקים (בלי אף רשומת חברות) שעונים על הסינון, כרשומות חברות
-const legacyMembers = async (tripId, memberFilter) => {
-  if (!currentTrip.isPrimary(tripId)) return [];
-  if ('role' in memberFilter && memberFilter.role !== 'member') return [];
-  const { role, ...filter } = memberFilter;
-  const withDocs = await TripMember.distinct('user');
-  const users = await User.find({ _id: { $nin: withDocs }, ...filter }).select(LEGACY_SELECT + ' createdAt').lean();
-  return users.map((u) => legacyMember(u, tripId));
-};
-
 // כל החברים בטיול הנוכחי: { userId: חברות }
 const memberMap = async (memberFilter = {}) => {
   const tripId = currentTrip.id();
   const docs = await TripMember.find({ trip: tripId, removedAt: null, ...memberFilter }).lean();
-  const legacy = await legacyMembers(tripId, memberFilter);
-  return new Map([...docs, ...legacy].map((m) => [String(m.user), m]));
+  return new Map(docs.map((m) => [String(m.user), m]));
 };
 
 // במקום User.find לאנשים של הטיול: רק חברי הטיול הנוכחי, עם הפרטים שלהם בטיול.
@@ -159,32 +127,15 @@ const withTripFamilies = async (users) => {
 
 // ===== הפרטים של המשתמש המחובר בטיול הנוכחי =====
 
-// חבר ותיק שמשנה משהו (או מצטרף לטיול נוסף): קודם נוצרת לו רשומה בטיול הראשי מהפרטים שלו
-const materialize = async (userId) => {
-  const primary = currentTrip.primaryTrip();
-  if (!primary._id || (await hasAnyMembership(userId))) return;
-  const user = await User.findById(userId).select(LEGACY_SELECT + ' createdAt').lean();
-  if (!user) return;
-  const { trip, user: uid, legacy, ...fields } = legacyMember(user, primary._id);
-  await TripMember.updateOne({ trip, user: uid }, { $setOnInsert: fields }, { upsert: true });
-};
-
 // השדות של המשתמש בטיול הנוכחי (למשל personalChecklist)
 const myMember = async (userId, select) => {
   if (fileMode()) return User.findById(userId).select(select).lean();
-  const tripId = currentTrip.id();
-  const doc = await TripMember.findOne({ trip: tripId, user: userId, removedAt: null }).select(select).lean();
-  if (doc) return doc;
-  if (currentTrip.isPrimary(tripId) && !(await hasAnyMembership(userId))) {
-    return User.findById(userId).select(select).lean();
-  }
-  return null;
+  return TripMember.findOne({ trip: currentTrip.id(), user: userId, removedAt: null }).select(select).lean();
 };
 
 // עדכון של השדות של משתמש בטיול הנוכחי. מחזיר את הרשומה אחרי העדכון (עם select), או null
 const updateMember = async (userId, update, select) => {
   if (fileMode()) return User.findByIdAndUpdate(userId, update, { returnDocument: 'after' }).select(select).lean();
-  await materialize(userId);
   return TripMember.findOneAndUpdate(
     { trip: currentTrip.id(), user: userId, removedAt: null },
     update,
@@ -196,7 +147,6 @@ const updateMember = async (userId, update, select) => {
 
 // מוסיף את המשתמש לטיול (או מחזיר אותו אחרי שהוסר). fields: משפחה וחדר ראשוניים
 const addMember = async (userId, tripId, { role = 'member', ...fields } = {}) => {
-  await materialize(userId);
   const existing = await TripMember.findOne({ trip: tripId, user: userId }).lean();
   if (existing && !existing.removedAt) {
     if (role === 'admin' && existing.role !== 'admin') await TripMember.updateOne({ _id: existing._id }, { $set: { role } });
@@ -276,7 +226,6 @@ module.exports = {
   overlay,
   tripUsers,
   withTripFamilies,
-  materialize,
   myMember,
   updateMember,
   addMember,

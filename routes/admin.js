@@ -13,7 +13,7 @@ const auth = require('../middleware/auth');
 const { loadAdmin, requireAdmin, requireSiteAdmin, requireTripAdmin, TRIP_ADMIN_ONLY } = require('../middleware/admin');
 const { UNASSIGNED } = require('../utils/cabins');
 const { loadFamilies, familyExists, isSiteAdmin, isTripAdmin, isAdminUser } = require('../utils/families');
-const { tripUsers, updateMember, materialize, fileMode, newInviteCode } = require('../utils/members');
+const { tripUsers, updateMember, fileMode, newInviteCode } = require('../utils/members');
 const Trip = require('../models/Trip');
 const currentTrip = require('../utils/currentTrip');
 const { backAlertsOn, setBackAlerts } = require('../utils/eventReminders');
@@ -268,7 +268,6 @@ router.delete('/users/:id', async (req, res) => {
   ]);
 
   if (!fileMode()) {
-    await materialize(id);
     const others = await TripMember.countDocuments({ user: id, trip: { $ne: currentTrip.id() }, removedAt: null });
     if (others) {
       await TripMember.updateOne({ user: id, trip: currentTrip.id() }, { $set: { removedAt: new Date() } });
