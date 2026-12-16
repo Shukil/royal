@@ -1,7 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { api, signUp } = require('./helpers');
-const User = require('../models/User');
+const TripMember = require('../models/TripMember');
+
+// ההכנות נשמרות בחברות של המשתמש בטיול
+const readinessOf = async (userId) => (await TripMember.findOne({ user: userId }).lean()).readiness;
 const PushSubscription = require('../models/PushSubscription');
 
 // מנהל האתר (ADMIN_EMAILS בבדיקות), ממשפחת אלון שבנתונים לדוגמה (שמות מומצאים)
@@ -14,29 +17,29 @@ test('משתמש מדווח על ההכנות שלו, והשרת שומר רק �
   const sent = await user.as('put', '/api/readiness').send({ installed: true, prepAt, prepResult: 'full', isAdmin: true, extra: 'x' });
   assert.equal(sent.status, 204);
 
-  const saved = await User.findById(user.user.id).lean();
-  assert.equal(saved.readiness.installed, true);
-  assert.equal(saved.readiness.prepAt.getTime(), prepAt);
-  assert.equal(saved.readiness.prepResult, 'full');
+  const saved = await readinessOf(user.user.id);
+  assert.equal(saved.installed, true);
+  assert.equal(saved.prepAt.getTime(), prepAt);
+  assert.equal(saved.prepResult, 'full');
   // בבדיקות מתחברים בלי "השאר אותי מחובר"
-  assert.equal(saved.readiness.longLogin, false);
-  assert.ok(saved.readiness.seenAt);
-  assert.equal(saved.isAdmin, false);
-  assert.equal(saved.readiness.extra, undefined);
+  assert.equal(saved.longLogin, false);
+  assert.ok(saved.seenAt);
+  assert.equal((await TripMember.findOne({ user: user.user.id }).lean()).isAdmin, false);
+  assert.equal(saved.extra, undefined);
 });
 
 test('תאריך הכנה לא הגיוני ותוצאה לא מוכרת לא נשמרים', async () => {
   const user = await signUp();
   await user.as('put', '/api/readiness').send({ installed: 'yes', prepAt: Date.now() + 10 * 24 * 60 * 60 * 1000, prepResult: 'full' });
-  let saved = await User.findById(user.user.id).lean();
-  assert.equal(saved.readiness.installed, false);
-  assert.equal(saved.readiness.prepAt, undefined);
-  assert.equal(saved.readiness.prepResult, undefined);
+  let saved = await readinessOf(user.user.id);
+  assert.equal(saved.installed, false);
+  assert.equal(saved.prepAt, undefined);
+  assert.equal(saved.prepResult, undefined);
 
   await user.as('put', '/api/readiness').send({ prepAt: Date.now(), prepResult: 'everything' });
-  saved = await User.findById(user.user.id).lean();
-  assert.ok(saved.readiness.prepAt);
-  assert.equal(saved.readiness.prepResult, undefined);
+  saved = await readinessOf(user.user.id);
+  assert.ok(saved.prepAt);
+  assert.equal(saved.prepResult, undefined);
 });
 
 test('בלי התחברות אי אפשר לדווח', async () => {

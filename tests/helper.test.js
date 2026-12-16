@@ -14,7 +14,8 @@ test('שאלה שהצ׳אט לא ענה עליה נשמרת בלי פרטים ע
 
   const saved = await UnansweredQuestion.findOne({ text: 'איפה הספא בספינה?' }).lean();
   assert.ok(saved);
-  assert.deepEqual(Object.keys(saved).sort(), ['__v', '_id', 'createdAt', 'key', 'text']);
+  // רק השאלה והטיול שבו נשאלה, בלי מי ששאל
+  assert.deepEqual(Object.keys(saved).sort(), ['__v', '_id', 'createdAt', 'key', 'text', 'trip']);
   assert.equal(saved.key, 'איפה הספא בספינה');
 });
 
