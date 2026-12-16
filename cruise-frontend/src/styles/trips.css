@@ -105,3 +105,11 @@
   height: auto;
   border-radius: 0.5rem;
 }
+
+/* מה מחכה לי בטיול (tripWaiting.js) */
+.my-trip__waiting {
+  margin: 0.25rem 0 0;
+  color: var(--sea);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
