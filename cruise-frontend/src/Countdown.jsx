@@ -9,6 +9,7 @@ import { thumb } from './thumb';
 import { embarkDay, firstDay, fullDate } from './tripSchedule';
 import QuickLinks from './QuickLinks';
 import TravelNow from './TravelNow';
+import { countdownFlight } from './travel';
 
 // שעת ההפלגה מלוח הטיול, באזור הזמן של יום העלייה (רומא), כך שהספירה נכונה מכל מקום
 const cruise = {
@@ -25,6 +26,19 @@ const partOfDay = (time) => {
   if (hour < 17) return 'טיסת הצהריים';
   return 'טיסת הערב';
 };
+// הטיסה מ"טיסות ולינה" (Travel.jsx), מה שהמשפחה הזינה בעצמה. הנחיתה בשעון רומא, כמו בטיסה מהלו"ז
+const fromTravel = (t) => ({
+  id: t.id,
+  family: t.familyLabel || 'המשפחה שלך',
+  flight: t.title,
+  label: partOfDay(t.time),
+  departs: t.time,
+  lands: t.endTime,
+  dateLabel: t.date.split('-').reverse().join('.'),
+  target: new Date(`${t.endDate || t.date}T${t.endTime || t.time || '00:00'}:00${ROME_OFFSET}`).getTime(),
+  fromTravel: true,
+});
+
 const toFlight = (e) => ({
   id: e.id,
   family: e.familyLabel || 'המשפחה שלך',
@@ -145,8 +159,26 @@ const Countdown = () => {
       alive = false;
     };
   }, [loggedIn]);
+  // הטיסות שהמשפחה הזינה ב"טיסות ולינה". כשאין שם טיסה להפלגה, הטיימר נשאר על הטיסה מהלו"ז
+  const [travel, setTravel] = useState(null);
+  useEffect(() => {
+    if (!loggedIn || !getToken()) return undefined;
+    let alive = true;
+    api.get('/travel')
+      .then((res) => {
+        if (alive) setTravel(res.data.items);
+      })
+      .catch(() => {
+        if (alive) setTravel([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [loggedIn]);
+  const travelFlight = countdownFlight(travel, embarkDay.date);
   const flightEvent = events?.find((e) => e.isFlight && (!user?.family || e.family === user.family));
-  const myFlight = flightEvent ? toFlight(flightEvent) : null;
+  const myFlight = travelFlight ? fromTravel(travelFlight) : flightEvent ? toFlight(flightEvent) : null;
+  const loaded = events && travel;
   const cruiseLeft = split(cruise.target, now);
 
   return (
@@ -203,9 +235,11 @@ const Countdown = () => {
 
       <section className="flights" aria-labelledby="flights-title">
         <h2 id="flights-title" className="flights__title">הטיסה שלך לרומא{myFlight ? ` · ${myFlight.dateLabel}` : ''}</h2>
-        {!myFlight && (!user || events) && (
+        {!myFlight && (!user || loaded) && (
           <p className="flights__note">
-            {user ? 'לא מצאנו טיסה שמשויכת למשפחה שלך.' : 'התחבר כדי לראות את הטיימר לטיסה שלך.'}
+            {user ? (
+              <>לא מצאנו טיסה של המשפחה שלך. <Link to="/travel">אפשר להוסיף אותה ב״טיסות ולינה״</Link></>
+            ) : 'התחבר כדי לראות את הטיימר לטיסה שלך.'}
           </p>
         )}
         <div className="flights__grid">
@@ -249,7 +283,13 @@ const Countdown = () => {
             );
           })}
         </div>
-        {myFlight && <p className="flights__note">שעות לפי לוח הטיסות הנוכחי, בשעון המקומי. כדאי לוודא מול כרטיס הטיסה.</p>}
+        {myFlight && (
+          <p className="flights__note">
+            {myFlight.fromTravel ? (
+              <>מתוך <Link to="/travel">״טיסות ולינה״</Link>, בשעון המקומי. שינוי שם מעדכן גם את הטיימר.</>
+            ) : 'שעות לפי לוח הטיסות הנוכחי, בשעון המקומי. כדאי לוודא מול כרטיס הטיסה.'}
+          </p>
+        )}
       </section>
 
       {user && <MyTodo user={user} events={events} />}

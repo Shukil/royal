@@ -36,3 +36,11 @@ export const inDays = (date, today) => {
   if (days === 2) return 'מחרתיים';
   return `בעוד ${days} ימים`;
 };
+
+// הטיסה לטיימר בדף הבית (Countdown.jsx): מהטיסות של המשפחה שלי ב"טיסות ולינה", האחרונה
+// שממריאה עד יום העלייה לאונייה, כלומר הטיסה שמביאה אותנו להפלגה (בטיסה עם עצירה: הקטע האחרון).
+// בלי טיסה כזו: null, והטיימר נשאר על הטיסה מהלו"ז
+export const countdownFlight = (items, embarkDate) => {
+  const flights = (items || []).filter((i) => i.mine && i.kind === 'flight' && i.date <= embarkDate);
+  return flights.at(-1) || null;
+};
