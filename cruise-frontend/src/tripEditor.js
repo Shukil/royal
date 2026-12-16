@@ -62,7 +62,7 @@ export const blankLine = () => ({ key: newKey(), label: '', number: '', whatsapp
 
 export const newForm = () => ({
   id: null, name: '', kind: 'land', ship: '', primary: false, version: null, start: '', end: '', tz: DEFAULT_TZ, days: [],
-  emergencyLines: [], emergencyNote: '',
+  emergencyLines: [], emergencyNote: '', off: [],
 });
 
 // טיול מהשרת לטופס
@@ -98,6 +98,8 @@ export const fromTrip = (trip) => ({
   })),
   emergencyLines: (trip.emergency?.lines || []).map((l) => ({ key: newKey(), label: l.label, number: l.number, whatsapp: Boolean(l.whatsapp) })),
   emergencyNote: trip.emergency?.note || '',
+  // החלקים שכבויים בטיול (utils/tripSections.json)
+  off: Array.isArray(trip.off) ? trip.off : [],
 });
 
 // שינוי התאריכים: הימים נשארים לפי הסדר (מה שכבר נכתב בהם נשאר), ומקבלים את התאריכים החדשים.
@@ -160,6 +162,7 @@ export const toPayload = (form) => ({
       .map((l) => ({ label: l.label, number: l.number, whatsapp: Boolean(l.whatsapp) })),
     note: form.emergencyNote || '',
   },
+  off: form.off || [],
 });
 
 // בדיקה מהירה לפני השליחה (השרת בודק הכול, וזה רק כדי לא לשלוח טופס ריק)

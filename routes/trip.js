@@ -20,6 +20,8 @@ router.get('/', auth, (req, res) => {
       days: trip.days,
       // מספרי חירום שמנהלי האתר הוסיפו לטיול (בהפלגה שלנו ריק: המספרים כתובים באתר עצמו)
       emergency: { lines: trip.emergency?.lines || [], note: trip.emergency?.note || '' },
+      // חלקים של האתר שמנהל הטיול כיבה (התפריט מסתיר אותם)
+      off: trip.off || [],
       version: trip.updatedAt || 'file',
     },
   });

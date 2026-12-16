@@ -398,3 +398,21 @@
 .admin-back:hover {
   text-decoration: underline;
 }
+
+/* החלקים של האתר בטיול (ניהול הטיולים): תיבות סימון בשתיים-שלוש עמודות */
+.trip-sections {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.4rem 1rem;
+}
+
+.trip-sections__item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  cursor: pointer;
+}

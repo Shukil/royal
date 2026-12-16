@@ -74,6 +74,9 @@ const tripSchema = new mongoose.Schema({
     lines: { type: [emergencyLineSchema], default: [] },
     note: { type: String, default: '', trim: true },
   },
+  // חלקים של האתר שמנהל הטיול כיבה בטיול הזה (מפתחות מ-utils/tripSections.json). התפריט, הסרגל
+  // התחתון וקיצורי הדרך באתר מסתירים אותם (tripFeatures.js באתר)
+  off: { type: [String], default: [] },
   // מי יצר את הטיול ומי עדכן אותו אחרון (מסך ניהול הטיולים, routes/adminTrips.js)
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },

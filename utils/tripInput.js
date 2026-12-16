@@ -14,6 +14,9 @@ const { validateTrip } = require('./tripDefinition');
 const KINDS = ['cruise', 'flight', 'land'];
 const KIND_LABELS = { cruise: 'הפלגה', flight: 'טיסה', land: 'טיול בארץ' };
 const MAX_DAYS = 60;
+// החלקים של האתר שמנהל הטיול יכול לכבות (אותה רשימה שהאתר מציג בטופס)
+const SECTION_KEYS = new Set(require('./tripSections.json').map((s) => s.key));
+
 const LIMITS = { name: 80, ship: 60, place: 60, weatherPlace: 80, emoji: 8, kicker: 80, note: 400, emergencyLabel: 60, emergencyNote: 600 };
 const MAX_EMERGENCY_LINES = 12;
 // מספר טלפון: ספרות, רווחים, מקפים וסוגריים, עם + בהתחלה אם צריך
@@ -221,7 +224,13 @@ const normalizeTripInput = (body, existing = null) => {
     ? { lines: existing.emergency?.lines || [], note: existing.emergency?.note || '' }
     : normalizeEmergency(input.emergency, errors);
 
-  const trip = { name, kind, ship, days, emergency };
+  // החלקים שכבויים בטיול. בלי off בבקשה מה שכבר שמור נשאר. מפתח לא מוכר פשוט לא נשמר
+  const off = input.off === undefined && existing
+    ? [...(existing.off || [])]
+    : [...new Set((Array.isArray(input.off) ? input.off : []).filter((k) => SECTION_KEYS.has(k)))];
+  if (off.length >= SECTION_KEYS.size) errors.push('צריך להשאיר לפחות חלק אחד באתר');
+
+  const trip = { name, kind, ship, days, emergency, off };
   if (!errors.length) {
     // בדיקה אחרונה, אותה בדיקה שהשרת עושה לפני שהוא עובד עם טיול (utils/currentTrip.js)
     const finalErrors = validateTrip({ ...trip, systemEvents: existing?.systemEvents, systemTasks: existing?.systemTasks });

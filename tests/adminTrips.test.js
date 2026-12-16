@@ -275,3 +275,27 @@ test('אדם אחד פותח עד 20 טיולים', async () => {
   const res = await busy.as('post', '/api/admin/trips').send(northTrip);
   assert.equal(res.status, 429);
 });
+
+test('מנהל הטיול בוחר אילו חלקים יש באתר של הטיול', async () => {
+  const sections = require('../utils/tripSections.json');
+  const owner = await signUp();
+  const res = await owner.as('post', '/api/admin/trips').send({ ...northTrip, off: ['journal', 'shopping', 'nope', 'journal'] });
+  assert.equal(res.status, 201);
+  const id = res.body.trip.id;
+  assert.deepEqual(res.body.trip.off, ['journal', 'shopping']);
+
+  // עריכה בלי off (מסך ישן) משאירה את מה שנשמר
+  const trip = (await owner.as('get', `/api/admin/trips/${id}`)).body.trip;
+  const kept = await owner.as('put', `/api/admin/trips/${id}`).send(editable(trip));
+  assert.equal(kept.status, 200);
+  assert.deepEqual(kept.body.trip.off, ['journal', 'shopping']);
+
+  // מחזירים את היומן
+  const back = await owner.as('put', `/api/admin/trips/${id}`).send({ ...editable(kept.body.trip), off: ['shopping'] });
+  assert.deepEqual(back.body.trip.off, ['shopping']);
+
+  // אי אפשר לכבות את הכול
+  const all = await owner.as('put', `/api/admin/trips/${id}`).send({ ...editable(back.body.trip), off: sections.map((s) => s.key) });
+  assert.equal(all.status, 400);
+  assert.equal(all.body.message, 'צריך להשאיר לפחות חלק אחד באתר');
+});

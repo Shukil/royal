@@ -25,7 +25,7 @@ export const isUsableTrip = (trip) => {
 };
 
 // מה שמשנה את מה שמוצג באתר (בלי מזהים ותאריך עדכון)
-const shown = (trip) => JSON.stringify({ name: trip.name, kind: trip.kind, ship: trip.ship, days: trip.days, emergency: trip.emergency || null });
+const shown = (trip) => JSON.stringify({ name: trip.name, kind: trip.kind, ship: trip.ship, days: trip.days, emergency: trip.emergency || null, off: trip.off || [] });
 export const sameTrip = (a, b) => Boolean(a) && Boolean(b) && shown(a) === shown(b);
 
 // raw: הטקסט השמור במכשיר (או null). bundled: העותק שנבנה עם האתר

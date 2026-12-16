@@ -288,7 +288,7 @@ const Sidebar = () => {
 
       {/* טלפון: סרגל קבוע בתחתית המסך */}
       <nav className="bottom-nav" aria-label="ניווט מהיר">
-        {BOTTOM_ITEMS.map(withGroupPath).map((item) => {
+        {BOTTOM_ITEMS.map(withGroupPath).filter((item) => item.path && pathAllowed(item.path, features)).map((item) => {
           const current = !drawerOpen && isActiveItem(location.pathname, item);
           return (
             <Link
