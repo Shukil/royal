@@ -12,7 +12,7 @@ const { sendResetEmail } = require('../utils/mailer');
 const { cabinFor, cabinTypes, UNASSIGNED } = require('../utils/cabins');
 const { familyLabel, familyForNewUser, isAdminUser, isSiteAdmin, isTripAdmin } = require('../utils/families');
 const {
-  tripUsers, tripForCode, inviteCodeOf, tripSummary, resolveTrip, overlay, fileMode,
+  tripUsers, inviteTarget, inviteCodeOf, tripSummary, resolveTrip, overlay, fileMode,
 } = require('../utils/members');
 const { runInTrip } = require('../utils/tripContext');
 const router = express.Router();
@@ -108,7 +108,9 @@ router.post('/register', registerLimits, async (req, res) => {
   const { password } = req.body;
 
   if (!(await registrationOpen())) return res.status(403).json({ message: 'ההרשמה סגורה כרגע. כדאי לפנות למארגני הטיול.' });
-  const trip = await tripForCode(req.body.inviteCode);
+  // קוד של טיול או של משפחה (קישור ההזמנה של משפחה מכניס ישר אליה)
+  const target = await inviteTarget(req.body.inviteCode);
+  const trip = target?.trip;
   if (!trip) return res.status(403).json({ message: 'קוד ההזמנה שגוי. את הקוד מקבלים ממארגני הטיול.' });
   if (!firstName || !lastName) return res.status(400).json({ message: 'יש למלא שם פרטי ושם משפחה' });
   if (!EMAIL_RE.test(email)) return res.status(400).json({ message: 'כתובת המייל אינה תקינה' });
@@ -118,7 +120,7 @@ router.post('/register', registerLimits, async (req, res) => {
   if (await User.exists({ email })) return res.status(400).json(duplicate);
 
   // החדר והמשפחה: ניחוש ראשוני לפי השם, מהחדרים והמשפחות של הטיול; מנהל יכול לשנות בדף ניהול המשפחות
-  const guess = async () => ({ cabinNumber: await cabinFor(firstName), family: await familyForNewUser(lastName) });
+  const guess = async () => ({ cabinNumber: await cabinFor(firstName), family: target.family || await familyForNewUser(lastName) });
   const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
 
   // בלי טיול במסד: הפרטים נשמרים אצל המשתמש, כמו קודם
@@ -146,7 +148,7 @@ router.post('/register', registerLimits, async (req, res) => {
     if (error.code === 11000) return res.status(400).json(duplicate);
     throw error;
   }
-  res.status(201).json({ message: 'נרשמת בהצלחה!', cabin: fields.cabinNumber, trip: trip.name });
+  res.status(201).json({ message: 'נרשמת בהצלחה!', cabin: fields.cabinNumber, trip: trip.name, family: target.familyLabel || null });
 });
 
 // התחברות

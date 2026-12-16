@@ -1,11 +1,12 @@
 const express = require('express');
 const Trip = require('../models/Trip');
+const TripMember = require('../models/TripMember');
 const auth = require('../middleware/auth');
 const { joinTripLimits } = require('../middleware/rateLimits');
 const { isTripAdmin, familyForNewUser } = require('../utils/families');
 const { cabinFor } = require('../utils/cabins');
 const {
-  tripSummary, tripForCode, addMember, newInviteCode, inviteCodeOf, fileMode,
+  tripSummary, inviteTarget, addMember, newInviteCode, inviteCodeOf, fileMode,
 } = require('../utils/members');
 const currentTrip = require('../utils/currentTrip');
 const { runInTrip } = require('../utils/tripContext');
@@ -33,17 +34,26 @@ router.get('/', async (req, res) => {
 // הצטרפות לטיול נוסף עם קוד ההזמנה שלו. מי שכבר חבר בטיול מקבל אותו בחזרה בלי שינוי
 router.post('/join', joinTripLimits, async (req, res) => {
   if (fileMode()) return res.status(400).json(NO_TRIPS);
-  const trip = await tripForCode(req.body?.code);
+  const target = await inviteTarget(req.body?.code);
+  const trip = target?.trip;
   if (!trip?._id) return res.status(404).json({ message: 'קוד ההזמנה לא נמצא. כדאי לבדוק אותו מול מי ששלח אותו.' });
 
-  // משפחה וחדר: ניחוש ראשוני לפי השם, מהמשפחות והחדרים של הטיול (כמו בהרשמה)
+  // משפחה וחדר: קישור של משפחה מכניס ישר למשפחה. אחרת ניחוש ראשוני לפי השם, מהמשפחות והחדרים של הטיול (כמו בהרשמה)
   const account = req.account || req.user;
   const fields = await runInTrip(trip, async () => ({
     cabinNumber: await cabinFor(account.firstName),
-    family: await familyForNewUser(account.lastName),
+    family: target.family || await familyForNewUser(account.lastName),
   }));
-  const { added } = await addMember(account._id, trip._id, fields);
-  res.status(added ? 201 : 200).json({ trip: tripSummary(trip, null, account), added });
+  const { member, added } = await addMember(account._id, trip._id, fields);
+  // חבר שכבר היה בטיול בלי משפחה, ונכנס עכשיו מקישור של משפחה: מצטרף אליה
+  if (!added && target.family && !member.family) {
+    await TripMember.updateOne({ _id: member._id }, { $set: { family: target.family } });
+  }
+  res.status(added ? 201 : 200).json({
+    trip: tripSummary(trip, null, account),
+    added,
+    family: target.familyLabel || null,
+  });
 });
 
 // קוד הזמנה חדש לטיול הנוכחי (למשל אם הקוד הגיע למי שלא צריך). הקוד הקודם מפסיק לעבוד.

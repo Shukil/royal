@@ -27,8 +27,9 @@ const Register = () => {
 
     setLoading(true);
     try {
-      await api.post('/auth/register', form);
-      setSuccess('ההרשמה בוצעה בהצלחה! מעביר להתחברות...');
+      const { data } = await api.post('/auth/register', form);
+      // קישור של משפחה מכניס ישר אליה
+      setSuccess(data?.family ? `ההרשמה בוצעה בהצלחה, ב${data.family}! מעביר להתחברות...` : 'ההרשמה בוצעה בהצלחה! מעביר להתחברות...');
 
       // המתנה קלה כדי שהמשתמש יראה את הודעת ההצלחה לפני המעבר
       setTimeout(() => navigate('/login'), 1500);

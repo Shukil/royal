@@ -13,7 +13,8 @@ const auth = require('../middleware/auth');
 const { loadAdmin, requireAdmin, requireSiteAdmin, requireTripAdmin, TRIP_ADMIN_ONLY } = require('../middleware/admin');
 const { UNASSIGNED } = require('../utils/cabins');
 const { loadFamilies, familyExists, isSiteAdmin, isTripAdmin, isAdminUser } = require('../utils/families');
-const { tripUsers, updateMember, materialize, fileMode } = require('../utils/members');
+const { tripUsers, updateMember, materialize, fileMode, newInviteCode } = require('../utils/members');
+const Trip = require('../models/Trip');
 const currentTrip = require('../utils/currentTrip');
 const { backAlertsOn, setBackAlerts } = require('../utils/eventReminders');
 const { exportSheets } = require('../utils/tripExport');
@@ -47,13 +48,21 @@ const userRow = (u) => ({
 // חבר בטיול הנוכחי לפי מזהה, עם הפרטים שלו בטיול, או null
 const findMember = async (id) => (mongoose.Types.ObjectId.isValid(id) ? (await tripUsers({ _id: id }, { select: USER_FIELDS }))[0] || null : null);
 
-const overview = async () => {
+// מי רואה ומחליף את קוד ההזמנה של משפחה: מנהל הטיול לכל משפחה, ומנהל משפחה לשלו
+const canInvite = (req, key) => Boolean(req) && (req.isTripAdmin || (Boolean(req.me?.isAdmin) && req.me.family === key));
+
+const overview = async (req = null) => {
   const [families, users] = await Promise.all([
     Family.find().sort({ createdAt: 1 }).lean(),
     tripUsers({}, { select: USER_FIELDS, sort: { firstName: 1, lastName: 1 } }),
   ]);
   return {
-    families: families.map((f) => ({ key: f.key, label: f.label })),
+    families: families.map((f) => ({
+      key: f.key,
+      label: f.label,
+      // קוד ההזמנה של המשפחה, רק למי שמותר לו לשלוח אותו
+      ...(canInvite(req, f.key) ? { inviteCode: f.inviteCode || null } : {}),
+    })),
     users: users.map(userRow),
   };
 };
@@ -69,7 +78,7 @@ const labelError = async (label, exceptKey = null) => {
 // כל המשפחות וכל המשתמשים
 router.get('/families', async (req, res) => {
   res.json({
-    ...(await overview()),
+    ...(await overview(req)),
     me: String(req.me._id),
     siteAdmin: req.isSiteAdmin,
     // מנהל הטיול: רואה את הכפתורים של כל המשפחות (האתר מציג לפי זה)
@@ -112,7 +121,7 @@ router.post('/families', requireTripAdmin, async (req, res) => {
 
   await Family.create({ key: `f-${crypto.randomBytes(4).toString('hex')}`, label });
   await loadFamilies();
-  res.status(201).json(await overview());
+  res.status(201).json(await overview(req));
 });
 
 // שינוי שם של משפחה
@@ -124,7 +133,28 @@ router.put('/families/:key', requireTripAdmin, async (req, res) => {
   const family = await Family.findOneAndUpdate({ key: req.params.key }, { label });
   if (!family) return res.status(404).json({ message: 'המשפחה לא נמצאה' });
   await loadFamilies();
-  res.json(await overview());
+  res.json(await overview(req));
+});
+
+// קישור הזמנה למשפחה: קוד חדש (גם במקום קוד קודם, שמפסיק לעבוד). מי שנרשם או מצטרף איתו נכנס
+// ישר למשפחה. מנהל הטיול לכל משפחה, ומנהל משפחה לשלו. בלי טיול במסד אין קישורים למשפחות
+router.post('/families/:key/invite', async (req, res) => {
+  if (fileMode()) return res.status(400).json({ message: 'קישור למשפחה עובד רק אחרי שהטיול נשמר במסד' });
+  const { key } = req.params;
+  if (!canInvite(req, key)) return res.status(403).json({ message: 'רק מנהלי הטיול ומנהלי המשפחה יכולים לשלוח קישור למשפחה' });
+  if (!(await Family.exists({ key }))) return res.status(404).json({ message: 'המשפחה לא נמצאה' });
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const code = newInviteCode();
+    // קוד שכבר שייך לטיול לא מתאים, כדי שכל קוד יוביל למקום אחד
+    if (await Trip.exists({ inviteCode: code })) continue;
+    try {
+      await Family.updateOne({ key }, { $set: { inviteCode: code } });
+      return res.json({ key, inviteCode: code });
+    } catch (err) {
+      if (err?.code !== 11000) throw err;
+    }
+  }
+  return res.status(500).json({ message: 'לא הצלחנו ליצור קישור. אפשר לנסות שוב.' });
 });
 
 // מחיקת משפחה: רק אם אין בה אף אחד ואין לה אירועים בלו"ז (למשל הטיסה של המשפחה)
@@ -139,7 +169,7 @@ router.delete('/families/:key', requireTripAdmin, async (req, res) => {
   }
   await Family.deleteOne({ key });
   await loadFamilies();
-  res.json(await overview());
+  res.json(await overview(req));
 });
 
 // עדכון של חבר בטיול: שם, חדר, משפחה, מנהל משפחה ומנהל טיול. שולחים רק את השדות שמשתנים.
