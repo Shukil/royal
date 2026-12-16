@@ -20,24 +20,20 @@
 .itin__stop:hover {
   border-color: var(--sea);
 }
-.itin__stop:focus-visible {
-  outline: 2px solid transparent;
-  box-shadow: var(--focus);
-}
 .itin__stop--sea {
   border-inline-start-color: var(--line);
   background: var(--paper);
 }
 .itin__day {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
 }
 .itin__port {
   font-weight: 700;
 }
 .itin__meta {
   color: var(--accent-text);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 
 .ports {
@@ -60,10 +56,10 @@
 }
 .port__day {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 .port__title {
-  font-size: 1.4rem;
+  font-size: var(--text-2xl);
   color: var(--heading);
   display: flex;
   flex-wrap: wrap;
@@ -73,7 +69,7 @@
 .port__en {
   color: var(--muted);
   font-family: var(--font-body);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   font-weight: 400;
 }
 .port__times {
@@ -88,7 +84,7 @@
   margin-top: 1rem;
 }
 .port__label {
-  font-size: 1rem;
+  font-size: var(--text-base);
   color: var(--heading);
   margin-bottom: 0.35rem;
 }

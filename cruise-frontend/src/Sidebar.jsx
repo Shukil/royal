@@ -11,6 +11,7 @@ import { isStandalone } from './installPrompt';
 import { features } from './tripSchedule';
 import { pathAllowed, tripWord } from './tripFeatures';
 import { inGroup, tabsFor } from './pageGroups';
+import { scrollToTop } from './motion';
 
 // הניווט של האתר: סרגל עליון. במחשב הקבוצות נפתחות כתפריטים מהסרגל;
 // בטלפון כפתור התפריט פותח מגירה מהצד עם אותן קבוצות.
@@ -177,7 +178,7 @@ const Sidebar = () => {
           aria-current={location.pathname === '/' ? 'page' : undefined}
           onClick={() => {
             closeAll();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+            scrollToTop();
           }}
         >
           <FamilyMark compact />
@@ -298,7 +299,7 @@ const Sidebar = () => {
               aria-current={current ? 'page' : undefined}
               onClick={() => {
                 closeAll();
-                if (item.path === '/') window.scrollTo({ top: 0, behavior: 'smooth' });
+                if (item.path === '/') scrollToTop();
               }}
             >
               <item.icon size={22} strokeWidth={1.9} aria-hidden="true" />

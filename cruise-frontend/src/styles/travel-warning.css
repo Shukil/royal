@@ -30,7 +30,7 @@
 .warning__source {
   margin: 0.3rem 0 0;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: var(--text-xs);
 }
 .today .warnings {
   margin: 0;

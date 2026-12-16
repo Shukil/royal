@@ -28,14 +28,14 @@
 .poll__question {
   margin: 0;
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
 }
 .poll__meta {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem 0.75rem;
   margin: 0.25rem 0 0.6rem;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 .poll__closed {
@@ -75,12 +75,12 @@
 }
 .poll__option-count {
   flex: none;
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 .poll__voters {
   margin: 0.2rem 0.25rem 0;
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 

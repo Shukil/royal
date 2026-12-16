@@ -20,25 +20,21 @@
 .guide-card:hover {
   border-color: var(--sea);
 }
-.guide-card:focus-visible {
-  outline: 2px solid transparent;
-  box-shadow: var(--focus);
-}
 .guide-card__emoji {
-  font-size: 1.8rem;
+  font-size: var(--text-3xl);
 }
 .guide-card__name {
-  font-size: 1.2rem;
+  font-size: var(--text-xl);
   font-weight: 700;
   color: var(--heading);
 }
 .guide-card__day {
   color: var(--accent-text);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 .guide-card__lead {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   line-height: 1.6;
 }
 .guide-nav {

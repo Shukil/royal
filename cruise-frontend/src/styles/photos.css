@@ -21,13 +21,13 @@
   padding: 0.5rem 0.75rem 0.6rem;
 }
 .photo__caption {
-  font-size: 0.92rem;
+  font-size: var(--text-md);
   font-weight: 500;
   color: var(--ink);
   line-height: 1.5;
 }
 .photo__credit {
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   color: var(--muted);
   text-decoration: none;
   text-align: end;

@@ -9,6 +9,7 @@ import {
 import WeatherPlacePicker from './WeatherPlacePicker';
 import AdminBack from './AdminBack';
 import { SECTIONS } from './tripFeatures';
+import { scrollToTop } from './motion';
 
 const ROLE_LABELS = { before: 'לפני ההפלגה', embark: 'עלייה לספינה', sea: 'יום בים', port: 'יום בנמל' };
 
@@ -131,7 +132,7 @@ const AdminTrips = () => {
         const me = await api.get('/auth/me').catch(() => null);
         if (me) saveUser(me.data.user);
       }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      scrollToTop();
     } catch (err) {
       const data = err?.response?.data;
       setErrors(data?.errors?.length ? data.errors : [data?.message || 'השמירה נכשלה. צריך חיבור לאינטרנט. נסה שוב.']);

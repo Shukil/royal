@@ -18,10 +18,10 @@
   margin: 0 0 0.4rem;
 }
 .driver-card__ask {
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
 }
 .driver-card__place {
-  font-size: 1.6rem;
+  font-size: var(--text-3xl);
   font-weight: 800;
   line-height: 1.25;
   color: var(--heading);
@@ -50,7 +50,7 @@
   max-width: 40rem;
 }
 .driver-card--full .driver-card__ask {
-  font-size: 1.5rem;
+  font-size: var(--text-2xl);
 }
 .driver-card--full .driver-card__place {
   font-size: clamp(2rem, 8vw, 3.25rem);
@@ -58,28 +58,28 @@
 }
 .driver-card--full .driver-card__address,
 .driver-card--full .driver-card__en {
-  font-size: 1.2rem;
+  font-size: var(--text-xl);
   color: #4d5b7c;
 }
 .driver-card--full .driver-card__ship {
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 
 /* כמה זמן באמת יש */
 .time-budget__how {
   display: block;
   margin-top: 0.15rem;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 .time-budget__note {
   display: block;
   margin-top: 0.2rem;
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 .time-budget__leave {
   font-weight: 800;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
   white-space: nowrap;
 }
 
@@ -115,7 +115,7 @@
   margin: 0;
   display: grid;
   gap: 0.25rem;
-  font-size: 0.92rem;
+  font-size: var(--text-md);
 }
 .ticket__facts div {
   display: grid;
@@ -131,7 +131,7 @@
 .ticket__link {
   display: inline-block;
   margin-top: 0.5rem;
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
 }
 
 /* סיור של הספינה או לבד */
@@ -153,7 +153,7 @@
 .ship-or-self__verdict {
   margin: 0 0 0.4rem;
   font-weight: 800;
-  font-size: 1.1rem;
+  font-size: var(--text-lg);
 }
 .ship-or-self__points {
   margin: 0.5rem 0 0.75rem;

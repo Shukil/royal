@@ -24,7 +24,7 @@
 }
 .my-trip__dates {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   justify-self: start;
 }
 .my-trip__actions,
@@ -40,7 +40,7 @@
 .my-trip__invite {
   padding-top: 0.4rem;
   border-top: 1px dashed var(--line);
-  font-size: 0.95rem;
+  font-size: var(--text-md);
 }
 .my-trips__join {
   display: flex;
@@ -63,7 +63,7 @@
 }
 .trip-switcher__label {
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
 }
 .trip-switcher select {
   max-width: 14rem;
@@ -73,12 +73,12 @@
   background: var(--surface, transparent);
   color: var(--heading);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
 }
 .trip-switcher__error {
   margin: 0.25rem 0 0;
   color: var(--danger);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
 }
 .trip-switcher--topbar {
   margin-top: 0.25rem;
@@ -110,6 +110,6 @@
 .my-trip__waiting {
   margin: 0.25rem 0 0;
   color: var(--sea);
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   font-weight: 600;
 }

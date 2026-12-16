@@ -20,7 +20,7 @@
 }
 .journal-section-title {
   margin: 0 0 0.6rem;
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
   color: var(--heading);
 }
 .journal-upload,
@@ -52,7 +52,7 @@
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   cursor: pointer;
 }
 .journal-chip--on {
@@ -94,7 +94,7 @@
   border-radius: 999px;
   background: rgb(10 30 56 / 75%);
   color: #fff;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 .journal-thumb__day {
   inset-inline-start: 0.3rem;
@@ -110,7 +110,7 @@
   border-radius: 999px;
   background: var(--gold);
   color: #1a1a1a;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 700;
 }
 .journal-vote {
@@ -164,12 +164,12 @@
 .journal-viewer__caption {
   margin: 0;
   font-weight: 700;
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
 }
 .journal-viewer__meta,
 .journal-viewer__tags {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 .journal-edit {

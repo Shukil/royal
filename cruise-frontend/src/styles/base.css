@@ -23,7 +23,7 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 1rem;
+  font-size: var(--text-base);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
@@ -55,9 +55,11 @@ img {
   display: block;
 }
 
+/* טבעת הפוקוס של המקלדת: קו מתאר (outline) ולא צל, כדי שצל של כפתור או כרטיס לא יסתיר אותה.
+   הצבע מתחלף במצב כהה (tokens.css). לבחירה בתוך תווית (צ׳קבוקס מוסתר) יש --focus, ראו checklists.css */
 :focus-visible {
-  outline: 2px solid transparent;
-  box-shadow: var(--focus);
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
 
@@ -98,6 +100,12 @@ img {
   .sidebar,
   .topnav__button svg {
     transition: none !important;
+  }
+  /* בלי תנועה במעברים (כפתור שנלחץ, חץ שמסתובב). מעברי צבע נשארים */
+  *,
+  *::before,
+  *::after {
+    transition-property: color, background-color, border-color, opacity !important;
   }
 }
 
