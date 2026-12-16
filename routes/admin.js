@@ -29,7 +29,7 @@ router.use(auth, loadAdmin, requireAdmin);
 const MAX_LABEL = 60;
 const MAX_NAME = 40;
 const CABIN_RE = /^\d{3,6}$/;
-const USER_FIELDS = 'firstName lastName email cabinNumber family isAdmin createdAt';
+const USER_FIELDS = 'firstName lastName email emailVerified cabinNumber family isAdmin createdAt';
 
 const userRow = (u) => ({
   id: String(u._id),

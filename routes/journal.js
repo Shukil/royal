@@ -136,7 +136,8 @@ router.get('/photos/:id/:size', async (req, res) => {
   const { id, size } = req.params;
   if (!['thumb', 'full'].includes(size) || !mongoose.isValidObjectId(id)) return res.status(404).json(NOT_FOUND);
   if (!validSignature(id, req.query.exp, req.query.sig)) return res.status(403).json({ message: 'הקישור לתמונה פג' });
-  const photo = await JournalPhoto.findById(id).lean();
+  // הקישור החתום הוא ההרשאה, ואין כאן התחברות, ולכן החיפוש בכל הטיולים (utils/tripScope.js)
+  const photo = await JournalPhoto.findById(id).setOptions({ allTrips: true }).lean();
   if (!photo) return res.status(404).json(NOT_FOUND);
   let file;
   try {

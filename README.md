@@ -64,7 +64,7 @@ The interface is in Hebrew and right-to-left. Sign-up needs an invite code, so t
 | Tests | Node's built-in test runner, Supertest, mongodb-memory-server |
 | Hosting | Site on Vercel, API on Render, database on MongoDB Atlas |
 
-Security notes: rate-limited login and password reset, JWTs that are invalidated when a password changes, a CORS allowlist, security headers and a strict Content-Security-Policy on both the API and the site, every query scoped to the signed-in user's cabin or family, and an allowlist of push-service hosts to block SSRF.
+Security notes: rate-limited login and password reset, JWTs that are invalidated when a password changes, email verification before `ADMIN_EMAILS` grants site-admin rights, a CORS allowlist that stays closed when unset, HSTS, security headers and a strict Content-Security-Policy on both the API and the site, every query scoped to the signed-in user's trip (a request with no trip can't read trip data at all) and cabin or family, and an allowlist of push-service hosts to block SSRF.
 
 ## Project structure
 
@@ -110,7 +110,7 @@ Create a `.env` file in the project root:
 | `JWT_SECRET` | Yes | Random string of at least 32 characters for signing login tokens |
 | `INVITE_CODE` | For sign-up | The cruise's original invite code; it keeps working next to each trip's own code. Without it and without trip codes, sign-up is closed |
 | `ADMIN_EMAILS` | Optional | Comma-separated emails of site admins |
-| `CLIENT_URL` | Optional | The site's URL, used for CORS and password-reset links (defaults to `http://localhost:5173`) |
+| `CLIENT_URL` | Required in production | The site's URL, used for CORS and for the password-reset and email-verification links. Without it (or `CORS_ORIGINS`) the API only accepts browser requests from the local dev server |
 | `CORS_ORIGINS` | Optional | Comma-separated allowed origins, if different from `CLIENT_URL` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Optional | Email for password reset (port defaults to 587). Without them, emails are printed to the console |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Optional | Push notifications. Generate keys with `npx web-push generate-vapid-keys`. Without them, notifications are off |

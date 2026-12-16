@@ -44,6 +44,13 @@ const userSchema = new mongoose.Schema({
   resetTokenHash: String,
   resetTokenExpires: Date,
 
+  // אימות המייל: מי שנרשם מקבל קישור במייל (routes/auth.js). false = עוד לא אישר את הקישור.
+  // אצל משתמשים מלפני שהשדה נוסף הוא חסר, והם נחשבים מאומתים. מנהל אתר (ADMIN_EMAILS) מקבל
+  // את ההרשאות רק אחרי האימות, כדי שמי שנרשם עם המייל של מנהל לא יקבל אותן (utils/members.js)
+  emailVerified: { type: Boolean, default: undefined },
+  verifyTokenHash: String,
+  verifyTokenExpires: Date,
+
   // מה האתר דיווח על ההכנות לטיול (routes/readiness.js), לדף "מי מוכן לטיול" של המנהלים:
   // האם האתר מותקן כאפליקציה, מתי לחצו "להתכונן להפלגה" ומה נשמר, האם בחרו "השאר אותי מחובר",
   // ומתי האתר נפתח לאחרונה עם חיבור. התראות נספרות מההרשמות להתראות (PushSubscription)

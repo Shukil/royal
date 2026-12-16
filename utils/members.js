@@ -25,10 +25,11 @@ const israelDate = (ms = Date.now()) => new Intl.DateTimeFormat('en-CA', { timeZ
 const fileMode = () => !currentTrip.primaryTrip()._id;
 const sameId = (a, b) => Boolean(a) && Boolean(b) && String(a) === String(b);
 
-// מנהלי האתר: רשימת מיילים במשתנה הסביבה ADMIN_EMAILS (המאגר ציבורי, אז לא בקוד)
+// מנהלי האתר: רשימת מיילים במשתנה הסביבה ADMIN_EMAILS (המאגר ציבורי, אז לא בקוד).
+// רק אחרי שהמייל אומת (models/User.js): בלי זה כל מי שנרשם עם המייל של מנהל היה מקבל את ההרשאות
 const siteAdminEmails = () =>
   String(process.env.ADMIN_EMAILS || '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
-const isSiteAdmin = (user) => Boolean(user?.email) && siteAdminEmails().includes(user.email);
+const isSiteAdmin = (user) => Boolean(user?.email) && user.emailVerified !== false && siteAdminEmails().includes(user.email);
 
 // חבר ותיק: רשומה מהפרטים ששמורים אצל המשתמש
 const legacyMember = (user, tripId) => ({
