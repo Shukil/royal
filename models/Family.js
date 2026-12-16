@@ -12,12 +12,16 @@ const familySchema = new mongoose.Schema({
   lastNames: [{ type: String, trim: true }],
   insuranceLine: { type: String, default: '', trim: true },
   phones: [{ _id: false, name: { type: String, trim: true }, number: { type: String, trim: true } }],
+  // קוד הזמנה של המשפחה (routes/admin.js): מי שנרשם או מצטרף איתו נכנס ישר למשפחה הזו, בלי ניחוש לפי שם המשפחה.
+  // ייחודי בכל האתר, כי מהקוד לבד מוצאים את הטיול ואת המשפחה (utils/members.js)
+  inviteCode: { type: String, trim: true, lowercase: true },
   createdAt: { type: Date, default: Date.now },
 });
 
 // שייך לטיול (שדה trip, utils/tripScope.js)
 // ייחודי בתוך כל טיול (האינדקס הישן, בלי הטיול, נמחק בסקריפט המעבר scripts/migrate-members.js)
 familySchema.index({ trip: 1, key: 1 }, { unique: true });
+familySchema.index({ inviteCode: 1 }, { unique: true, partialFilterExpression: { inviteCode: { $type: 'string' } } });
 familySchema.plugin(tripScope);
 
 module.exports = mongoose.models.Family || mongoose.model('Family', familySchema);

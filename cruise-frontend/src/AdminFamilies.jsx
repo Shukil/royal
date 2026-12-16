@@ -5,6 +5,7 @@ import { cabinType, groupCabinNumbers } from './cabins';
 import { getToken, saveUser, useUser } from './session';
 import TripExport from './TripExport';
 import AdminBack from './AdminBack';
+import FamilyInvite from './FamilyInvite';
 
 const NO_FAMILY = '';
 
@@ -328,6 +329,11 @@ const AdminFamilies = () => {
   };
   const renameFamily = (family, label) =>
     familyAction(() => api.put(`/admin/families/${family.key}`, { label }), 'שם המשפחה עודכן', 'שינוי השם נכשל.');
+  // קוד חדש לקישור של משפחה (FamilyInvite.jsx)
+  const setFamilyCode = (key, inviteCode) => {
+    setData((d) => ({ ...d, families: d.families.map((f) => (f.key === key ? { ...f, inviteCode } : f)) }));
+    say('הקישור של המשפחה מוכן לשליחה');
+  };
   const deleteFamily = (family) =>
     window.confirm(`למחוק את ${family.label}?`) &&
     familyAction(() => api.delete(`/admin/families/${family.key}`), `${family.label} נמחקה`, 'המחיקה נכשלה.');
@@ -417,6 +423,7 @@ const AdminFamilies = () => {
                         <span className="plan-badge">{members.length === 1 ? 'משתתף אחד' : `${members.length} משתתפים`}</span>
                       </div>
                     )}
+                    {family && 'inviteCode' in family && <FamilyInvite family={family} onCode={setFamilyCode} />}
 
                     {members.length === 0 ? (
                       <p className="field__hint">אין עדיין משתתפים במשפחה הזו. אפשר להעביר אליה משתתפים מהרשימות האחרות.</p>

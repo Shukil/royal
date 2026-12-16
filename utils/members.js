@@ -228,15 +228,28 @@ const isEnvCode = (code) => {
 // הקוד שמנהלים מעבירים הלאה לטיול: הקוד של הטיול, ובהפלגה (אם אין לה קוד משלה) הקוד הישן
 const inviteCodeOf = (trip) => trip?.inviteCode || (!trip?._id || currentTrip.isPrimary(trip._id) ? process.env.INVITE_CODE || null : null);
 
-// הטיול שהקוד מזמין אליו, או null. בלי טיול במסד, הקוד הישן מזמין לטיול שמהקובץ
-const tripForCode = async (code) => {
+// לאן הקוד מזמין: { trip, family, familyLabel }, או null. קוד של טיול מזמין לטיול (family: null),
+// וקוד של משפחה (Family.inviteCode) מזמין לטיול של המשפחה ולמשפחה עצמה.
+// בלי טיול במסד, הקוד הישן מזמין לטיול שמהקובץ
+const inviteTarget = async (code) => {
   if (!normalizeCode(code)) return null;
-  if (isEnvCode(code)) return currentTrip.primaryTrip();
+  if (isEnvCode(code)) return { trip: currentTrip.primaryTrip(), family: null, familyLabel: null };
   if (fileMode()) return null;
   const Trip = require('../models/Trip');
   const doc = await Trip.findOne({ inviteCode: normalizeCode(code) }).select('_id').lean();
-  return doc ? currentTrip.byId(doc._id) : null;
+  if (doc) {
+    const trip = await currentTrip.byId(doc._id);
+    return trip ? { trip, family: null, familyLabel: null } : null;
+  }
+  const Family = require('../models/Family');
+  const fam = await Family.findOne({ inviteCode: normalizeCode(code) }).setOptions({ allTrips: true }).select('trip key label').lean();
+  if (!fam?.trip) return null;
+  const trip = await currentTrip.byId(fam.trip);
+  return trip ? { trip, family: fam.key, familyLabel: fam.label } : null;
 };
+
+// הטיול שהקוד מזמין אליו (של טיול או של משפחה), או null
+const tripForCode = async (code) => (await inviteTarget(code))?.trip || null;
 
 // סיכום של טיול לאתר (הטיולים שלי, ההחלפה בתפריט)
 const tripSummary = (trip, member, user) => ({
@@ -271,6 +284,7 @@ module.exports = {
   normalizeCode,
   inviteCodeOf,
   tripForCode,
+  inviteTarget,
   tripSummary,
   DAY_MS,
 };

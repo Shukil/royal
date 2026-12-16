@@ -85,7 +85,9 @@ const Join = () => {
           {joined && (
             <>
               <p className="alert alert--success" role="status">
-                {joined.added ? `הצטרפת ל"${joined.trip.name}".` : `כבר היית חבר/ה ב"${joined.trip.name}".`}
+                {joined.added ? `הצטרפת ל"${joined.trip.name}"` : `כבר היית חבר/ה ב"${joined.trip.name}"`}
+                {/* קישור של משפחה מכניס ישר אליה */}
+                {joined.family ? `, ב${joined.family}.` : '.'}
               </p>
               <button type="button" className="btn btn--primary btn--block" onClick={goToTrip} disabled={busy}>
                 לעבור ל"{joined.trip.name}"
