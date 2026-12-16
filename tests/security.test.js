@@ -118,17 +118,18 @@ test('בקשה בלי טיול לא מגיעה לנתוני טיול, אלא א�
   await currentTrip.load();
   assert.ok(currentTrip.id());
 
-  // בתוך בקשה, בלי התחברות: נכשל במקום להחזיר את הנתונים של כל הטיולים
-  await assert.rejects(runInRequest(() => Event.find().lean()), { name: 'TripScopeError' });
-  await assert.rejects(runInRequest(() => Event.countDocuments()), { name: 'TripScopeError' });
-  await assert.rejects(runInRequest(() => Event.aggregate([{ $match: {} }])), { name: 'TripScopeError' });
+  // בתוך בקשה, בלי התחברות: נכשל במקום להחזיר את הנתונים של כל הטיולים.
+  // שאילתה של mongoose רצה רק כשמחכים לה, ולכן exec() בתוך הבקשה
+  await assert.rejects(runInRequest(() => Event.find().lean().exec()), { name: 'TripScopeError' });
+  await assert.rejects(runInRequest(() => Event.countDocuments().exec()), { name: 'TripScopeError' });
+  await assert.rejects(runInRequest(() => Event.aggregate([{ $match: {} }]).exec()), { name: 'TripScopeError' });
   await assert.rejects(runInRequest(() => Event.create({ type: 'all', title: 'בלי טיול', date: '2027-08-17' })), { name: 'TripScopeError' });
-  await assert.rejects(runInRequest(() => Event.deleteMany({})), { name: 'TripScopeError' });
+  await assert.rejects(runInRequest(() => Event.deleteMany({}).exec()), { name: 'TripScopeError' });
 
   // עם allTrips, בתוך הקשר של טיול, או מחוץ לבקשה (הפעלת השרת, סקריפטים): עובד
-  assert.ok(Array.isArray(await runInRequest(() => Event.find().setOptions({ allTrips: true }).lean())));
+  assert.ok(Array.isArray(await runInRequest(() => Event.find().setOptions({ allTrips: true }).lean().exec())));
   const trip = currentTrip.primaryTrip();
-  assert.ok(Array.isArray(await runInRequest(() => runInTrip(trip, () => Event.find().lean()))));
+  assert.ok(Array.isArray(await runInRequest(() => runInTrip(trip, () => Event.find().lean().exec()))));
   assert.ok(Array.isArray(await Event.find().lean()));
 });
 
