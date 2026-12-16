@@ -7,11 +7,10 @@ describe('adminPagesFor', () => {
     expect(adminPagesFor({ isAdmin: false })).toEqual([]);
   });
 
-  it('hides the trips page from family admins only', () => {
+  it('shows the trips page to every admin, since anyone can open and manage a trip', () => {
     const family = adminPagesFor({ isAdmin: true }).map((p) => p.path);
     const site = adminPagesFor({ isAdmin: true, isSiteAdmin: true }).map((p) => p.path);
-    expect(family).not.toContain('/admin/trips');
-    expect(site).toContain('/admin/trips');
-    expect(site).toHaveLength(family.length + 1);
+    expect(family).toContain('/admin/trips');
+    expect(site).toEqual(family);
   });
 });

@@ -2,17 +2,32 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Trip = require('../models/Trip');
 const auth = require('../middleware/auth');
-const { loadAdmin, requireAdmin, requireSiteAdmin } = require('../middleware/admin');
+const { loadAdmin, requireSiteAdmin } = require('../middleware/admin');
 const currentTrip = require('../utils/currentTrip');
 const { normalizeTripInput, makeSlug } = require('../utils/tripInput');
 const { addMember, newInviteCode, membershipsOf } = require('../utils/members');
 const router = express.Router();
 
-// ניהול הטיולים: יצירה ועריכה של טיול (שם, סוג, תאריכים וימים) בלי לגעת בקוד. רק למנהלי האתר (ADMIN_EMAILS).
-// לאחרים עונים "לא נמצא", ומנהל משפחה מקבל "רק מנהלי האתר".
-// מי שיוצר טיול נעשה מנהל הטיול, והטיול מקבל קוד הזמנה משלו. מנהל הטיול מזמין אליו אנשים ("הטיולים שלי").
-// ההפלגה (primary) נשארת ברירת המחדל של מי שחבר בה. הבדיקה של מה שנשלח נמצאת ב-utils/tripInput.js
-router.use(auth, loadAdmin, requireAdmin, requireSiteAdmin);
+// ניהול הטיולים: יצירה ועריכה של טיול (שם, סוג, תאריכים וימים) בלי לגעת בקוד.
+// כל מי שמחובר יכול לפתוח טיול חדש, ונעשה מנהל הטיול; הטיול מקבל קוד הזמנה משלו ("הטיולים שלי").
+// מנהל טיול רואה ועורך רק את הטיולים שהוא מנהל. מנהל אתר (ADMIN_EMAILS) רואה ועורך את כולם,
+// ורק הוא עורך את ההפלגה (הטיול שמוצג באתר, primary). על טיול שאינו שלו עונים "לא נמצא".
+// הבדיקה של מה שנשלח נמצאת ב-utils/tripInput.js
+router.use(auth, loadAdmin);
+
+// כמה טיולים אדם אחד יכול לפתוח (חוץ ממנהלי האתר), כדי שחשבון אחד לא ימלא את המסד
+const MAX_TRIPS_PER_USER = 20;
+
+// הטיולים שהמשתמש מנהל (חבר בהם בתפקיד מנהל הטיול)
+const managedIds = async (req) => {
+  const memberships = await membershipsOf(req.account || req.user);
+  return {
+    joined: new Set(memberships.map((m) => String(m.trip._id))),
+    managed: new Set(memberships.filter((m) => m.member?.role === 'admin').map((m) => String(m.trip._id))),
+  };
+};
+
+const canManage = async (req, trip) => req.isSiteAdmin || (await managedIds(req)).managed.has(String(trip._id));
 
 const summary = (t, mine = new Set()) => ({
   id: String(t._id),
@@ -39,22 +54,26 @@ const sendErrors = (res, errors) => res.status(400).json({ message: errors[0], e
 
 const findTrip = async (id) => (mongoose.isValidObjectId(id) ? Trip.findById(id).lean() : null);
 
-// כל הטיולים: הטיול שמוצג באתר קודם, ואחריו לפי התאריכים
+// הטיולים שאפשר לנהל (למנהל אתר כולם): הטיול שמוצג באתר קודם, ואחריו לפי התאריכים.
+// editable: האם מותר לערוך אותו (את ההפלגה רק מנהל אתר)
 router.get('/', async (req, res) => {
-  const [trips, memberships] = await Promise.all([Trip.find().lean(), membershipsOf(req.account || req.user)]);
-  const mine = new Set(memberships.map((m) => String(m.trip._id)));
-  const list = trips.map((t) => summary(t, mine)).sort((a, b) => Number(b.primary) - Number(a.primary) || String(a.start).localeCompare(String(b.start)));
-  res.json({ trips: list });
+  const { joined, managed } = await managedIds(req);
+  const trips = await Trip.find(req.isSiteAdmin ? {} : { _id: { $in: [...managed] } }).lean();
+  const list = trips.map((t) => ({ ...summary(t, joined), editable: req.isSiteAdmin || !t.primary })).sort((a, b) => Number(b.primary) - Number(a.primary) || String(a.start).localeCompare(String(b.start)));
+  res.json({ trips: list, siteAdmin: req.isSiteAdmin, canCreate: true });
 });
 
 router.get('/:id', async (req, res) => {
   const trip = await findTrip(req.params.id);
-  if (!trip) return res.status(404).json({ message: 'הטיול לא נמצא' });
+  if (!trip || !(await canManage(req, trip))) return res.status(404).json({ message: 'הטיול לא נמצא' });
   res.json({ trip: full(trip) });
 });
 
-// טיול חדש
+// טיול חדש. כל מי שמחובר יכול לפתוח טיול, עד MAX_TRIPS_PER_USER טיולים
 router.post('/', async (req, res) => {
+  if (!req.isSiteAdmin && await Trip.countDocuments({ createdBy: req.me._id }) >= MAX_TRIPS_PER_USER) {
+    return res.status(429).json({ message: `אפשר לפתוח עד ${MAX_TRIPS_PER_USER} טיולים. אפשר לערוך טיול קיים במקום לפתוח חדש.` });
+  }
   const { trip, errors } = normalizeTripInput(req.body);
   if (errors.length) return sendErrors(res, errors);
   // מזהה אקראי קצר. בהתנגשות (נדיר מאוד) מנסים עוד פעם
@@ -81,7 +100,9 @@ router.post('/', async (req, res) => {
 // עריכת טיול. version: מתי הטיול עודכן כשהמסך נטען, כדי לא לדרוס שינוי של מנהל אחר
 router.put('/:id', async (req, res) => {
   const existing = await findTrip(req.params.id);
-  if (!existing) return res.status(404).json({ message: 'הטיול לא נמצא' });
+  if (!existing || !(await canManage(req, existing))) return res.status(404).json({ message: 'הטיול לא נמצא' });
+  // ההפלגה מוצגת לכל מי שבאתר, ולכן רק מנהלי האתר עורכים אותה
+  if (existing.primary && !req.isSiteAdmin) return res.status(403).json({ message: 'רק מנהלי האתר יכולים לערוך את ההפלגה' });
   const version = existing.updatedAt ? new Date(existing.updatedAt).toISOString() : null;
   if (req.body?.version && req.body.version !== version) {
     return res.status(409).json({ message: 'מישהו אחר שינה את הטיול בינתיים. כדאי לטעון את הדף מחדש ולנסות שוב.' });
@@ -104,7 +125,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // מנהל אתר מצטרף לטיול כמנהל הטיול (למשל לטיול שמנהל אחר יצר), כדי לראות אותו ולהזמין אליו
-router.post('/:id/join', async (req, res) => {
+router.post('/:id/join', requireSiteAdmin, async (req, res) => {
   const existing = await findTrip(req.params.id);
   if (!existing) return res.status(404).json({ message: 'הטיול לא נמצא' });
   await addMember(req.me._id, existing._id, { role: 'admin' });

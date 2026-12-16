@@ -178,9 +178,9 @@ const TripEmergency = () => {
           </section>
 
           <TripLines info={info} title="מספרים חשובים לטיול" />
-          {!info.lines.length && user?.isSiteAdmin && (
+          {!info.lines.length && (user?.isSiteAdmin || (user?.isTripAdmin && !user.trips?.find((t) => t.id === user.tripId)?.primary)) && (
             <p className="tip">
-              עוד לא נוספו מספרים לטיול הזה (משטרה מקומית, שגרירות, המדריך או המלון). אפשר להוסיף אותם ב<Link to="/admin/trips">מסך הטיולים</Link>.
+              עוד לא נוספו מספרים לטיול הזה (משטרה מקומית, שגרירות, המדריך או המלון). אפשר להוסיף אותם ב<Link to={user.tripId ? `/admin/trips?edit=${user.tripId}` : '/admin/trips'}>עריכת הטיול</Link>.
             </p>
           )}
 
