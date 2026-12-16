@@ -157,8 +157,7 @@ router.post('/register', registerLimits, async (req, res) => {
     }
   }
 
-  // החברות בטיול נוצרת לפני המשתמש: משתמש בלי אף חברות נחשב חבר ותיק בהפלגה (utils/members.js),
-  // ואסור שמי שנרשם לטיול אחר ייחשב כך אם משהו נכשל באמצע
+  // החברות בטיול נוצרת לפני המשתמש, כדי שלא יישאר משתמש בלי טיול אם משהו נכשל באמצע
   const userId = new mongoose.Types.ObjectId();
   const fields = await runInTrip(trip, guess);
   await TripMember.create({ trip: trip._id, user: userId, ...fields });
